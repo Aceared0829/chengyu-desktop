@@ -403,7 +403,7 @@ Item {
 
         Image {
             id: logo
-            visible: config.showlogo === "shown"
+            visible: config.showlogo === "shown" && config.chengyuBranding !== "true"
             source: config.logo
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: footer.top
@@ -419,6 +419,31 @@ Item {
                     duration: Kirigami.Units.longDuration
                     easing.type: Easing.InOutQuad
                 }
+            }
+        }
+
+        Row {
+            id: chengyuBrand
+            visible: config.chengyuBranding === "true"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: footer.top
+            anchors.bottomMargin: Kirigami.Units.largeSpacing * 2
+            spacing: Kirigami.Units.smallSpacing * 2
+
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Kirigami.Units.gridUnit * 2
+                height: width
+                fillMode: Image.PreserveAspectFit
+                source: config.logo
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.locale().name.startsWith("zh") ? "澄屿桌面" : "Chengyu Desktop"
+                color: "#f3f7fa"
+                font.pixelSize: Kirigami.Units.gridUnit
+                font.weight: Font.DemiBold
             }
         }
 

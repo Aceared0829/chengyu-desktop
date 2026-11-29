@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-case "${1:-}" in
-    '')
-        unit=chengyu-vm
-        vnc_display=97
-        input_devices=()
-        ;;
-    --source-defaults)
-        unit=chengyu-source-vm
-        vnc_display=98
-        input_devices=(-device qemu-xhci -device usb-tablet)
-        ;;
-    *)
-        printf '用法：%s [--source-defaults]\n' "$0" >&2
-        exit 2
-        ;;
-esac
+unit=chengyu-vm
+vnc_display=97
+input_devices=()
+branded_boot=false
+for option in "$@"; do
+    case "$option" in
+        --source-defaults)
+            unit=chengyu-source-vm
+            vnc_display=98
+            input_devices=(-device qemu-xhci -device usb-tablet)
+            ;;
+        --branded-boot)
+            branded_boot=true
+            ;;
+        *)
+            printf '用法：%s [--source-defaults] [--branded-boot]\n' "$0" >&2
+            exit 2
+            ;;
+    esac
+done
 
 # 两套验收环境沿用同一个查看器窗口标题，以匹配已有的快捷键捕获规则。
 title='澄屿 Desktop 验收虚拟机'
@@ -25,7 +29,14 @@ vnc_port=$((5900 + vnc_display))
 disk="$vm_dir/disk.raw"
 viewer="$vm_dir/tools/usr/bin/vncviewer"
 
-for file in "$disk" "$vm_dir/vmlinuz-linux-cachyos" "$vm_dir/initramfs-readable.img" "$viewer"; do
+initramfs_name=initramfs-readable.img
+splash_args=''
+if [[ $branded_boot == true || -r $vm_dir/initramfs-chengyu.img ]]; then
+    initramfs_name=initramfs-chengyu.img
+    splash_args=' quiet splash plymouth.ignore-serial-consoles'
+fi
+
+for file in "$disk" "$vm_dir/vmlinuz-linux-cachyos" "$vm_dir/$initramfs_name" "$viewer"; do
     if [[ ! -r $file ]]; then
         printf '找不到虚拟机文件：%s\n' "$file" >&2
         exit 1
@@ -37,8 +48,8 @@ if ! systemctl --user is-active --quiet "$unit.service"; then
         --property='Description=Chengyu Desktop test VM' \
         /usr/bin/qemu-system-x86_64 \
         -name "$title" -machine q35,accel=kvm -cpu host -m 6144 -smp 4 \
-        -kernel "$vm_dir/vmlinuz-linux-cachyos" -initrd "$vm_dir/initramfs-readable.img" \
-        -append 'root=LABEL=CHENGYU_VM rw console=tty0 console=ttyS0 loglevel=3' \
+        -kernel "$vm_dir/vmlinuz-linux-cachyos" -initrd "$vm_dir/$initramfs_name" \
+        -append 'root=LABEL=CHENGYU_VM rw console=tty0 console=ttyS0 loglevel=3'"$splash_args" \
         -drive "file=$disk,format=raw,if=virtio" \
         "${input_devices[@]}" -vga std -display none -vnc "127.0.0.1:$vnc_display" -nic none \
         -qmp "unix:$vm_dir/qmp.sock,server=on,wait=off" \

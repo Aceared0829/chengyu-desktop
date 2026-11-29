@@ -1,0 +1,14 @@
+[SddmGreeterTheme]
+Name=Chengyu Desktop
+Name[zh_CN]=澄屿桌面
+Description=Chengyu Desktop login screen
+Description[zh_CN]=澄屿桌面登录界面
+Author=Chengyu Desktop, KDE Visual Design Group
+Copyright=(c) 2014, David Edmundson
+Type=sddm-theme
+Version=0.1
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=chengyu
+Theme-API=2.0
+QtVersion=6

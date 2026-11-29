@@ -33,6 +33,28 @@ MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许�
 
 [默认主题包](defaults/org.chengyu.desktop)保存首次登录布局和外观。
 
+## 开机与登录
+
+澄屿的 SDDM 登录页、登录后的 KSplash 动画和 Plymouth 开机画面使用同一枚澄屿图标和深蓝底色。登录页和 KSplash 随系统语言显示「澄屿桌面」或 `Chengyu Desktop`，Plymouth 同时显示中英文。
+
+`scripts/build.sh` 会把主题和 Wayland 会话文件放进构建的安装目录。要在使用 SDDM 的测试系统登记澄屿会话并启用登录主题，在下次启动显示管理器前安装：
+
+```bash
+sudo scripts/install-startup-branding.sh sddm "$PWD/build/install"
+```
+
+自定义了 `CHENGYU_PREFIX` 时，用实际的构建安装目录替换上面的路径。SDDM 会话菜单中选择「澄屿桌面」后，KSplash 使用该会话自带的默认配置。验收虚拟机启用了自动登录时，注销后可以查看登录页。
+
+在已安装 Plymouth 且使用 mkinitcpio 的测试系统中，将 `plymouth` 加到 `/etc/mkinitcpio.conf` 的 `HOOKS`，放在 `udev` 或 `systemd` 之后。有磁盘解锁钩子时，将 Plymouth 放在解锁钩子前。给内核命令行加上 `quiet splash`，再安装主题并重建启动镜像：
+
+```bash
+sudo scripts/install-startup-branding.sh plymouth "$PWD/build/install"
+sudo plymouth-set-default-theme chengyu
+sudo mkinitcpio -P
+```
+
+QEMU 验收脚本从虚拟机目录直接加载内核和 initramfs。将包含澄屿 Plymouth 主题、`plymouth` 钩子和 QEMU 显卡驱动的匹配镜像放到该目录，命名为 `initramfs-chengyu.img`，下次启动会使用它。现有 `-vga std` 配置使用 `bochs` 驱动。指定 `scripts/start-vm.sh --source-defaults --branded-boot` 可以在启动前检查这份镜像是否存在。目录里只有 `initramfs-readable.img` 时，普通启动继续使用这份镜像。
+
 ## 验证
 
 在独立测试账户或虚拟机中，用同一安装目录构建组件和默认资源。以下命令从仓库根目录执行。

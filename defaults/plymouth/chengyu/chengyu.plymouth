@@ -1,0 +1,27 @@
+[Plymouth Theme]
+Name=Chengyu Desktop
+Description=Chengyu Desktop boot screen
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/chengyu
+Font=Sans 12
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.382
+HorizontalAlignment=.5
+VerticalAlignment=.68
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.43
+BackgroundStartColor=0x101820
+BackgroundEndColor=0x101820
+DialogClearsFirmwareBackground=true
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false

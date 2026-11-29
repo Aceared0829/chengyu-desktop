@@ -10,6 +10,10 @@ Theme=breeze-dark
 [plasmarc][Theme]
 name=MacTahoe-Glass
 
+[ksplashrc][KSplash]
+Engine=KSplashQML
+Theme=org.chengyu.desktop
+
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze

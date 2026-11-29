@@ -28,3 +28,22 @@ done
 
 bash "$root/scripts/install-defaults.sh" "$prefix"
 install -Dm755 "$root/sessions/start-chengyu" "$prefix/bin/start-chengyu"
+install -d "$prefix/share/wayland-sessions"
+python3 - "$root/sessions/chengyu.desktop.in" "$prefix" <<'PY'
+from pathlib import Path
+import sys
+
+template, prefix = map(Path, sys.argv[1:])
+launcher = str(prefix / "bin/start-chengyu")
+if "\n" in launcher or "\r" in launcher:
+    raise SystemExit("会话启动路径不能包含换行")
+
+def desktop_value(value):
+    return value.replace("\\", "\\\\").replace("\t", "\\t")
+
+quoted = "".join("\\" + char if char in '\\"$`' else char for char in launcher)
+quoted = '"' + quoted.replace("%", "%%") + '"'
+session = template.read_text().replace("@CHENGYU_EXEC@", desktop_value(quoted))
+session = session.replace("@CHENGYU_TRY_EXEC@", desktop_value(launcher))
+(prefix / "share/wayland-sessions/chengyu.desktop").write_text(session)
+PY
