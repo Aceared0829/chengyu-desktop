@@ -29,6 +29,3 @@ done
 bash "$root/scripts/install-defaults.sh" "$prefix"
 install -Dm755 "$root/sessions/start-chengyu" "$prefix/bin/start-chengyu"
 install -Dm644 "$root/sessions/chengyu.desktop" "$prefix/share/wayland-sessions/chengyu.desktop"
-# SDDM 的 Wayland 会话脚本会按空白拆分 Exec，固定入口负责转到实际构建目录。
-printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$prefix/bin/start-chengyu" \
-    >"$prefix/share/chengyu/sddm/start-session"

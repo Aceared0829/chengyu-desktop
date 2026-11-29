@@ -14,57 +14,69 @@ if [[ $mode == sddm ]]; then
     theme="$prefix/share/sddm/themes/chengyu"
     session="$prefix/share/wayland-sessions/chengyu.desktop"
     config="$prefix/share/chengyu/sddm/50-chengyu.conf"
-    launcher="$prefix/share/chengyu/sddm/start-session"
-    if [[ ! -r $theme/Main.qml || ! -r $session || ! -r $config || ! -r $launcher || ! -x $prefix/bin/start-chengyu ]]; then
+    if [[ ! -r $theme/Main.qml || ! -r $theme/faces/.face.icon || ! -r $session || ! -r $config ]]; then
         printf '澄屿登录主题或会话启动文件缺失，请先构建到 %s。\n' "$prefix" >&2
         exit 1
     fi
     login_user=${3:-${SUDO_USER:-$(id -un)}}
-    launcher_path=$(realpath -- "$prefix/bin/start-chengyu")
+    bin_dir=$(realpath -- "$prefix/bin")
     check_access=()
     if [[ $login_user != "$(id -un)" ]]; then
         check_access=(runuser -u "$login_user" --)
     fi
-    if ! "${check_access[@]}" /usr/bin/test -r "$launcher_path" ||
-        ! "${check_access[@]}" /usr/bin/test -x "$launcher_path"; then
-        printf '登录账号 %s 无法访问 %s。请使用该账号可访问的构建目录。\n' "$login_user" "$launcher_path" >&2
-        exit 1
-    fi
+    for binary in "$bin_dir/start-chengyu" "$bin_dir/startplasma-wayland"; do
+        if ! "${check_access[@]}" /usr/bin/test -r "$binary" ||
+            ! "${check_access[@]}" /usr/bin/test -x "$binary"; then
+            printf '登录账号 %s 无法读取或执行 %s。请检查构建产物和目录权限。\n' "$login_user" "$binary" >&2
+            exit 1
+        fi
+    done
     target="$system_root/usr/share/sddm/themes/chengyu"
     if [[ ! $theme -ef $target ]]; then
         install -d "$target"
-        install -m644 "$theme/"* "$target/"
+        install -m644 "$theme/"*.qml "$theme/metadata.desktop" "$theme/theme.conf" \
+            "$theme/chengyu-launcher.png" "$target/"
+        install -Dm644 "$theme/faces/.face.icon" "$target/faces/.face.icon"
     fi
     session_target="$system_root/usr/share/wayland-sessions/chengyu.desktop"
     if [[ ! $session -ef $session_target ]]; then
         install -Dm644 "$session" "$session_target"
     fi
-    install -Dm755 "$launcher" "$system_root/usr/lib/chengyu/start-session"
+    # SDDM 的 Wayland 会话脚本会按空白拆分 Exec，固定入口负责转到实际构建目录。
+    printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$bin_dir/start-chengyu" |
+        install -Dm755 /dev/stdin "$system_root/usr/lib/chengyu/start-session"
     theme_config="$system_root/etc/sddm.conf.d/50-chengyu.conf"
     install -Dm644 "$config" "$theme_config"
 
-    # 本地配置目录按文件名加载，最后读取 /etc/sddm.conf。
+    # SDDM 依次读取系统配置目录、本地配置目录和 /etc/sddm.conf。
     LC_COLLATE=C
     config_files=()
-    for file in "$system_root/etc/sddm.conf.d/"*.conf "$system_root/etc/sddm.conf"; do
+    for file in "$system_root/usr/lib/sddm/sddm.conf.d/"*.conf \
+        "$system_root/etc/sddm.conf.d/"*.conf "$system_root/etc/sddm.conf"; do
         if [[ -f $file ]]; then
             config_files+=("$file")
         fi
     done
-    override=$(awk '
+    awk '
         FNR == 1 { in_theme = 0 }
         /^[[:space:]]*\[/ { in_theme = ($0 ~ /^[[:space:]]*\[Theme\][[:space:]]*$/) }
-        in_theme && /^[[:space:]]*Current[[:space:]]*=/ {
+        in_theme && /^[[:space:]]*(Current|ThemeDir)[[:space:]]*=/ {
+            key = $0
+            sub(/=.*/, "", key)
+            gsub(/[[:space:]]/, "", key)
             value = $0
             sub(/^[^=]*=[[:space:]]*/, "", value)
             sub(/[[:space:]]+$/, "", value)
-            source = FILENAME
+            setting[key] = value
+            source[key] = FILENAME
         }
-        END { if (value != "chengyu") print source }
-    ' "${config_files[@]}")
-    if [[ -n $override ]]; then
-        printf 'SDDM 主题由 %s 覆盖。请将该文件中 [Theme] 的 Current 设为 chengyu。\n' "$override" >&2
-    fi
+        END {
+            if ("Current" in setting && setting["Current"] != "chengyu")
+                printf "SDDM 主题由 %s 覆盖。请将该文件中 [Theme] 的 Current 设为 chengyu。\n", source["Current"]
+            if ("ThemeDir" in setting && setting["ThemeDir"] !~ /^\/usr\/share\/sddm\/themes\/*$/)
+                printf "SDDM 从 %s 配置的 ThemeDir=%s 读取主题。澄屿主题已安装到 /usr/share/sddm/themes/chengyu。\n", source["ThemeDir"], setting["ThemeDir"]
+        }
+    ' "${config_files[@]}" >&2
 else
     theme="$prefix/share/plymouth/themes/chengyu"
     spinner="$system_root/usr/share/plymouth/themes/spinner"
