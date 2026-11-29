@@ -5,6 +5,7 @@ Description=Chengyu Desktop login screen
 Description[zh_CN]=澄屿桌面登录界面
 Author=Chengyu Desktop, KDE Visual Design Group
 Copyright=(c) 2014, David Edmundson
+License=CC-BY-SA
 Type=sddm-theme
 Version=0.1
 MainScript=Main.qml

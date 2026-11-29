@@ -28,22 +28,7 @@ done
 
 bash "$root/scripts/install-defaults.sh" "$prefix"
 install -Dm755 "$root/sessions/start-chengyu" "$prefix/bin/start-chengyu"
-install -d "$prefix/share/wayland-sessions"
-python3 - "$root/sessions/chengyu.desktop.in" "$prefix" <<'PY'
-from pathlib import Path
-import sys
-
-template, prefix = map(Path, sys.argv[1:])
-launcher = str(prefix / "bin/start-chengyu")
-if "\n" in launcher or "\r" in launcher:
-    raise SystemExit("会话启动路径不能包含换行")
-
-def desktop_value(value):
-    return value.replace("\\", "\\\\").replace("\t", "\\t")
-
-quoted = "".join("\\" + char if char in '\\"$`' else char for char in launcher)
-quoted = '"' + quoted.replace("%", "%%") + '"'
-session = template.read_text().replace("@CHENGYU_EXEC@", desktop_value(quoted))
-session = session.replace("@CHENGYU_TRY_EXEC@", desktop_value(launcher))
-(prefix / "share/wayland-sessions/chengyu.desktop").write_text(session)
-PY
+install -Dm644 "$root/sessions/chengyu.desktop" "$prefix/share/wayland-sessions/chengyu.desktop"
+# SDDM 的 Wayland 会话脚本会按空白拆分 Exec，固定入口负责转到实际构建目录。
+printf '#!/usr/bin/env bash\nexec %q "$@"\n' "$prefix/bin/start-chengyu" \
+    >"$prefix/share/chengyu/sddm/start-session"

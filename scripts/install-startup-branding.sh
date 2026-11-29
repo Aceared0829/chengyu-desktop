@@ -14,14 +14,21 @@ if [[ $mode == sddm ]]; then
     theme="$prefix/share/sddm/themes/chengyu"
     session="$prefix/share/wayland-sessions/chengyu.desktop"
     config="$prefix/share/chengyu/sddm/50-chengyu.conf"
-    if [[ ! -r $theme/Main.qml || ! -r $session || ! -r $config || ! -x $prefix/bin/start-chengyu ]]; then
+    launcher="$prefix/share/chengyu/sddm/start-session"
+    if [[ ! -r $theme/Main.qml || ! -r $session || ! -r $config || ! -r $launcher || ! -x $prefix/bin/start-chengyu ]]; then
         printf '澄屿登录主题或会话启动文件缺失，请先构建到 %s。\n' "$prefix" >&2
         exit 1
     fi
     target="$system_root/usr/share/sddm/themes/chengyu"
-    install -d "$target"
-    install -m644 "$theme/"* "$target/"
-    install -Dm644 "$session" "$system_root/usr/share/wayland-sessions/chengyu.desktop"
+    if [[ ! $theme -ef $target ]]; then
+        install -d "$target"
+        install -m644 "$theme/"* "$target/"
+    fi
+    session_target="$system_root/usr/share/wayland-sessions/chengyu.desktop"
+    if [[ ! $session -ef $session_target ]]; then
+        install -Dm644 "$session" "$session_target"
+    fi
+    install -Dm755 "$launcher" "$system_root/usr/lib/chengyu/start-session"
     install -Dm644 "$config" "$system_root/etc/sddm.conf.d/50-chengyu.conf"
 else
     theme="$prefix/share/plymouth/themes/chengyu"
@@ -38,5 +45,7 @@ else
             install -m644 "$image" "$target/"
         fi
     done
-    install -m644 "$theme/chengyu.plymouth" "$theme/watermark.png" "$target/"
+    if [[ ! $theme -ef $target ]]; then
+        install -m644 "$theme/chengyu.plymouth" "$theme/watermark.png" "$target/"
+    fi
 fi
