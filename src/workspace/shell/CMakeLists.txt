@@ -40,6 +40,7 @@ set (plasma_shell_SRCS
     main.cpp
     containmentconfigview.cpp
     currentcontainmentactionsmodel.cpp
+    desktopmenustyle.cpp
     desktopview.cpp
     panelview.cpp
     panelconfigview.cpp

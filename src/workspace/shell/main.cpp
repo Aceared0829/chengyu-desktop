@@ -8,6 +8,7 @@
 */
 
 #include "debug.h"
+#include "desktopmenustyle.h"
 #include "shellcorona.h"
 #include "softwarerendernotifier.h"
 #ifdef WITH_KUSERFEEDBACKCORE
@@ -129,6 +130,9 @@ int main(int argc, char *argv[])
     KCrash::initialize();
 
     app.setQuitOnLastWindowClosed(false);
+
+    DesktopMenuStyle desktopMenuStyle(app.style()->name());
+    app.installEventFilter(&desktopMenuStyle);
 
     bool replace = false;
 

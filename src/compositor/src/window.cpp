@@ -29,6 +29,7 @@
 #include "scene/workspacescene.h"
 #include "screenedge.h"
 #include "shadow.h"
+#include "terminalglass.h"
 #include "tiles/tilemanager.h"
 #include "useractions.h"
 #include "virtualdesktops.h"
@@ -76,9 +77,20 @@ Window::Window()
     });
     connect(this, &Window::maximizedChanged, this, [this]() {
         m_keyboardGeometryRestore = RectF();
+        if (usesTerminalGlass(*this)) {
+            updateDecorationBorderRadius();
+        }
     });
     connect(this, &Window::fullScreenChanged, this, [this]() {
         m_keyboardGeometryRestore = RectF();
+        if (usesTerminalGlass(*this)) {
+            updateDecorationBorderRadius();
+        }
+    });
+    connect(this, &Window::tileChanged, this, [this]() {
+        if (usesTerminalGlass(*this)) {
+            updateDecorationBorderRadius();
+        }
     });
 
     // replace on-screen-display on size changes
@@ -2727,6 +2739,9 @@ void Window::updateDecorationBorderRadius()
 {
     if (!isDecorated()) {
         setBorderRadius(BorderRadius());
+    } else if (usesTerminalGlass(*this)) {
+        const bool floating = maximizeMode() == MaximizeRestore && !isFullScreen() && !tile();
+        setBorderRadius(BorderRadius(floating ? 14 : 0));
     } else {
         setBorderRadius(BorderRadius::from(decoration()->borderRadius()));
     }
