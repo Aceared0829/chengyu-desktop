@@ -22,6 +22,7 @@
 #include "scene/shadowitem.h"
 #include "scene/surfaceitem.h"
 #include "scene/workspacescene.h"
+#include "decorations/terminalglass.h"
 #include "utils/common.h"
 
 namespace KWin
@@ -214,6 +215,17 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
 
     RenderGeometry geometry = clipQuads(this, item, context);
 
+    const auto applyRoundedClip = [context](RenderNode &node) {
+        const auto &top = std::as_const(context->cornerStack).top();
+        node.traits |= ShaderTrait::RoundedCorners;
+        node.hasAlpha = true;
+        node.box = QVector4D(top.box.x() + top.box.width() * 0.5,
+                             top.box.y() + top.box.height() * 0.5,
+                             top.box.width() * 0.5,
+                             top.box.height() * 0.5);
+        node.borderRadius = top.radius.toVector();
+    };
+
     if (auto shadowItem = qobject_cast<ShadowItem *>(item)) {
         if (!geometry.isEmpty()) {
             const auto ninePatch = static_cast<NinePatchOpenGL *>(shadowItem->ninePatch(m_renderDevice));
@@ -250,6 +262,9 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
                     .paintHole = hole,
                 });
                 renderNode.geometry.postProcessTextureCoordinates(atlas->texture()->matrix(UnnormalizedCoordinates));
+                if (!context->cornerStack.isEmpty() && usesTerminalGlassDecoration(*decorationItem->window())) {
+                    applyRoundedClip(renderNode);
+                }
             }
         }
     } else if (auto surfaceItem = qobject_cast<SurfaceItem *>(item)) {
@@ -279,15 +294,7 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
                 renderNode.geometry.postProcessTextureCoordinates(texture->texture()->matrix(UnnormalizedCoordinates));
 
                 if (!context->cornerStack.isEmpty()) {
-                    const auto &top = context->cornerStack.top();
-
-                    renderNode.traits |= ShaderTrait::RoundedCorners;
-                    renderNode.hasAlpha = true;
-                    renderNode.box = QVector4D(top.box.x() + top.box.width() * 0.5,
-                                               top.box.y() + top.box.height() * 0.5,
-                                               top.box.width() * 0.5,
-                                               top.box.height() * 0.5);
-                    renderNode.borderRadius = top.radius.toVector();
+                    applyRoundedClip(renderNode);
                 }
             }
         }

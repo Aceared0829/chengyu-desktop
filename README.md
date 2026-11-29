@@ -8,7 +8,8 @@
 src/
 ├── compositor/   窗口管理、合成与玻璃效果
 ├── workspace/    桌面外壳、面板、全局菜单和工作区服务
-└── desktop/      启动器、桌面组件和设置模块
+├── desktop/      启动器、桌面组件和设置模块
+└── terminal/     澄屿终端的 Qt 控件样式
 defaults/         首次登录布局、主题、配色和品牌资源
 sessions/         澄屿会话入口
 scripts/          构建、资源安装和预览入口
@@ -24,6 +25,9 @@ docs/             源码基线与开发文档
 - 桌面区域默认留空，用户可以自行添加小组件。
 - `Alt+Space` 打开 KRunner，`Meta+Space` 打开应用总览。`Meta`、`Meta+W` 和 `Meta+Tab` 打开窗口总览，`Alt+Tab` 或 `Meta+R` 切换窗口，`Meta+Q` 或 `Alt+F4` 关闭窗口。
 - 澄屿深色配色用于 Plasma 和 KDE 应用，Plasma 暂时使用 MacTahoe-Glass 主题还原玻璃顶栏和 Dock，窗口按钮默认排在左侧。Breeze 菜单通过自身的圆角区域请求背景模糊。KWin 在声明了窗口圆角的模糊表面加入轻微折射和边缘高光。
+- 澄屿会话使用系统提供的 Konsole，并为它提供玻璃配色和控件样式。终端、桌面右键菜单和通知弹窗共用 65% 不透明度的深蓝底色和轻模糊，保留后方内容的轮廓。
+
+玻璃底色和不透明度定义在 [glass.ini](defaults/appearance/glass.ini)。安装默认资源时，使用这份参数生成 Konsole 配色和通知边框。
 
 MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许可证标识，位于 `defaults/desktoptheme/MacTahoe-Glass`。
 
@@ -37,7 +41,7 @@ MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许�
 scripts/build.sh
 ```
 
-构建脚本按合成器、工作区、桌面组件的顺序构建，默认将产物集中安装到 `build/install/`。组件各自的 CMake 缓存放在 `build/components/`。在 Wayland 会话中运行 `scripts/preview.sh` 时，预览默认读取同一个安装目录。
+构建脚本按合成器、工作区、桌面组件、终端样式的顺序构建，默认将产物集中安装到 `build/install/`。组件各自的 CMake 缓存放在 `build/components/`。在 Wayland 会话中运行 `scripts/preview.sh` 时，预览默认读取同一个安装目录。
 
 从空配置登录澄屿会话，检查顶栏是否随 Dolphin 和 Konsole 的焦点切换菜单、Dock 是否按预期隐藏和出现、KRunner 能否呼出、常规窗口能否叠放。修改一项用户设置后重新登录，检查它能否保留。
 

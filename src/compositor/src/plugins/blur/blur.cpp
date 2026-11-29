@@ -23,6 +23,7 @@
 #include "wayland/display.h"
 #include "wayland/surface.h"
 #include "wayland_server.h"
+#include "decorations/terminalglass.h"
 #include "window.h"
 
 #if KWIN_BUILD_X11
@@ -42,6 +43,7 @@
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
 
 Q_LOGGING_CATEGORY(KWIN_BLUR, "kwin_effect_blur", QtWarningMsg)
@@ -56,6 +58,24 @@ namespace KWin
 {
 
 static const QByteArray s_blurAtomName = QByteArrayLiteral("_KDE_NET_WM_BLUR_BEHIND_REGION");
+static constexpr int glassRepaintPadding = 10;
+
+static bool usesLightGlassBlur(const Window *window)
+{
+    if (window->isNotification() || window->isCriticalNotification()) {
+        return true;
+    }
+
+    for (auto *owner = window; owner; owner = owner->transientFor()) {
+        if (isTerminalGlassApplication(*owner)) {
+            return true;
+        }
+        if (!owner->isPopupWindow()) {
+            return owner != window && owner->isDesktop();
+        }
+    }
+    return false;
+}
 
 static QMatrix4x4 colorTransformMatrix(qreal saturation, qreal contrast)
 {
@@ -259,7 +279,7 @@ void BlurEffect::reconfigure(ReconfigureFlags flags)
     m_noiseStrength = BlurConfig::noiseStrength();
     m_colorMatrix = colorTransformMatrix(BlurConfig::saturation() / 100.0, 1.0);
     for (auto &[window, data] : m_windows) {
-        data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
+        data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(usesLightGlassBlur(window->window()) ? glassRepaintPadding : m_expandSize);
     }
 
     // Update all windows for the blur to take effect
@@ -308,7 +328,10 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
         }
     }
 
-    if (w->decorationHasAlpha() && decorationSupportsBlurBehind(w)) {
+    if (content.has_value() && w->decoration() && usesTerminalGlassDecoration(*w->window())) {
+        // Let the native title bar and client share one blur pass and the window's rounded clip.
+        frame = RegionF(w->decoration()->rect()) - w->contentsRect();
+    } else if (w->decorationHasAlpha() && decorationSupportsBlurBehind(w)) {
         frame = decorationBlurRegion(w);
     }
 
@@ -319,7 +342,7 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
         if (!data.blurItem) {
             data.blurItem = std::make_unique<BackgroundEffectItem>(w->windowItem());
         }
-        data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
+        data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(usesLightGlassBlur(w->window()) ? glassRepaintPadding : m_expandSize);
         data.blurItem->setEffectBoundingRect(blurRegion(w).boundingRect());
     } else {
         if (auto it = m_windows.find(w); it != m_windows.end()) {
@@ -393,6 +416,14 @@ void BlurEffect::setupDecorationConnections(EffectWindow *w)
     connect(w->decoration(), &KDecoration3::Decoration::blurRegionChanged, this, [this, w]() {
         updateBlurRegion(w);
     });
+    if (usesTerminalGlassDecoration(*w->window())) {
+        connect(w->decoration()->window(), &KDecoration3::DecoratedWindow::sizeChanged, this, [this, w] {
+            updateBlurRegion(w);
+        });
+        connect(w->decoration(), &KDecoration3::Decoration::bordersChanged, this, [this, w] {
+            updateBlurRegion(w);
+        });
+    }
 }
 
 bool BlurEffect::eventFilter(QObject *watched, QEvent *event)
@@ -563,6 +594,12 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         return;
     }
 
+    // A single, shallow pass keeps small details in the scene visible through the glass tint.
+    const bool lightGlass = usesLightGlassBlur(w->window());
+    const size_t iterations = lightGlass ? 1 : m_iterationCount;
+    const float offset = lightGlass ? 0.75f : float(m_offset);
+    const QMatrix4x4 colorMatrix = lightGlass ? QMatrix4x4() : m_colorMatrix;
+
     // Compute the effective blur shape. Note that if the window is transformed, so will be the blur shape.
     RegionF blurShape = blurRegion(w);
     if (data.xScale() != 1 || data.yScale() != 1) {
@@ -608,12 +645,12 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         textureFormat = renderTarget.texture()->internalFormat();
     }
 
-    if (renderInfo.framebuffers.size() != (m_iterationCount + 1) || renderInfo.textures[0]->size() != backgroundRect.size() || renderInfo.textures[0]->internalFormat() != textureFormat) {
+    if (renderInfo.framebuffers.size() != (iterations + 1) || renderInfo.textures[0]->size() != backgroundRect.size() || renderInfo.textures[0]->internalFormat() != textureFormat) {
         renderInfo.framebuffers.clear();
         renderInfo.textures.clear();
 
         glClearColor(0, 0, 0, 0);
-        for (size_t i = 0; i <= m_iterationCount; ++i) {
+        for (size_t i = 0; i <= iterations; ++i) {
             auto texture = GLTexture::allocate(textureFormat, backgroundRect.size() / (1 << i));
             if (!texture) {
                 qCWarning(KWIN_BLUR) << "Failed to allocate an offscreen texture";
@@ -753,7 +790,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         projectionMatrix.ortho(QRectF(0.0, 0.0, backgroundRect.width(), backgroundRect.height()));
 
         m_downsamplePass.shader->setUniform(m_downsamplePass.mvpMatrixLocation, projectionMatrix);
-        m_downsamplePass.shader->setUniform(m_downsamplePass.offsetLocation, float(m_offset));
+        m_downsamplePass.shader->setUniform(m_downsamplePass.offsetLocation, offset);
 
         for (size_t i = 1; i < renderInfo.framebuffers.size(); ++i) {
             const auto &read = renderInfo.framebuffers[i - 1];
@@ -780,7 +817,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         projectionMatrix.ortho(QRectF(0.0, 0.0, backgroundRect.width(), backgroundRect.height()));
 
         m_upsamplePass.shader->setUniform(m_upsamplePass.mvpMatrixLocation, projectionMatrix);
-        m_upsamplePass.shader->setUniform(m_upsamplePass.offsetLocation, float(m_offset));
+        m_upsamplePass.shader->setUniform(m_upsamplePass.offsetLocation, offset);
 
         for (size_t i = renderInfo.framebuffers.size() - 1; i > 1; --i) {
             GLFramebuffer::popFramebuffer();
@@ -825,9 +862,9 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         const BorderRadius nativeCornerRadius = cornerRadius.scaled(viewport.scale()).rounded();
 
         m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.mvpMatrixLocation, projectionMatrix);
-        m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.colorMatrixLocation, m_colorMatrix);
+        m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.colorMatrixLocation, colorMatrix);
         m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.halfpixelLocation, halfpixel);
-        m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.offsetLocation, float(m_offset));
+        m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.offsetLocation, offset);
         m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.boxLocation, QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5));
         m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.cornerRadiusLocation, nativeCornerRadius.toVector());
         m_roundedOnscreenPass.shader->setUniform(m_roundedOnscreenPass.lensWidthLocation, float(8.0 * viewport.scale()));
@@ -856,9 +893,9 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
                                   0.5 / read->colorAttachment()->height());
 
         m_onscreenPass.shader->setUniform(m_onscreenPass.mvpMatrixLocation, projectionMatrix);
-        m_onscreenPass.shader->setUniform(m_onscreenPass.colorMatrixLocation, m_colorMatrix);
+        m_onscreenPass.shader->setUniform(m_onscreenPass.colorMatrixLocation, colorMatrix);
         m_onscreenPass.shader->setUniform(m_onscreenPass.halfpixelLocation, halfpixel);
-        m_onscreenPass.shader->setUniform(m_onscreenPass.offsetLocation, float(m_offset));
+        m_onscreenPass.shader->setUniform(m_onscreenPass.offsetLocation, offset);
 
         read->colorAttachment()->bind();
 
@@ -877,7 +914,7 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
         ShaderManager::instance()->popShader();
     }
 
-    if (m_noiseStrength > 0) {
+    if (!lightGlass && m_noiseStrength > 0) {
         // Apply an additive noise onto the blurred image. The noise is useful to mask banding
         // artifacts, which often happens due to the smooth color transitions in the blurred image.
 

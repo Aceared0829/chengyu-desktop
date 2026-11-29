@@ -7,6 +7,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "decorationbridge.h"
+#include "terminalglass.h"
 
 #include "decoratedwindow.h"
 #include "decorations_logging.h"
@@ -39,6 +40,11 @@ static const QString s_pluginName = QStringLiteral("org.kde.kdecoration3");
 static const QString s_configKeyName = QStringLiteral("org.kde.kdecoration2");
 static const QString s_defaultPlugin = QStringLiteral("org.kde.breeze");
 static const QString s_fallbackPlugin = QStringLiteral("org.kde.kwin.aurorae");
+
+bool DecorationBridge::usesBreeze() const
+{
+    return !m_noPlugin && m_plugin == s_defaultPlugin;
+}
 
 static void migrateAuroraeTheme()
 {
@@ -313,6 +319,16 @@ QString DecorationBridge::supportInformation() const
 }
 
 } // Decoration
+
+bool usesTerminalGlassDecoration(const Window &window)
+{
+    if (!isTerminalGlassApplication(window)) {
+        return false;
+    }
+    const auto *bridge = workspace()->decorationBridge();
+    return bridge && bridge->usesBreeze();
+}
+
 } // KWin
 
 #include "moc_decorationbridge.cpp"

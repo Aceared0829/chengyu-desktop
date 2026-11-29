@@ -12,6 +12,18 @@ install -Dm644 "$defaults/org.chengyu.desktop/contents/colors" "$prefix/share/pl
 install -Dm644 "$defaults/desktoptheme/chengyu-dark/metadata.json" "$prefix/share/plasma/desktoptheme/chengyu-dark/metadata.json"
 cp -a "$defaults/desktoptheme/MacTahoe-Glass" "$prefix/share/plasma/desktoptheme/"
 install -Dm644 "$defaults/xdg/breezerc" "$prefix/etc/xdg/breezerc"
+install -Dm644 "$defaults/xdg/konsolerc" "$prefix/etc/xdg/konsolerc"
+install -Dm644 "$defaults/konsole/ChengyuGlass.profile" "$prefix/share/konsole/ChengyuGlass.profile"
+glass_material="$defaults/appearance/glass.ini"
+install -Dm644 "$glass_material" "$prefix/share/chengyu/appearance/glass.ini"
+glass_opacity=$(awk -F= '$1 == "Opacity" { print $2; exit }' "$glass_material")
+glass_tint=$(awk -F= '$1 == "Tint" { print $2; exit }' "$glass_material")
+sed -e "s/@GLASS_OPACITY@/$glass_opacity/g" -e "s/@GLASS_TINT@/$glass_tint/g" \
+    "$defaults/konsole/ChengyuGlass.colorscheme.in" >"$prefix/share/konsole/ChengyuGlass.colorscheme"
+install -d "$prefix/share/chengyu/notifications"
+sed -e "s/@GLASS_OPACITY@/$glass_opacity/g" -e "s/@GLASS_TINT@/$glass_tint/g" \
+    "$root/src/workspace/applets/notifications/glass-background.svg.in" >"$prefix/share/chengyu/notifications/background.svg"
+install -Dm755 "$root/src/terminal/konsole" "$prefix/bin/konsole"
 install -Dm644 "$defaults/icons/chengyu-launcher.png" "$prefix/share/icons/hicolor/128x128/apps/chengyu-launcher.png"
 install -Dm644 "$defaults/applications/org.chengyu.downloads.desktop" "$prefix/share/applications/org.chengyu.downloads.desktop"
 install -Dm755 "$defaults/bin/chengyu-open-downloads" "$prefix/bin/chengyu-open-downloads"
