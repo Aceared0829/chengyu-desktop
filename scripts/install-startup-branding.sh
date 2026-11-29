@@ -19,13 +19,14 @@ if [[ $mode == sddm ]]; then
         exit 1
     fi
     login_user=${3:-${SUDO_USER:-$(id -un)}}
-    bin_dir=$(realpath -- "$prefix/bin")
+    bin_dir="$(realpath -- "$prefix")/bin"
     check_access=()
     if [[ $login_user != "$(id -un)" ]]; then
         check_access=(runuser -u "$login_user" --)
     fi
     for binary in "$bin_dir/start-chengyu" "$bin_dir/startplasma-wayland"; do
-        if ! "${check_access[@]}" /usr/bin/test -r "$binary" ||
+        if [[ ! -f $binary ]] ||
+            ! "${check_access[@]}" /usr/bin/test -r "$binary" ||
             ! "${check_access[@]}" /usr/bin/test -x "$binary"; then
             printf '登录账号 %s 无法读取或执行 %s。请检查构建产物和目录权限。\n' "$login_user" "$binary" >&2
             exit 1
@@ -59,6 +60,7 @@ if [[ $mode == sddm ]]; then
     done
     awk '
         FNR == 1 { in_theme = 0 }
+        { sub(/#.*/, "") }
         /^[[:space:]]*\[/ { in_theme = ($0 ~ /^[[:space:]]*\[Theme\][[:space:]]*$/) }
         in_theme && /^[[:space:]]*(Current|ThemeDir)[[:space:]]*=/ {
             key = $0
