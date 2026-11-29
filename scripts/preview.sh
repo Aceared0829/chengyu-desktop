@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-prefix=${CHENGYU_PREFIX:-/tmp/chengyu-build-install}
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+build_root=${CHENGYU_BUILD_DIR:-"$root/build"}
+prefix=${CHENGYU_PREFIX:-"$build_root/install"}
 if [[ ${1:-} == --session ]]; then
     lab=$2
     parent=$3

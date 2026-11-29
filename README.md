@@ -2,6 +2,21 @@
 
 澄屿基于 KDE Plasma 和 KWin，使用原生桌面组件提供顶部全局菜单、底部 Dock、快速搜索和自由叠放的窗口。澄屿自行维护默认体验和核心源码版本。
 
+## 仓库结构
+
+```text
+src/
+├── compositor/   窗口管理、合成与玻璃效果
+├── workspace/    桌面外壳、面板、全局菜单和工作区服务
+└── desktop/      启动器、桌面组件和设置模块
+defaults/         首次登录布局、主题、配色和品牌资源
+sessions/         澄屿会话入口
+scripts/          构建、资源安装和预览入口
+docs/             源码基线与开发文档
+```
+
+三个核心组件在 `src/` 下共同维护。初始导入的 KDE 版本和提交记录在[源码基线](docs/source-baseline.md)。
+
 ## 当前默认布局
 
 - 顶栏贴边、半透明，高度为 32 逻辑像素，依次显示应用总览、全局菜单、图标任务区、系统托盘和时钟。
@@ -12,7 +27,7 @@
 
 MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许可证标识，位于 `defaults/desktoptheme/MacTahoe-Glass`。
 
-[默认主题包](defaults/org.chengyu.desktop)保存首次登录布局和外观。[源码基线](upstream/SOURCES.md)记录三个核心组件的版本。
+[默认主题包](defaults/org.chengyu.desktop)保存首次登录布局和外观。
 
 ## 验证
 
@@ -21,6 +36,8 @@ MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许�
 ```bash
 scripts/build.sh
 ```
+
+构建脚本按合成器、工作区、桌面组件的顺序构建，默认将产物集中安装到 `build/install/`。组件各自的 CMake 缓存放在 `build/components/`。在 Wayland 会话中运行 `scripts/preview.sh` 时，预览默认读取同一个安装目录。
 
 从空配置登录澄屿会话，检查顶栏是否随 Dolphin 和 Konsole 的焦点切换菜单、Dock 是否按预期隐藏和出现、KRunner 能否呼出、常规窗口能否叠放。修改一项用户设置后重新登录，检查它能否保留。
 
