@@ -7,9 +7,12 @@
 namespace KWin
 {
 
-inline bool usesTerminalGlass(const Window &window)
+inline bool isTerminalGlassApplication(const Window &window)
 {
     return window.resourceClass() == QStringLiteral("org.kde.konsole") || window.resourceClass() == QStringLiteral("konsole");
 }
+
+// The custom title-bar fill relies on Breeze's painting contract.
+KWIN_EXPORT bool usesTerminalGlassDecoration(const Window &window);
 
 }

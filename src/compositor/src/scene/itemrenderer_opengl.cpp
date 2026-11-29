@@ -22,7 +22,7 @@
 #include "scene/shadowitem.h"
 #include "scene/surfaceitem.h"
 #include "scene/workspacescene.h"
-#include "terminalglass.h"
+#include "decorations/terminalglass.h"
 #include "utils/common.h"
 
 namespace KWin
@@ -262,7 +262,7 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
                     .paintHole = hole,
                 });
                 renderNode.geometry.postProcessTextureCoordinates(atlas->texture()->matrix(UnnormalizedCoordinates));
-                if (!context->cornerStack.isEmpty() && usesTerminalGlass(*decorationItem->window())) {
+                if (!context->cornerStack.isEmpty() && usesTerminalGlassDecoration(*decorationItem->window())) {
                     applyRoundedClip(renderNode);
                 }
             }

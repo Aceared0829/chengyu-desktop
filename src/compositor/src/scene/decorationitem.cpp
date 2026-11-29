@@ -12,9 +12,9 @@
 #include "scene/itemrenderer.h"
 #include "scene/outlinedborderitem.h"
 #include "scene/scene.h"
-#include "terminalglass.h"
+#include "decorations/terminalglass.h"
 #include "window.h"
-#include "../../../common/glassmaterial.h"
+#include "../../../common/glass/material.h"
 
 #include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
@@ -163,7 +163,7 @@ void DecorationRenderer::render(ItemRenderer *itemRenderer, const RegionF &regio
     };
 
     Rect repainted[4];
-    const bool glass = usesTerminalGlass(*m_client->window());
+    const bool glass = usesTerminalGlassDecoration(*m_client->window());
     for (int i = 0; i < 4; ++i) {
         const QColor background = glass && i == int(DecorationPart::Top) ? Chengyu::glassTint() : QColor(Qt::transparent);
         repainted[i] = renderPart(m_images[i], decorationRects[i], geometry, background);
@@ -229,7 +229,7 @@ RegionF DecorationItem::shape() const
 
 RegionF DecorationItem::opaque() const
 {
-    if (m_window->decorationHasAlpha() || usesTerminalGlass(*m_window)) {
+    if (m_window->decorationHasAlpha() || usesTerminalGlassDecoration(*m_window)) {
         return RegionF();
     } else {
         return shape();
@@ -255,7 +255,7 @@ void DecorationItem::updateScale()
 
 void DecorationItem::updateOutline()
 {
-    if (m_decoration->borderOutline().isNull() || usesTerminalGlass(*m_window)) {
+    if (m_decoration->borderOutline().isNull() || usesTerminalGlassDecoration(*m_window)) {
         m_outlineItem.reset();
     } else {
         const auto outline = BorderOutline::from(m_decoration->borderOutline());

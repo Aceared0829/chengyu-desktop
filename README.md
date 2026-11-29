@@ -27,6 +27,8 @@ docs/             源码基线与开发文档
 - 澄屿深色配色用于 Plasma 和 KDE 应用，Plasma 暂时使用 MacTahoe-Glass 主题还原玻璃顶栏和 Dock，窗口按钮默认排在左侧。Breeze 菜单通过自身的圆角区域请求背景模糊。KWin 在声明了窗口圆角的模糊表面加入轻微折射和边缘高光。
 - 澄屿会话使用系统提供的 Konsole，并为它提供玻璃配色和控件样式。终端、桌面右键菜单和通知弹窗共用 65% 不透明度的深蓝底色和轻模糊，保留后方内容的轮廓。
 
+玻璃底色和不透明度定义在 [glass.ini](defaults/appearance/glass.ini)。安装默认资源时，使用这份参数生成 Konsole 配色和通知边框。
+
 MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许可证标识，位于 `defaults/desktoptheme/MacTahoe-Glass`。
 
 [默认主题包](defaults/org.chengyu.desktop)保存首次登录布局和外观。

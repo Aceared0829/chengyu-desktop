@@ -13,7 +13,7 @@
 #include "scene/surfaceitem_wayland.h"
 #include "virtualdesktops.h"
 #include "wayland_server.h"
-#include "terminalglass.h"
+#include "decorations/terminalglass.h"
 #include "window.h"
 #include "workspace.h"
 #if KWIN_BUILD_X11
@@ -259,7 +259,7 @@ void WindowItem::updateBorderRadius()
 void WindowItem::updateShadowItem()
 {
     // The decoration shadow still follows Breeze's outline, which differs from the glass frame.
-    if (usesTerminalGlass(*m_window)) {
+    if (usesTerminalGlassDecoration(*m_window)) {
         m_shadowItem.reset();
         return;
     }

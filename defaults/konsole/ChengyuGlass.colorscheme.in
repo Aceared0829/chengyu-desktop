@@ -1,10 +1,10 @@
 [General]
 Description=Chengyu Glass
-Opacity=0.65
+Opacity=@GLASS_OPACITY@
 Blur=true
 
 [Background]
-Color=19,29,46
+Color=@GLASS_TINT@
 
 [Foreground]
 Color=237,245,251

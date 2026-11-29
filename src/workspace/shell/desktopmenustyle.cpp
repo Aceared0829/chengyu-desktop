@@ -2,13 +2,11 @@
 
 #include "desktopmenustyle.h"
 #include "desktopview.h"
-#include "../../common/glassmaterial.h"
+#include "../../common/glass/widgetframe.h"
 
 #include <KWindowEffects>
 #include <QEvent>
 #include <QMenu>
-#include <QPainter>
-#include <QPainterPath>
 #include <QStyleOption>
 #include <QWindow>
 
@@ -16,15 +14,6 @@
 
 namespace
 {
-constexpr int cornerRadius = 10;
-
-QPainterPath menuOutline(const QRectF &bounds)
-{
-    QPainterPath path;
-    path.addRoundedRect(bounds, cornerRadius, cornerRadius);
-    return path;
-}
-
 bool belongsToDesktop(const QMenu *menu)
 {
     const QWindow *window = menu->windowHandle();
@@ -43,6 +32,13 @@ void DesktopMenuStyle::polish(QWidget *widget)
     widget->setAttribute(Qt::WA_TranslucentBackground);
 }
 
+void DesktopMenuStyle::unpolish(QWidget *widget)
+{
+    if (auto *window = widget->windowHandle()) {
+        KWindowEffects::enableBlurBehind(window, false);
+    }
+}
+
 int DesktopMenuStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const
 {
     const int value = QProxyStyle::pixelMetric(metric, option, widget);
@@ -59,31 +55,7 @@ void DesktopMenuStyle::drawPrimitive(PrimitiveElement element, const QStyleOptio
         return;
     }
 
-    const QRectF bounds = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
-    const auto path = menuOutline(bounds);
-
-    auto background = Chengyu::glassTint();
-    if (!KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind)) {
-        background.setAlpha(255);
-    }
-
-    QLinearGradient tint(bounds.topLeft(), bounds.bottomLeft());
-    tint.setColorAt(0, background.lighter(110));
-    tint.setColorAt(1, background);
-
-    auto highlight = option->palette.color(QPalette::WindowText);
-    auto shadowEdge = highlight;
-    highlight.setAlphaF(0.30);
-    shadowEdge.setAlphaF(0.12);
-    QLinearGradient edge(bounds.topLeft(), bounds.bottomLeft());
-    edge.setColorAt(0, highlight);
-    edge.setColorAt(1, shadowEdge);
-
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->fillPath(path, tint);
-    painter->strokePath(path, QPen(edge, 1));
-    painter->restore();
+    Chengyu::drawGlassPopup(*painter, option->rect, option->palette.color(QPalette::WindowText));
 }
 
 bool DesktopMenuStyle::eventFilter(QObject *object, QEvent *event)
@@ -101,8 +73,7 @@ bool DesktopMenuStyle::eventFilter(QObject *object, QEvent *event)
         menu->setStyle(this);
     }
     if (!menu->rect().isEmpty()) {
-        const auto region = QRegion(menuOutline(QRectF(menu->rect())).toFillPolygon().toPolygon());
-        KWindowEffects::enableBlurBehind(menu->windowHandle(), true, region);
+        KWindowEffects::enableBlurBehind(menu->windowHandle(), true, Chengyu::glassPopupRegion(menu->rect()));
     }
     return false;
 }

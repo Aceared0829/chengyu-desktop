@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
-  <g fill="@GLASS_COLOR@" fill-opacity="@GLASS_OPACITY@">
+  <g fill="rgb(@GLASS_TINT@)" fill-opacity="@GLASS_OPACITY@">
     <rect id="center" x="10" y="10" width="2" height="2"/>
     <rect id="top" x="10" y="0" width="2" height="10"/>
     <rect id="bottom" x="10" y="12" width="2" height="10"/>

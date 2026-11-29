@@ -23,7 +23,7 @@
 #include "wayland/display.h"
 #include "wayland/surface.h"
 #include "wayland_server.h"
-#include "terminalglass.h"
+#include "decorations/terminalglass.h"
 #include "window.h"
 
 #if KWIN_BUILD_X11
@@ -43,6 +43,7 @@
 #include <KConfigGroup>
 #include <KSharedConfig>
 
+#include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
 
 Q_LOGGING_CATEGORY(KWIN_BLUR, "kwin_effect_blur", QtWarningMsg)
@@ -66,7 +67,7 @@ static bool usesLightGlassBlur(const Window *window)
     }
 
     for (auto *owner = window; owner; owner = owner->transientFor()) {
-        if (usesTerminalGlass(*owner)) {
+        if (isTerminalGlassApplication(*owner)) {
             return true;
         }
         if (!owner->isPopupWindow()) {
@@ -327,7 +328,7 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
         }
     }
 
-    if (content.has_value() && w->decoration() && usesTerminalGlass(*w->window())) {
+    if (content.has_value() && w->decoration() && usesTerminalGlassDecoration(*w->window())) {
         // Let the native title bar and client share one blur pass and the window's rounded clip.
         frame = RegionF(w->decoration()->rect()) - w->contentsRect();
     } else if (w->decorationHasAlpha() && decorationSupportsBlurBehind(w)) {
@@ -415,6 +416,14 @@ void BlurEffect::setupDecorationConnections(EffectWindow *w)
     connect(w->decoration(), &KDecoration3::Decoration::blurRegionChanged, this, [this, w]() {
         updateBlurRegion(w);
     });
+    if (usesTerminalGlassDecoration(*w->window())) {
+        connect(w->decoration()->window(), &KDecoration3::DecoratedWindow::sizeChanged, this, [this, w] {
+            updateBlurRegion(w);
+        });
+        connect(w->decoration(), &KDecoration3::Decoration::bordersChanged, this, [this, w] {
+            updateBlurRegion(w);
+        });
+    }
 }
 
 bool BlurEffect::eventFilter(QObject *watched, QEvent *event)

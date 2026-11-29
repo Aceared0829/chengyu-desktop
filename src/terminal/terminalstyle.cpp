@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include "../common/glassmaterial.h"
+#include "../common/glass/widgetframe.h"
 
 #include <KWindowEffects>
 
@@ -8,8 +8,6 @@
 #include <QEvent>
 #include <QMainWindow>
 #include <QMenu>
-#include <QPainter>
-#include <QPainterPath>
 #include <QProxyStyle>
 #include <QStyleOption>
 #include <QStylePlugin>
@@ -19,8 +17,6 @@
 
 namespace
 {
-constexpr int popupRadius = 10;
-
 bool isPopup(const QWidget *widget)
 {
     return widget && (widget->windowType() == Qt::Popup || widget->windowType() == Qt::ToolTip);
@@ -29,13 +25,6 @@ bool isPopup(const QWidget *widget)
 bool isGlassWindow(const QWidget *widget)
 {
     return widget && widget->isWindow() && (isPopup(widget) || qobject_cast<const QMainWindow *>(widget) || qobject_cast<const QDialog *>(widget));
-}
-
-QPainterPath popupOutline(const QRectF &bounds)
-{
-    QPainterPath shape;
-    shape.addRoundedRect(bounds, popupRadius, popupRadius);
-    return shape;
 }
 
 class TerminalStyle : public QProxyStyle
@@ -67,6 +56,11 @@ public:
     void unpolish(QWidget *widget) override
     {
         widget->removeEventFilter(this);
+        if (isGlassWindow(widget) && !qobject_cast<QMainWindow *>(widget)) {
+            if (auto *window = widget->windowHandle()) {
+                KWindowEffects::enableBlurBehind(window, false);
+            }
+        }
         if (!isPopup(widget)) {
             QProxyStyle::unpolish(widget);
         }
@@ -84,30 +78,14 @@ public:
             return;
         }
         if (element == PE_PanelMenu || element == PE_PanelTipLabel || (element == PE_Widget && isGlassWindow(widget))) {
-            const bool popup = element != PE_Widget || isPopup(widget);
-            const bool blurAvailable = KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
-            auto surface = Chengyu::glassTint();
-            if (!blurAvailable) {
-                surface.setAlpha(255);
-            }
-
-            painter->save();
-            if (popup) {
-                painter->setRenderHint(QPainter::Antialiasing);
-                const QRectF bounds = QRectF(option->rect).adjusted(0.5, 0.5, -0.5, -0.5);
-                const auto shape = popupOutline(bounds);
-                QLinearGradient tint(bounds.topLeft(), bounds.bottomLeft());
-                tint.setColorAt(0, surface.lighter(110));
-                tint.setColorAt(1, surface);
-                painter->fillPath(shape, tint);
-                auto highlight = option->palette.color(QPalette::WindowText);
-                highlight.setAlphaF(0.22);
-                painter->strokePath(shape, QPen(highlight));
+            if (element != PE_Widget || isPopup(widget)) {
+                Chengyu::drawGlassPopup(*painter, option->rect, option->palette.color(QPalette::WindowText));
             } else {
+                painter->save();
                 painter->setCompositionMode(QPainter::CompositionMode_Source);
-                painter->fillRect(option->rect, surface);
+                painter->fillRect(option->rect, Chengyu::glassWidgetTint());
+                painter->restore();
             }
-            painter->restore();
             return;
         }
 
@@ -117,7 +95,7 @@ public:
 protected:
     bool eventFilter(QObject *object, QEvent *event) override
     {
-        if (event->type() != QEvent::Show && event->type() != QEvent::Resize && event->type() != QEvent::PlatformSurface) {
+        if (event->type() != QEvent::Show && event->type() != QEvent::Resize) {
             return false;
         }
         auto *window = qobject_cast<QWidget *>(object);
@@ -127,7 +105,7 @@ protected:
         }
 
         // Konsole's profile already drives blur on the main window.
-        const auto region = isPopup(window) ? QRegion(popupOutline(QRectF(window->rect())).toFillPolygon().toPolygon()) : QRegion(window->rect());
+        const auto region = isPopup(window) ? Chengyu::glassPopupRegion(window->rect()) : QRegion(window->rect());
         KWindowEffects::enableBlurBehind(handle, true, region);
         return false;
     }
