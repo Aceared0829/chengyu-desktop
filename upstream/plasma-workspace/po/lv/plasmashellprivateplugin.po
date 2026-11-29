@@ -1,0 +1,472 @@
+# Copyright (C) 2024 This file is copyright:
+# This file is distributed under the same license as the plasma-workspace package.
+#
+# SPDX-FileCopyrightText: 2024-2026 Toms Trasuns <toms.trasuns@posteo.net>
+msgid ""
+msgstr ""
+"Project-Id-Version: plasma-workspace\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-10-28 03:17+0000\n"
+"PO-Revision-Date: 2026-08-14 23:24+0300\n"
+"Last-Translator: Toms Trasuns <toms.trasuns@posteo.net>\n"
+"Language-Team: Latvian <kde-i18n-doc@kde.org>\n"
+"Language: lv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n != 0 ? 1 : "
+"2);\n"
+"X-Generator: Lokalize 26.04.3\n"
+
+#, kde-format
+msgctxt "NAME OF TRANSLATORS"
+msgid "Your names"
+msgstr "Toms Trasūns"
+
+#, kde-format
+msgctxt "EMAIL OF TRANSLATORS"
+msgid "Your emails"
+msgstr "toms.trasuns@posteo.net"
+
+#: batterycontrol/batteriesnamesmonitor_p.cpp:45
+#, kde-format
+msgctxt "Placeholder is the battery number"
+msgid "Battery %1"
+msgstr "Baterija %1"
+
+#: batterycontrol/batteriesnamesmonitor_p.cpp:47
+#, kde-format
+msgid "Battery"
+msgstr "Baterija"
+
+#: calendar/eventdatadecorator.cpp:50
+#, kde-format
+msgctxt "Agenda listview section title"
+msgid "Holidays"
+msgstr "Brīvdienas"
+
+#: calendar/eventdatadecorator.cpp:52
+#, kde-format
+msgctxt "Agenda listview section title"
+msgid "Events"
+msgstr "Notikumi"
+
+#: calendar/eventdatadecorator.cpp:54
+#, kde-format
+msgctxt "Agenda listview section title"
+msgid "Todo"
+msgstr "Darāmais"
+
+#: calendar/eventdatadecorator.cpp:56
+#, kde-format
+msgctxt "Means 'Other calendar items'"
+msgid "Other"
+msgstr "Citi"
+
+#: calendar/qml/DayDelegate.qml:100
+#, kde-format
+msgid "%1 event"
+msgid_plural "%1 events"
+msgstr[0] "%1 notikums"
+msgstr[1] "%1 notikumi"
+msgstr[2] "%1 notikumu"
+
+#: calendar/qml/DayDelegate.qml:101
+#, kde-format
+msgid "No events"
+msgstr "Nav notikumu"
+
+#: calendar/qml/MonthViewHeader.qml:74
+#, kde-format
+msgctxt "Format: month year"
+msgid "%1 %2"
+msgstr "%1 %2"
+
+#: calendar/qml/MonthViewHeader.qml:145
+#, kde-format
+msgid "Days"
+msgstr "Dienas"
+
+#: calendar/qml/MonthViewHeader.qml:153
+#, kde-format
+msgid "Months"
+msgstr "Mēneši"
+
+#: calendar/qml/MonthViewHeader.qml:162
+#, kde-format
+msgid "Years"
+msgstr "Gadi"
+
+#: calendar/qml/MonthViewHeader.qml:206
+#, kde-format
+msgid "Previous Month"
+msgstr "Iepriekšējais mēnesis"
+
+#: calendar/qml/MonthViewHeader.qml:208
+#, kde-format
+msgid "Previous Year"
+msgstr "Iepriekšējais gads"
+
+#: calendar/qml/MonthViewHeader.qml:210
+#, kde-format
+msgid "Previous Decade"
+msgstr "Iepriekšējā desmitgade"
+
+#: calendar/qml/MonthViewHeader.qml:229
+#, kde-format
+msgctxt "Reset calendar to today"
+msgid "Today"
+msgstr "Šodien"
+
+#: calendar/qml/MonthViewHeader.qml:230
+#, kde-format
+msgid "Reset calendar to today"
+msgstr "Atiestatīt kalendāru uz šodienu"
+
+#: calendar/qml/MonthViewHeader.qml:243
+#, kde-format
+msgid "Next Month"
+msgstr "Nākamais mēnesis"
+
+#: calendar/qml/MonthViewHeader.qml:245
+#, kde-format
+msgid "Next Year"
+msgstr "Nākamais gads"
+
+#: calendar/qml/MonthViewHeader.qml:247
+#, kde-format
+msgid "Next Decade"
+msgstr "Nākamā desmitgade"
+
+#: calendar/qml/MonthViewHeader.qml:306
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Keep Open"
+msgstr "Paturēt atvērtu"
+
+#: containmentlayoutmanager/qml/BasicAppletContainer.qml:287
+#, kde-format
+msgid "Configure…"
+msgstr "Konfigurēt…"
+
+#: loginlockscreen/Footer.qml:50
+#, kde-format
+msgctxt "@action:button"
+msgid "Hide On-Screen Keyboard"
+msgstr ""
+
+#: loginlockscreen/Footer.qml:51
+#, kde-format
+msgctxt "@action:button"
+msgid "Show On-Screen Keyboard"
+msgstr ""
+
+#: loginlockscreen/Footer.qml:76
+#, kde-format
+msgctxt "Button to change keyboard layout"
+msgid "Switch layout"
+msgstr ""
+
+#. i18n: ectx: label, entry, group (Daemon)
+#: sessionsprivate/kscreenlockersettings.kcfg:10
+#, kde-format
+msgid "Screen lock enabled"
+msgstr "Ekrāna slēgšana ir ieslēgta"
+
+#. i18n: ectx: whatsthis, entry, group (Daemon)
+#: sessionsprivate/kscreenlockersettings.kcfg:11
+#, kde-format
+msgid "Sets whether the screen will be locked after the specified time."
+msgstr "Nosaka, vai sistēma slēgs ekrānu pēc noteikta laika."
+
+#: sessionsprivate/sessionsmodel.cpp:255 sessionsprivate/sessionsmodel.cpp:259
+#, kde-format
+msgid "New Session"
+msgstr "Jauna sesija"
+
+#: shellprivate/kcategorizeditemsviewmodels.cpp:66
+#, kde-format
+msgid "Filters"
+msgstr "Filtri"
+
+#: shellprivate/plasmaappletitemmodel.cpp:199
+#, kde-format
+msgid ""
+"This widget was written for an unknown older version of Plasma and is not "
+"compatible with Plasma %1. Please contact the widget's author for an updated "
+"version."
+msgstr ""
+"Šī logdaļa ir izveidota nezināmai vecākai „Plasma“ versijai un nav "
+"savietojama ar „Plasma“ %1. Sazinieties ar logdaļas autoru saistībā ar jaunu "
+"versiju."
+
+#: shellprivate/plasmaappletitemmodel.cpp:203
+#, kde-format
+msgid ""
+"This widget was written for Plasma %1 and is not compatible with Plasma %2. "
+"Please contact the widget's author for an updated version."
+msgstr ""
+"Šī logdaļa ir izveidota „Plasma“ %1 un nav savietojama ar „Plasma“ %2. "
+"Sazinieties ar logdaļas autoru saistībā ar jaunu versiju."
+
+#: shellprivate/plasmaappletitemmodel.cpp:207
+#, kde-format
+msgid ""
+"This widget was written for Plasma %1 and is not compatible with Plasma %2. "
+"Please update Plasma in order to use the widget."
+msgstr ""
+"Šī logdaļa ir izveidota „Plasma“ %1 un nav savietojama ar „Plasma“ %2. Lai "
+"to izmantotu, atjauniniet „Plasma“."
+
+#: shellprivate/plasmaappletitemmodel.cpp:212
+#, kde-format
+msgid ""
+"This widget was written for Plasma %1 and is not compatible with the older "
+"version of Plasma installed on this system. Please update Plasma in order to "
+"use the widget."
+msgstr ""
+"Šī logdaļa ir izveidota „Plasma“ %1 un nav savietojama ar vecāku „Plasma“ "
+"versiju, kāda ir instalēta šajā ierīcē. Lai to izmantotu, atjauniniet "
+"„Plasma“."
+
+#: shellprivate/widgetexplorer.cpp:110
+msgctxt "applet category"
+msgid "Accessibility"
+msgstr "Piekļūstamība"
+
+#: shellprivate/widgetexplorer.cpp:111
+msgctxt "applet category"
+msgid "Application Launchers"
+msgstr "Programmu palaidēji"
+
+#: shellprivate/widgetexplorer.cpp:112
+msgctxt "applet category"
+msgid "Astronomy"
+msgstr "Astronomija"
+
+#: shellprivate/widgetexplorer.cpp:113
+msgctxt "applet category"
+msgid "Date and Time"
+msgstr "Datums un laiks"
+
+#: shellprivate/widgetexplorer.cpp:114
+msgctxt "applet category"
+msgid "Development Tools"
+msgstr "Izstrādes rīki"
+
+#: shellprivate/widgetexplorer.cpp:115
+msgctxt "applet category"
+msgid "Education"
+msgstr "Izglītība"
+
+#: shellprivate/widgetexplorer.cpp:116
+msgctxt "applet category"
+msgid "Environment and Weather"
+msgstr "Vide un laikapstākļi"
+
+#: shellprivate/widgetexplorer.cpp:117
+msgctxt "applet category"
+msgid "Examples"
+msgstr "Piemēri"
+
+#: shellprivate/widgetexplorer.cpp:118
+msgctxt "applet category"
+msgid "File System"
+msgstr "Datņu sistēma"
+
+#: shellprivate/widgetexplorer.cpp:119
+msgctxt "applet category"
+msgid "Fun and Games"
+msgstr "Izklaide un spēles"
+
+#: shellprivate/widgetexplorer.cpp:120
+msgctxt "applet category"
+msgid "Graphics"
+msgstr "Grafika"
+
+#: shellprivate/widgetexplorer.cpp:121
+msgctxt "applet category"
+msgid "Language"
+msgstr "Valoda"
+
+#: shellprivate/widgetexplorer.cpp:122
+msgctxt "applet category"
+msgid "Mapping"
+msgstr "Kartēšana"
+
+#: shellprivate/widgetexplorer.cpp:123
+msgctxt "applet category"
+msgid "Miscellaneous"
+msgstr "Dažādas"
+
+#: shellprivate/widgetexplorer.cpp:124
+msgctxt "applet category"
+msgid "Multimedia"
+msgstr "Multivide"
+
+#: shellprivate/widgetexplorer.cpp:125
+msgctxt "applet category"
+msgid "Online Services"
+msgstr "Tiešsaistes servisi"
+
+#: shellprivate/widgetexplorer.cpp:126
+msgctxt "applet category"
+msgid "Personal Information"
+msgstr "Personīgā informācija"
+
+#: shellprivate/widgetexplorer.cpp:127
+msgctxt "applet category"
+msgid "Productivity"
+msgstr "Produktivitāte"
+
+#: shellprivate/widgetexplorer.cpp:128
+msgctxt "applet category"
+msgid "System Information"
+msgstr "Sistēmas informācija"
+
+#: shellprivate/widgetexplorer.cpp:129
+msgctxt "applet category"
+msgid "Utilities"
+msgstr "Utilītprogrammas"
+
+#: shellprivate/widgetexplorer.cpp:130
+msgctxt "applet category"
+msgid "Windows and Tasks"
+msgstr "Logi un uzdevumi"
+
+#: shellprivate/widgetexplorer.cpp:131
+msgctxt "applet category"
+msgid "Clipboard"
+msgstr "Starpliktuve"
+
+#: shellprivate/widgetexplorer.cpp:132
+msgctxt "applet category"
+msgid "Tasks"
+msgstr "Uzzdevumi"
+
+#: shellprivate/widgetexplorer.cpp:148
+#, kde-format
+msgid "All Widgets"
+msgstr "Visas logdaļas"
+
+#: shellprivate/widgetexplorer.cpp:152
+#, kde-format
+msgid "Running"
+msgstr "Palaistas"
+
+#: shellprivate/widgetexplorer.cpp:158
+#, kde-format
+msgctxt ""
+"@item:inmenu used in the widget filter. Filter widgets that can be un-"
+"installed from the system, which are usually installed by the user to a "
+"local place."
+msgid "User-installed"
+msgstr "Lietotāja instalēta"
+
+#: shellprivate/widgetexplorer.cpp:162
+#, kde-format
+msgctxt ""
+"@item:inmenu used in the widget filter. Filter widgets that can were "
+"recently installed."
+msgid "Recently installed"
+msgstr "Nesen instalēts"
+
+#: shellprivate/widgetexplorer.cpp:166
+#, kde-format
+msgid "Categories:"
+msgstr "Kategorijas:"
+
+#: shellprivate/widgetexplorer.cpp:236
+#, kde-format
+msgid "Download New Plasma Widgets"
+msgstr "Lejupielādēt jaunas „Plasma“ logdaļas"
+
+#: shellprivate/widgetexplorer.cpp:245
+#, kde-format
+msgid "Install Widget From Local File…"
+msgstr "Instalēt logdaļu no datnes ierīcē…"
+
+#: shellprivate/widgetexplorer.cpp:484
+#, kde-format
+msgctxt "@title:window"
+msgid "Get New Widgets"
+msgstr "Iegūt jaunas logdaļas"
+
+#: shellprivate/widgetexplorer.cpp:503
+#, kde-format
+msgid "Select Plasmoid File"
+msgstr "Atlasiet plazmoīda datni"
+
+#: shellprivate/widgetexplorer.cpp:519
+#, kde-format
+msgctxt "%1 is the name of an applet, %2 is an error message"
+msgid "Installing the package %1 failed: %2."
+msgstr "Pakotnes „%1“ instalācija neizdevās: %2."
+
+#: shellprivate/widgetexplorer.cpp:520
+#, kde-format
+msgid "Installation Failure"
+msgstr "Instalācijas kļūme"
+
+#: timezoneselector/TimezoneSelector.qml:107
+#, kde-format
+msgctxt "@info"
+msgid ""
+"The currently selected time zone is not available for visualization on this "
+"map"
+msgstr "Pašreizējo laika joslu nevar vizualizēt uz šīs kartes"
+
+#: timezoneselector/TimezoneSelector.qml:122
+#: timezoneselector/TimezoneSelector.qml:348
+#, kde-format
+msgctxt "Placeholder for empty time zone combobox selector"
+msgid "Choose…"
+msgstr "Izvēlēties…"
+
+#: timezoneselector/TimezoneSelector.qml:124
+#: timezoneselector/TimezoneSelector.qml:339
+#, kde-format
+msgctxt "@label:listbox In the context of time zone selection"
+msgid "Region:"
+msgstr "Reģions:"
+
+#: timezoneselector/TimezoneSelector.qml:151
+#: timezoneselector/TimezoneSelector.qml:377
+#, kde-format
+msgctxt "@label:listbox In the context of time zone selection"
+msgid "Time zone:"
+msgstr "Laika josla:"
+
+#: timezoneselector/TimezoneSelector.qml:294
+#, kde-format
+msgctxt "@action:button"
+msgid "Zoom in"
+msgstr "Tuvināt"
+
+#: timezoneselector/TimezoneSelector.qml:310
+#, kde-format
+msgctxt "@action:button"
+msgid "Zoom out"
+msgstr "Tālināt"
+
+#: timezoneselector/TimezoneSelector.qml:352
+#, kde-format
+msgid "Timezone region selector"
+msgstr "Laika joslas reģiona atlasītājs"
+
+#: timezoneselector/TimezoneSelector.qml:388
+#, kde-format
+msgid "Timezone location selector"
+msgstr "Laika joslas vietas atlasītājs"
+
+#~ msgid "Screen saver timeout"
+#~ msgstr "Laiks, pēc kura ieslēdzas ekrāna saudzētājs"
+
+#~ msgid "Sets the minutes after which the screen is locked."
+#~ msgstr "Norāda minūtes, pēc kurām sistēma slēdz ekrānu."
+
+#~ msgctxt ""
+#~ "Full context is: '<region> region, <zone> time zone.' in the context of "
+#~ "time zone selection."
+#~ msgid "region, "
+#~ msgstr "reģions, "

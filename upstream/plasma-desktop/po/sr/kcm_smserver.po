@@ -1,0 +1,194 @@
+# Translation of kcmsmserver.po into Serbian.
+# Tiron Andric <tiron@beotel.yu>, 2003.
+# Toplica Tanaskovic <toptan@kde.org.yu>, 2003, 2004.
+# Chusslove Illich <caslav.ilic@gmx.net>, 2005, 2008, 2009, 2017.
+# Dalibor Djuric <dalibor.djuric@mozilla-srbija.org>, 2009, 2010.
+# Nemanja Hiršl <nemhirsl@gmail.com>, 2026.
+msgid ""
+msgstr ""
+"Project-Id-Version: kcmsmserver\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-02-17 00:47+0000\n"
+"PO-Revision-Date: 2026-10-07 14:30+0200\n"
+"Last-Translator: Nemanja Hiršl <nemhirsl@gmail.com>\n"
+"Language-Team: Serbian <kde-i18n-sr@kde.org>\n"
+"Language: sr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=n==1 ? 3 : n%10==1 && n%100!=11 ? 0 : n"
+"%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Accelerator-Marker: &\n"
+"X-Text-Markup: kde4\n"
+"X-Associated-UI-Catalogs: plasma_applet_org.kde.plasma.kicker\n"
+"X-Environment: kde\n"
+
+#. i18n: ectx: label, entry (confirmLogout), group (General)
+#: smserversettings.kcfg:9
+#, kde-format
+msgid "Confirm logout"
+msgstr "Потврди одјављивање"
+
+#. i18n: ectx: label, entry (shutdownType), group (General)
+#: smserversettings.kcfg:13
+#, kde-format
+msgid "Default leave option"
+msgstr "Подразумевана опција напуштања"
+
+#. i18n: ectx: label, entry (loginMode), group (General)
+#: smserversettings.kcfg:22
+#, kde-format
+msgid "On login"
+msgstr "По пријављивању"
+
+#. i18n: ectx: label, entry (excludeApps), group (General)
+#: smserversettings.kcfg:26
+#, kde-format
+msgid "Applications to be excluded from session"
+msgstr "Програми које треба искључити из сесије"
+
+#: ui/main.qml:30
+#, kde-format
+msgctxt "@info:status inlinemessage"
+msgid "Failed to request restart to firmware setup: %1"
+msgstr ""
+"Не могу да затражим поновно покретање у екран за подешавање фирмвера: %1"
+
+#: ui/main.qml:31
+#, kde-format
+msgctxt "@info:status inlinemessage"
+msgid ""
+"Next time the computer is restarted, it will enter UEFI firmware settings."
+msgstr ""
+"При следећем поновном покретању рачунар ће ући у поставке UEFI фирмвера."
+
+#: ui/main.qml:32
+#, kde-format
+msgctxt "@info:status inlinemessage"
+msgid ""
+"Next time the computer is restarted, it will enter the firmware setup screen."
+msgstr ""
+"При следећем поновном покретању рачунар ће ући у екран за подешавање "
+"фирмвера."
+
+#: ui/main.qml:37
+#, kde-format
+msgctxt "@action:button"
+msgid "Restart Now"
+msgstr "Поново покрени сада"
+
+#: ui/main.qml:46
+#, kde-format
+msgctxt "@title:group"
+msgid "General"
+msgstr "Опште"
+
+#: ui/main.qml:51
+#, kde-format
+msgctxt ""
+"@label beginning of the logical sentence 'Ask for confirmation on shutdown, "
+"restart, and logout.'"
+msgid "Ask for confirmation:"
+msgstr "Тражи потврду:"
+
+#: ui/main.qml:52
+#, kde-format
+msgctxt ""
+"@option:check end of the logical sentence 'Ask for confirmation on shutdown, "
+"restart, and logout.'"
+msgid "On shutdown, restart, and logout"
+msgstr "При гашењу, поновном покретању и одјављивању"
+
+#: ui/main.qml:63
+#, kde-format
+msgctxt "@title:group"
+msgid "Session Restore"
+msgstr "Обнављање сесије"
+
+#: ui/main.qml:71
+#, kde-format
+msgctxt "@title:group prefix for radiobuttons"
+msgid "On login, launch apps that were open:"
+msgstr "По пријављивању покрени програме који су били отворени:"
+
+#: ui/main.qml:72
+#, kde-format
+msgctxt "@option:radio Automatic style of session restoration"
+msgid "On last logout"
+msgstr "При последњем одјављивању"
+
+#: ui/main.qml:85
+#, kde-format
+msgctxt "@option:radio Manual style of session restoration"
+msgid "When session was manually saved"
+msgstr "Кад је сесија ручно сачувана"
+
+#: ui/main.qml:94
+#, kde-kuit-format
+msgctxt "@info"
+msgid ""
+"A <interface>Save Session</interface> button will appear in the "
+"<interface>Application Launcher</interface> menu. When you click it, Plasma "
+"will remember the apps that are open and restore them on the next login. "
+"Click it again to replace the set of remembered apps."
+msgstr ""
+"Дугме <interface>Сачувај сесију</interface> појавиће се у менију "
+"<interface>Покретач програма</interface>. Кад кликнете на њега, Плазма ће "
+"запамтити отворене програме и обновити их при следећем пријављивању. "
+"Кликните поново да замените скуп запамћених програма."
+
+#: ui/main.qml:99
+#, kde-format
+msgctxt ""
+"@option:radio Here 'session' refers to the technical concept of session "
+"restoration, whereby the windows that were open on logout are re-opened on "
+"the next login"
+msgid "Start with an empty session"
+msgstr "Покрени празну сесију"
+
+#: ui/main.qml:113
+#, kde-format
+msgctxt "@label:textbox"
+msgid "Ignored applications:"
+msgstr "Игнорисани програми:"
+
+#: ui/main.qml:132
+#, kde-format
+msgctxt "@info:whatsthis contextualhelpbutton tooltip"
+msgid ""
+"Write apps' desktop file identifier or, on X11, executable names here "
+"(separated by commas or colons, for example 'xterm:org.kde.konsole.desktop' "
+"or 'xterm,org.kde.konsole.desktop') to prevent them from autostarting along "
+"with other session-restored apps."
+msgstr ""
+"Овде упишите идентификаторе .десктоп фајлова програма или, на прозорском "
+"систему Икс11, имена извршних фајлова (раздвојене зарезима или двотачкама, "
+"на пример „xterm:org.kde.konsole.desktop“ или „xterm,org.kde.konsole."
+"desktop“), да се не би аутоматски покретали заједно са осталим програмима "
+"обновљеним из сесије."
+
+#: ui/main.qml:138
+#, kde-format
+msgctxt "@title:group"
+msgid "Firmware"
+msgstr "Фирмвер"
+
+#: ui/main.qml:144
+#, kde-format
+msgctxt ""
+"@label:check part of a sentence: After next restart enter UEFI/Firmware "
+"setup screen"
+msgid "After next restart:"
+msgstr "После следећег поновног покретања:"
+
+#: ui/main.qml:145
+#, kde-format
+msgctxt "@option:check"
+msgid "Enter UEFI firmware settings"
+msgstr "Уђи у поставке UEFI фирмвера"
+
+#: ui/main.qml:146
+#, kde-format
+msgctxt "@option:check"
+msgid "Enter firmware setup screen"
+msgstr "Уђи у екран за подешавање фирмвера"

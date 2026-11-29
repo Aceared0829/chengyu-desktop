@@ -1,0 +1,331 @@
+# Translation of libkicker.po into Serbian.
+# Chusslove Illich <caslav.ilic@gmx.net>, 2014, 2015, 2016, 2017, 2020.
+# Nemanja Hiršl <nemhirsl@gmail.com>, 2026.
+msgid ""
+msgstr ""
+"Project-Id-Version: libkicker\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-10-27 03:19+0000\n"
+"PO-Revision-Date: 2026-10-02 15:10+0200\n"
+"Last-Translator: Nemanja Hiršl <nemhirsl@gmail.com>\n"
+"Language-Team: Serbian <kde-i18n-sr@kde.org>\n"
+"Language: sr@ijekavian\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=n==1 ? 3 : n%10==1 && n%100!=11 ? 0 : n"
+"%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Accelerator-Marker: &\n"
+"X-Text-Markup: kde4\n"
+"X-Environment: kde\n"
+
+#: actionlist.cpp:93
+#, kde-format
+msgid "Open with:"
+msgstr "Отвори помоћу:"
+
+#: actionlist.cpp:106
+#, kde-format
+msgid "Properties"
+msgstr "Својства"
+
+#: actionlist.cpp:153
+#, kde-format
+msgid "Add to Desktop"
+msgstr "Додај на површ"
+
+#: actionlist.cpp:160
+#, kde-format
+msgid "Pin to Task Manager"
+msgstr "Прикачи на менаџер задатака"
+
+#: actionlist.cpp:164
+#, kde-format
+msgid "Add to Panel (Widget)"
+msgstr "Додај на панел (виџет)"
+
+#: actionlist.cpp:316 rootmodel.cpp:590
+#, kde-format
+msgid "Recent Files"
+msgstr ""
+"Недавни фајлови|/|$[својства ген 'недавних фајлова' аку 'недавне фајлове']"
+
+#: actionlist.cpp:326
+#, kde-format
+msgid "Forget Recent Files"
+msgstr "Заборави недавне фајлове"
+
+#: actionlist.cpp:393
+#, kde-format
+msgid "Edit Application…"
+msgstr "Уреди програм…"
+
+#: actionlist.cpp:425
+#, kde-format
+msgctxt "@action opens a software center with the application"
+msgid "Uninstall or Manage Add-Ons…"
+msgstr "Деинсталирај или управљај додацима…"
+
+#: appentry.cpp:410
+#, kde-format
+msgid "Hide Application"
+msgstr "Сакриј програм"
+
+#: appentry.cpp:472
+#, kde-format
+msgctxt "App name (Comment or Generic name)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+#: appentry.cpp:474
+#, kde-format
+msgctxt "Generic name (App name)"
+msgid "%1 (%2)"
+msgstr "%1 (%2)"
+
+#: appsmodel.cpp:38 appsmodel.cpp:74 computermodel.cpp:93 computermodel.cpp:220
+#: recentusagemodel.cpp:158 recentusagemodel.cpp:229
+#, kde-format
+msgid "Applications"
+msgstr "Програми"
+
+#: appsmodel.cpp:173
+#, kde-format
+msgid "Unhide Applications in this Submenu"
+msgstr "Откриј скривене програме у овом подменију"
+
+#: appsmodel.cpp:182
+#, kde-format
+msgid "Unhide Applications in '%1'"
+msgstr "Откриј програме у „%1“|/|Откриј програме у „$[лок %1]“"
+
+#: computermodel.cpp:87
+#, kde-format
+msgid "Show KRunner"
+msgstr "Прикажи К‑извођач"
+
+#: computermodel.cpp:91
+#, kde-format
+msgid "Search, calculate, or run a command"
+msgstr "Тражи, рачунај или изврши наредбу"
+
+#: computermodel.cpp:142
+#, kde-format
+msgid "Computer"
+msgstr "Рачунар"
+
+#. i18n.
+#: kastatsfavoritesmodel.cpp:557 rootmodel.cpp:574 simplefavoritesmodel.cpp:33
+#, kde-format
+msgid "Favorites"
+msgstr "Омиљено"
+
+# Није неоходно „... коришћено“.
+#: recentusagemodel.cpp:156
+#, kde-format
+msgid "Recently Used"
+msgstr "Недавно"
+
+#: recentusagemodel.cpp:160
+#, kde-format
+msgid "Places"
+msgstr "Мјеста"
+
+#: recentusagemodel.cpp:163 recentusagemodel.cpp:330
+#, kde-format
+msgid "Files"
+msgstr "Фајлови"
+
+#: recentusagemodel.cpp:263
+#, kde-format
+msgid "Forget Application"
+msgstr "Заборави програм"
+
+#: recentusagemodel.cpp:328
+#, kde-format
+msgid "Folders"
+msgstr "Фасцикле"
+
+#: recentusagemodel.cpp:375
+#, kde-format
+msgid "Open Containing Folder"
+msgstr "Отвори обухватајућу фасциклу"
+
+#: recentusagemodel.cpp:380
+#, kde-format
+msgid "Forget Folder"
+msgstr "Заборави фасциклу"
+
+#: recentusagemodel.cpp:380
+#, kde-format
+msgid "Forget File"
+msgstr "Заборави фајл"
+
+#: recentusagemodel.cpp:526
+#, kde-format
+msgid "Forget All"
+msgstr "Заборави све"
+
+#: recentusagemodel.cpp:528
+#, kde-format
+msgid "Forget All Applications"
+msgstr "Заборави све програме"
+
+#: recentusagemodel.cpp:530
+#, kde-format
+msgid "Forget All Folders"
+msgstr "Заборави све фасцикле"
+
+#: recentusagemodel.cpp:533
+#, kde-format
+msgid "Forget All Files"
+msgstr "Заборави све фајлове"
+
+#: rootmodel.cpp:80
+#, kde-format
+msgid "All Applications"
+msgstr "Сви програми"
+
+#: rootmodel.cpp:134
+#, kde-format
+msgid "Hide %1"
+msgstr "Сакриј %1|/|Сакриј $[аку %1]"
+
+#: rootmodel.cpp:568
+#, kde-format
+msgid "This shouldn't be visible! Use KICKER_FAVORITES_MODEL"
+msgstr "Ово не би требало да се види! Користите KICKER_FAVORITES_MODEL"
+
+#: rootmodel.cpp:581
+#, kde-format
+msgid "Recent Places"
+msgstr ""
+"Недавна мјеста|/|$[својства ген 'недавних мјеста' аку 'недавна мјеста']"
+
+#: rootmodel.cpp:581
+#, kde-format
+msgid "Often Used Places"
+msgstr ""
+"Често коришћена мјеста|/|$[својства ген 'често коришћених мјеста' аку 'често "
+"коришћена мјеста']"
+
+#: rootmodel.cpp:590
+#, kde-format
+msgid "Often Used Files"
+msgstr ""
+"Често коришћени фајлови|/|$[својства ген 'често коришћених фајлова' аку "
+"'често коришћене фајлове']"
+
+#: rootmodel.cpp:599
+#, kde-format
+msgid "Recent Applications"
+msgstr ""
+"Недавни програми|/|$[својства ген 'недавних програма' аку 'недавне програме']"
+
+#: rootmodel.cpp:599
+#, kde-format
+msgid "Often Used Applications"
+msgstr ""
+"Често коришћени програми|/|$[својства ген 'често коришћених програма' аку "
+"'често коришћене програме']"
+
+#: rootmodel.cpp:614
+#, kde-format
+msgid "Power / Session"
+msgstr "Напајање/сесија"
+
+#: runnermodel.cpp:303
+#, kde-format
+msgid "Search results"
+msgstr "Резултати претраге"
+
+#: systementry.cpp:193
+#, kde-format
+msgid "Lock"
+msgstr "Закључај"
+
+#: systementry.cpp:196
+#, kde-format
+msgid "Log Out"
+msgstr "Одјави ме"
+
+#: systementry.cpp:199 systementry.cpp:253
+#, kde-format
+msgid "Save Session"
+msgstr "Сачувај сесију"
+
+#: systementry.cpp:202
+#, kde-format
+msgid "Switch User"
+msgstr "Пребаци корисника"
+
+#: systementry.cpp:205
+#, kde-format
+msgctxt "Suspend to RAM"
+msgid "Sleep"
+msgstr "На спавање"
+
+#: systementry.cpp:208
+#, kde-format
+msgid "Hibernate"
+msgstr "У хибернацију"
+
+#: systementry.cpp:211
+#, kde-format
+msgid "Restart"
+msgstr "Поново покрени"
+
+#: systementry.cpp:214
+#, kde-format
+msgid "Shut Down"
+msgstr "Угаси"
+
+#: systementry.cpp:230
+#, kde-format
+msgid "Session"
+msgstr "Сесија"
+
+#: systementry.cpp:235
+#, kde-format
+msgid "System"
+msgstr "Систем"
+
+#: systementry.cpp:247
+#, kde-format
+msgid "Lock screen"
+msgstr "Закључај екран"
+
+#: systementry.cpp:250
+#, kde-format
+msgid "End session"
+msgstr "Крај сесије"
+
+#: systementry.cpp:256
+#, kde-format
+msgid "Start a parallel session as a different user"
+msgstr "Покрени напореду сесију за другог корисника"
+
+#: systementry.cpp:259
+#, kde-format
+msgid "Suspend to RAM"
+msgstr "Суспендуј у меморију"
+
+#: systementry.cpp:262
+#, kde-format
+msgid "Suspend to disk"
+msgstr "Суспендуј на диск"
+
+#: systementry.cpp:265
+#, kde-format
+msgid "Restart computer"
+msgstr "Поново покрени рачунар"
+
+#: systementry.cpp:268
+#, kde-format
+msgid "Turn off computer"
+msgstr "Угаси рачунар"
+
+#: systemmodel.cpp:30
+#, kde-format
+msgid "System actions"
+msgstr "Системске радње"

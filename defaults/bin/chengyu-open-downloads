@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+downloads=$(xdg-user-dir DOWNLOAD 2>/dev/null)
+exec dolphin --new-window "${downloads:-$HOME/Downloads}"

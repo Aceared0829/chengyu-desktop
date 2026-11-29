@@ -1,0 +1,74 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+#
+# SPDX-FileCopyrightText: 2017, 2021-2022, 2026 Stefan Asserhäll <stefan.asserhall@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-10-22 02:47+0000\n"
+"PO-Revision-Date: 2026-07-07 22:06+0200\n"
+"Last-Translator: Stefan Asserhäll <stefan.asserhall@gmail.com>\n"
+"Language-Team: Swedish <kde-i18n-doc@kde.org>\n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Lokalize 26.04.3\n"
+
+#: appmenumodel.cpp:86
+#, kde-format
+msgid "Search"
+msgstr "Sök"
+
+#: appmenumodel.cpp:93
+#, kde-format
+msgid "Search…"
+msgstr "Sök…"
+
+#: qml/config.qml:13
+#, kde-format
+msgid "Appearance"
+msgstr "Utseende"
+
+#: qml/configGeneral.qml:21
+#, kde-format
+msgid "Use single button for application menu"
+msgstr "Använd en knapp för programmeny"
+
+#: qml/configGeneral.qml:27
+#, kde-format
+msgid "Show full application menu"
+msgstr "Visa fullständig programmeny"
+
+#: qml/configGeneral.qml:32
+#, kde-format
+msgid "Show menus for apps on different screens"
+msgstr "Visa menyer för program på olika skärmar"
+
+#: qml/MenuDelegate.qml:62
+#, kde-format
+msgctxt "@info:usagetip"
+msgid "Open a menu"
+msgstr "Visa en meny"
+
+#~ msgid "Search..."
+#~ msgstr "Sök..."
+
+#~ msgid "application-menu"
+#~ msgstr "Programmeny"
+
+#~ msgid "Application Menu Widget is disabled"
+#~ msgstr "Programmenykomponent är inaktiverad"
+
+#~ msgctxt "it being the 'Application Menu Widget'"
+#~ msgid ""
+#~ "Go to System Settings > Application Style > Fine Tuning (tab) to enable "
+#~ "it."
+#~ msgstr ""
+#~ "Gå till systeminställningarna, Programstil, Finjustering (flik) för att "
+#~ "aktivera den."
+
+#~ msgid "emblem-warning"
+#~ msgstr "Varningsemblem"

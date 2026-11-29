@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+prefix=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/chengyu-desktop"
+mkdir -p "$config_dir"
+
+if [[ ! -e $config_dir/kdeglobals ]]; then
+    printf '[KDE]\nLookAndFeelPackage=org.chengyu.desktop\n' >"$config_dir/kdeglobals"
+fi
+if [[ ! -e $config_dir/startkderc ]]; then
+    printf '[General]\nsystemdBoot=false\n' >"$config_dir/startkderc"
+fi
+
+export XDG_CONFIG_HOME="$config_dir"
+export XDG_CONFIG_DIRS="$prefix/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export XDG_CURRENT_DESKTOP=KDE
+export XDG_SESSION_DESKTOP=KDE
+export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export PATH="$prefix/bin:$PATH"
+export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export QML2_IMPORT_PATH="$prefix/lib/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+
+exec /usr/lib/plasma-dbus-run-session-if-needed "$prefix/bin/startplasma-wayland"

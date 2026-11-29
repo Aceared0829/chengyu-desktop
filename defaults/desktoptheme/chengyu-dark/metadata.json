@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Id": "chengyu-dark",
+        "Name": "Chengyu Dark",
+        "Name[zh_CN]": "澄屿深色",
+        "Description": "Dark slate and teal palette for Chengyu Desktop",
+        "Version": "0.1.0"
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Id": "org.chengyu.desktop",
+        "Name": "Chengyu Desktop",
+        "Name[zh_CN]": "澄屿桌面",
+        "Description": "Chengyu's default Plasma layout and appearance",
+        "Description[zh_CN]": "澄屿的 Plasma 默认布局与外观",
+        "Version": "0.1.0"
+    },
+    "X-Plasma-APIVersion": "2"
+}

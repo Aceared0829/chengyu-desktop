@@ -1,0 +1,31 @@
+# 澄屿桌面 · Chengyu Desktop
+
+澄屿基于 KDE Plasma 和 KWin，使用原生桌面组件提供顶部全局菜单、底部 Dock、快速搜索和自由叠放的窗口。澄屿自行维护默认体验和核心源码版本。
+
+## 当前默认布局
+
+- 顶栏贴边、半透明，高度为 32 逻辑像素，依次显示应用总览、全局菜单、图标任务区、系统托盘和时钟。
+- Dock 居中浮动，按内容调整长度并自动隐藏，厚度为 66 逻辑像素。默认固定系统设置、文件管理器、下载、浏览器和终端。右侧有回收站、搜索和应用总览。
+- 桌面区域默认留空，用户可以自行添加小组件。
+- `Alt+Space` 打开 KRunner，`Meta+Space` 打开应用总览。`Meta`、`Meta+W` 和 `Meta+Tab` 打开窗口总览，`Alt+Tab` 或 `Meta+R` 切换窗口，`Meta+Q` 或 `Alt+F4` 关闭窗口。
+- 澄屿深色配色用于 Plasma 和 KDE 应用，Plasma 暂时使用 MacTahoe-Glass 主题还原玻璃顶栏和 Dock，窗口按钮默认排在左侧。Breeze 菜单通过自身的圆角区域请求背景模糊。KWin 在声明了窗口圆角的模糊表面加入轻微折射和边缘高光。
+
+MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许可证标识，位于 `defaults/desktoptheme/MacTahoe-Glass`。
+
+[默认主题包](defaults/org.chengyu.desktop)保存首次登录布局和外观。[源码基线](upstream/SOURCES.md)记录三个核心组件的版本。
+
+## 验证
+
+在独立测试账户或虚拟机中，用同一安装目录构建组件和默认资源。以下命令从仓库根目录执行。
+
+```bash
+scripts/build.sh
+```
+
+从空配置登录澄屿会话，检查顶栏是否随 Dolphin 和 Konsole 的焦点切换菜单、Dock 是否按预期隐藏和出现、KRunner 能否呼出、常规窗口能否叠放。修改一项用户设置后重新登录，检查它能否保留。
+
+已准备源码验收虚拟磁盘的机器，可以用 `scripts/start-vm.sh --source-defaults` 打开该虚拟机。它使用 `~/.local/share/chengyu-source-vm` 下的磁盘和启动文件，与默认的验收虚拟机使用不同的用户服务和 VNC 端口。
+
+## 原生扩展
+
+澄屿的控制中心作为 Plasma QML 小组件接入，沿用现有系统服务。澄屿的视觉主题使用 Plasma 自己的主题机制，并在固定的 KWin 版本上验证菜单轮廓、模糊和可选折射。完成核心构建后，再将澄屿版本登记为单独的登录会话，验证输出、锁屏和门户。

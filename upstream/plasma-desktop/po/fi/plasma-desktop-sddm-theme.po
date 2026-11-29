@@ -1,0 +1,102 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+# Lasse Liehu <lasse.liehu@gmail.com>, 2014, 2015, 2016, 2017, 2019.
+# SPDX-FileCopyrightText: 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2025, 2026 Tommi Nieminen <translator@legisign.org>
+# SPDX-FileCopyrightText: 2024 Kimmo Kujansuu <mrkujansuu@gmail.com>
+#
+#
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-11-03 03:01+0000\n"
+"PO-Revision-Date: 2026-02-24 21:32+0200\n"
+"Last-Translator: Tommi Nieminen <translator@legisign.org>\n"
+"Language-Team: Finnish <kde-i18n-doc@kde.org>\n"
+"Language: fi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 25.04.0\n"
+
+#: KeyboardButton.qml:19
+msgctxt "@action:button opens layout chooser %1 is current"
+msgid "Keyboard Layout: %1"
+msgstr "Näppäimistöasettelu: %1"
+
+#: Login.qml:86
+msgctxt "@info:placeholder in textfield"
+msgid "Username"
+msgstr "Käyttäjätunnus"
+
+#: Login.qml:103
+msgctxt "@info:placeholder in textfield"
+msgid "Password"
+msgstr "Salasana"
+
+#: Login.qml:145
+msgctxt "@action:button Accessible name"
+msgid "Log in"
+msgstr "Kirjaudu"
+
+#: Login.qml:151
+msgctxt "@action:button"
+msgid "Log In"
+msgstr "Kirjaudu"
+
+#: Main.qml:201
+msgctxt "@info:status"
+msgid "Caps Lock is on"
+msgstr "Vaihtolukko on käytössä"
+
+#: Main.qml:213
+msgctxt "Suspend to disk"
+msgid "Hibernate"
+msgstr "Siirry lepotilaan"
+
+#: Main.qml:219 Main.qml:358
+msgctxt "@action:button Suspend to RAM"
+msgid "Sleep"
+msgstr "Valmiustila"
+
+#: Main.qml:225 Main.qml:364
+msgctxt "@action:button"
+msgid "Restart"
+msgstr "Käynnistä uudelleen"
+
+#: Main.qml:231 Main.qml:370
+msgctxt "@action:button"
+msgid "Shut Down"
+msgstr "Sammuta"
+
+#: Main.qml:237
+msgctxt "@action:button For switching to a username and password prompt"
+msgid "Other…"
+msgstr "Muu…"
+
+#: Main.qml:344
+msgctxt "@info:usagetip"
+msgid "Type in Username and Password"
+msgstr "Syötä käyttäjätunnus ja salasana"
+
+#: Main.qml:376
+msgctxt "@action:button"
+msgid "List Users"
+msgstr "Luettele käyttäjät"
+
+#: Main.qml:450
+msgctxt "Button to show/hide virtual keyboard"
+msgid "Virtual Keyboard"
+msgstr "Näyttönäppäimistö"
+
+#: Main.qml:512
+msgctxt "@info:status"
+msgid "Login Failed"
+msgstr "Kirjautuminen epäonnistui"
+
+#: SessionButton.qml:18
+msgctxt "@action:button opens sessions menu %1 is current"
+msgid "Desktop Session: %1"
+msgstr "Työpöytäistunto: %1"

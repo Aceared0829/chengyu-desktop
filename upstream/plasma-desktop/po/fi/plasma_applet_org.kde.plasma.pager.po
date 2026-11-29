@@ -1,0 +1,251 @@
+# Copyright (C) YEAR This_file_is_part_of_KDE
+# This file is distributed under the same license as the PACKAGE package.
+# Lasse Liehu <lasse.liehu@gmail.com>, 2013, 2014, 2016.
+# SPDX-FileCopyrightText: 2016, 2018, 2019, 2021, 2022, 2024, 2025, 2026 Tommi Nieminen <translator@legisign.org>
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-11-03 03:01+0000\n"
+"PO-Revision-Date: 2026-02-25 20:15+0200\n"
+"Last-Translator: Tommi Nieminen <translator@legisign.org>\n"
+"Language-Team: Finnish <kde-i18n-doc@kde.org>\n"
+"Language: fi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 25.04.0\n"
+
+#: qml/config.qml:13
+#, kde-format
+msgctxt "@title:group for configuration dialog page"
+msgid "General"
+msgstr "Perusasetukset"
+
+#: qml/configGeneral.qml:39
+#, kde-format
+msgctxt "@title:group prefix for checkbox group"
+msgid "General:"
+msgstr "Perusasetukset:"
+
+#: qml/configGeneral.qml:41
+#, kde-format
+msgctxt "@option:check"
+msgid "Show window outlines"
+msgstr "näytä ikkunoiden ääriviivat"
+
+#: qml/configGeneral.qml:46
+#, kde-format
+msgctxt "@option:check"
+msgid "Show application icons on window outlines"
+msgstr "näytä ikkunakehyksissä sovelluskuvakkeet"
+
+#: qml/configGeneral.qml:52
+#, kde-format
+msgctxt "@option:check"
+msgid "Show only current screen"
+msgstr "näytä vain nykyinen näyttö"
+
+#: qml/configGeneral.qml:57
+#, kde-format
+msgctxt "@option:check"
+msgid "Navigation wraps around"
+msgstr "sivunavigointi kiertää ympäri"
+
+#: qml/configGeneral.qml:69
+#, kde-format
+msgctxt "@title:listbox"
+msgid "Layout:"
+msgstr "Asettelu:"
+
+#: qml/configGeneral.qml:71
+#, kde-format
+msgctxt "@item:inlistbox The pager layout"
+msgid "Default"
+msgstr "oletus"
+
+#: qml/configGeneral.qml:71
+#, kde-format
+msgctxt "@item:inlistbox The pager layout"
+msgid "Horizontal"
+msgstr "vaaka"
+
+#: qml/configGeneral.qml:71
+#, kde-format
+msgctxt "@item:inlistbox The pager layout"
+msgid "Vertical"
+msgstr "pysty"
+
+#: qml/configGeneral.qml:85
+#, kde-format
+msgctxt "@title:group prefix for radiobutton group"
+msgid "Text display:"
+msgstr "Tekstinäyttö:"
+
+#: qml/configGeneral.qml:88
+#, kde-format
+msgctxt "@option:radio text display"
+msgid "No text"
+msgstr "ei tekstiä"
+
+#: qml/configGeneral.qml:96
+#, kde-format
+msgctxt "@option:radio text display"
+msgid "Activity number"
+msgstr "aktiviteetin numero"
+
+#: qml/configGeneral.qml:96
+#, kde-format
+msgctxt "@option:radio text display"
+msgid "Desktop number"
+msgstr "työpöydän numero"
+
+#: qml/configGeneral.qml:104
+#, kde-format
+msgctxt "@option:radio text display"
+msgid "Activity name"
+msgstr "aktiviteetin nimi"
+
+#: qml/configGeneral.qml:104
+#, kde-format
+msgctxt "@option:radio text display"
+msgid "Desktop name"
+msgstr "työpöydän nimi"
+
+#: qml/configGeneral.qml:119
+#, kde-format
+msgctxt ""
+"@label Start of the sentence 'Selecting current activity does nothing/shows "
+"the desktop'"
+msgid "Selecting current Activity:"
+msgstr "Valittaessa nykyinen aktiviteetti:"
+
+#: qml/configGeneral.qml:120
+#, kde-format
+msgctxt ""
+"@label Start of the sentence 'Selecting current virtual desktop does nothing/"
+"shows the desktop'"
+msgid "Selecting current virtual desktop:"
+msgstr "Valittaessa nykyinen virtuaalityöpöytä:"
+
+#: qml/configGeneral.qml:123
+#, kde-format
+msgctxt ""
+"option:check completes the sentence 'Selecting current activity/virtual "
+"desktop does nothing'"
+msgid "Does nothing"
+msgstr "Ei tehdä mitään"
+
+#: qml/configGeneral.qml:131
+#, kde-format
+msgctxt ""
+"option:check completes the sentence 'Selecting current activity/virtual "
+"desktop shows the desktop'"
+msgid "Shows the desktop"
+msgstr "Näytetään työpöytä"
+
+#: qml/main.qml:87
+#, kde-format
+msgctxt "@info:tooltip overflow label"
+msgid "…and %1 other window"
+msgid_plural "…and %1 other windows"
+msgstr[0] "…ja %1 muu ikkuna"
+msgstr[1] "…ja %1 muuta ikkunaa"
+
+#: qml/main.qml:356
+#, kde-format
+msgctxt "@info:tooltip start of list"
+msgid "%1 Window:"
+msgid_plural "%1 Windows:"
+msgstr[0] "%1 ikkuna:"
+msgstr[1] "%1 ikkunaa:"
+
+#: qml/main.qml:368
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "%1 Minimized Window:"
+msgid_plural "%1 Minimized Windows:"
+msgstr[0] "%1 pienennetty ikkuna:"
+msgstr[1] "%1 pienennettyä ikkunaa:"
+
+#: qml/main.qml:444
+#, kde-format
+msgctxt "@info:whatsthis Accessible name for pager section"
+msgid "Desktop %1"
+msgstr "Työpöytä %1"
+
+# *** TARKISTA: Tässä on ongelma. %1 voi olla paitsi virtuaalinäyttö myös aktiviteetti, mutta kummankin mainitseminen veisi liikaa tilaa. Jokin ”Vaihda: %1” taas olisi turhan epäselvä.
+#: qml/main.qml:445
+#, kde-format
+msgctxt "@info:tooltip %1 is the name of a virtual desktop or an activity"
+msgid "Switch to %1"
+msgstr "Vaihda virtuaalinäyttöön %1"
+
+#: qml/main.qml:603
+#, kde-format
+msgctxt "@action:inmenu widget context menu"
+msgid "Show Activity Manager"
+msgstr "Näytä aktiviteettien hallinta"
+
+#: qml/main.qml:609
+#, kde-format
+msgctxt "@action:inmenu widget context menu"
+msgid "Add Virtual Desktop"
+msgstr "Lisää virtuaalityöpöytä"
+
+#: qml/main.qml:615
+#, kde-format
+msgctxt "@action:inmenu widget context menu"
+msgid "Remove Virtual Desktop"
+msgstr "Poista virtuaalityöpöytä"
+
+#: qml/main.qml:622
+#, kde-format
+msgctxt "@action:inmenu widget context menu"
+msgid "&Configure Activities…"
+msgstr "&Aktiviteettiasetukset…"
+
+#: qml/main.qml:627
+#, kde-format
+msgctxt "@action:inmenu widget context menu"
+msgid "Configure Virtual Desktops…"
+msgstr "Virtuaalityöpöytien asetukset…"
+
+#~ msgid "Activate %1"
+#~ msgstr "Aktivoi %1"
+
+#~ msgid "Icons"
+#~ msgstr "Kuvakkeet"
+
+#~ msgid "Configure Desktops..."
+#~ msgstr "Työpöytien asetukset…"
+
+#~ msgid "Shows the dashboard"
+#~ msgstr "Näytä kojelauta"
+
+#~ msgid "Display icons:"
+#~ msgstr "Näytä kuvakkeet:"
+
+#~ msgid "&Add Virtual Desktop"
+#~ msgstr "&Lisää virtuaalityöpöytä"
+
+#~ msgid "&Remove Last Virtual Desktop"
+#~ msgstr "&Poista viimeinen virtuaalityöpöytä"
+
+#, fuzzy
+#~ msgid "Configure Pager"
+#~ msgstr "Aseta sivutin"
+
+#~ msgid "Number of columns:"
+#~ msgstr "Rivejä:"
+
+#~ msgid "Number of rows:"
+#~ msgstr "Rivejä:"
+
+#~ msgid "Change the number of rows"
+#~ msgstr "Muuta rivien määrää"
+
+#~ msgid "None"
+#~ msgstr "Ei mikään"

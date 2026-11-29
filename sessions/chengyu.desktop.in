@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Chengyu Desktop
+Name[zh_CN]=澄屿桌面
+Comment=Chengyu Wayland desktop session
+Exec=@CHENGYU_PREFIX@/bin/start-chengyu
+TryExec=@CHENGYU_PREFIX@/bin/start-chengyu
+Type=Application
+DesktopNames=KDE

@@ -1,0 +1,1167 @@
+# Translation of kcmaccess.po into Serbian.
+# Toplica Tanaskovic <toptan@kde.org.yu>, 2003.
+# Chusslove Illich <caslav.ilic@gmx.net>, 2005, 2006, 2007, 2008, 2014, 2015, 2017.
+# Dalibor Djuric <daliborddjuric@gmail.com>, 2010.
+# Nemanja Hiršl <nemhirsl@gmail.com>, 2026.
+msgid ""
+msgstr ""
+"Project-Id-Version: kcmaccess\n"
+"Report-Msgid-Bugs-To: https://bugs.kde.org\n"
+"POT-Creation-Date: 2026-09-03 00:45+0000\n"
+"PO-Revision-Date: 2026-10-03 15:51+0200\n"
+"Last-Translator: Nemanja Hiršl <nemhirsl@gmail.com>\n"
+"Language-Team: Serbian <kde-i18n-sr@kde.org>\n"
+"Language: sr@ijekavian\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=n==1 ? 3 : n%10==1 && n%100!=11 ? 0 : n"
+"%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
+"X-Accelerator-Marker: &\n"
+"X-Text-Markup: kde4\n"
+"X-Environment: kde\n"
+
+#: kcmaccess.cpp:123 kcmaccess.cpp:151
+#, kde-format
+msgid "KWin"
+msgstr "К‑вин"
+
+#: kcmaccess.cpp:126
+#, kde-format
+msgid "Toggle Invert Effect"
+msgstr "Укључи/искључи ефекат извртања"
+
+#: kcmaccess.cpp:132
+#, kde-format
+msgid "Toggle Invert Effect on Window"
+msgstr "Укључи/искључи ефекат извртања на прозору"
+
+#: kcmaccess.cpp:174
+#, kde-format
+msgid "Move Left"
+msgstr "Помјери улијево"
+
+#: kcmaccess.cpp:181
+#, kde-format
+msgid "Move Right"
+msgstr "Помјери удесно"
+
+#: kcmaccess.cpp:188
+#, kde-format
+msgid "Move Up"
+msgstr "Помјери нагоре"
+
+#: kcmaccess.cpp:195
+#, kde-format
+msgid "Move Down"
+msgstr "Помјери надоље"
+
+#: kcmaccess.cpp:202
+#, kde-format
+msgid "Move Mouse to Focus"
+msgstr "Помјери миш на фокус"
+
+#: kcmaccess.cpp:209
+#, kde-format
+msgid "Move Mouse to Center"
+msgstr "Помјери миш на средину"
+
+# >> %1 is a command line
+#: kcmaccess.cpp:252
+#, kde-format
+msgid "Could not set gsettings for Orca: \"%1\" failed"
+msgstr "Не могу да подесим Орку: „%1“ пропало"
+
+#: kcmaccess.cpp:259
+#, kde-format
+msgid "Error: Could not launch \"orca --setup\""
+msgstr "Грешка: Не могу да покренем „orca --setup“"
+
+#. i18n: ectx: label, entry (SystemBell), group (Bell)
+#: kcmaccessibilitybell.kcfg:9
+#, kde-format
+msgid "Use System Bell"
+msgstr "Користи системско звоно"
+
+#. i18n: ectx: label, entry (CustomBell), group (Bell)
+#: kcmaccessibilitybell.kcfg:13
+#, kde-format
+msgid "Customize system bell"
+msgstr "Прилагоди системско звоно"
+
+#. i18n: ectx: label, entry (CustomBellFile), group (Bell)
+#: kcmaccessibilitybell.kcfg:17
+#, kde-format
+msgid "Sound file for the Bell"
+msgstr "Звучни фајл за звоно"
+
+#. i18n: ectx: label, entry (VisibleBell), group (Bell)
+#: kcmaccessibilitybell.kcfg:20
+#, kde-format
+msgid "Use a visual bell instead of a sound"
+msgstr "Користи визуелно звоно умјесто звука"
+
+#. i18n: ectx: label, entry (InvertScreen), group (Bell)
+#: kcmaccessibilitybell.kcfg:24
+#, kde-format
+msgid "Invert the system colors on the bell"
+msgstr "Изврни системске боје при звону"
+
+#. i18n: ectx: label, entry (VisibleBellColor), group (Bell)
+#: kcmaccessibilitybell.kcfg:28
+#, kde-format
+msgid "Color of the Visual Bell"
+msgstr "Боја визуелног звона"
+
+#. i18n: ectx: label, entry (VisibleBellPause), group (Bell)
+#: kcmaccessibilitybell.kcfg:32
+#, kde-format
+msgid "Duration of the Visual Bell"
+msgstr "Трајање визуелног звона"
+
+#. i18n: ectx: label, entry (ColorblindnessCorrection), group (Plugins)
+#: kcmaccessibilitycolorblindnesscorrection.kcfg:13
+#, kde-format
+msgid "Whether Colorblindness Correction is enabled"
+msgstr "Да ли је укључена поправка за далтонизам"
+
+#. i18n: ectx: label, entry (DwellClicker), group (Plugins)
+#: kcmaccessibilitydwellclicker.kcfg:13
+#, kde-format
+msgid "Whether Dwell Clicker is enabled"
+msgstr "Да ли је укључено кликање пребивањем"
+
+#. i18n: ectx: label, entry (DwellClickerDelayTime), group (Effect-dwellclicker)
+#: kcmaccessibilitydwellclicker.kcfg:19
+#, kde-format
+msgid "Delay Time"
+msgstr "Вријеме застоја"
+
+#. i18n: ectx: label, entry (DwellClickerDwellTime), group (Effect-dwellclicker)
+#: kcmaccessibilitydwellclicker.kcfg:24
+#, kde-format
+msgid "Dwell Time"
+msgstr "Вријеме пребивања"
+
+#. i18n: ectx: label, entry (DwellClickerDwellColor), group (Effect-dwellclicker)
+#: kcmaccessibilitydwellclicker.kcfg:29
+#, kde-format
+msgid "Dwell Color"
+msgstr "Боја пребивања"
+
+#. i18n: ectx: label, entry (DwellClickerMotionThreshold), group (Effect-dwellclicker)
+#: kcmaccessibilitydwellclicker.kcfg:33
+#, kde-format
+msgid "Motion Threshold"
+msgstr "Праг покрета"
+
+#. i18n: ectx: label, entry (Invert), group (Plugins)
+#: kcmaccessibilityinvert.kcfg:9
+#, kde-format
+msgid "Whether the Invert effect is enabled"
+msgstr "Да ли је укључен ефекат извртања"
+
+#. i18n: ectx: label, entry (StickyKeys), group (Keyboard)
+#: kcmaccessibilitykeyboard.kcfg:9
+#, kde-format
+msgid "Use sticky Keys"
+msgstr "Користи љепљиве тастере"
+
+#. i18n: ectx: label, entry (StickyKeysLatch), group (Keyboard)
+#: kcmaccessibilitykeyboard.kcfg:13
+#, kde-format
+msgid "Lock the sticky keys"
+msgstr "Закључај љепљиве тастере"
+
+#. i18n: ectx: label, entry (StickyKeysAutoOff), group (Keyboard)
+#: kcmaccessibilitykeyboard.kcfg:17
+#, kde-format
+msgid "Turn sticky keys off when two keys are pressed simultaneously"
+msgstr "Искључи љепљиве тастере када се два тастера истовремено притисну"
+
+#. i18n: ectx: label, entry (StickyKeysBeep), group (Keyboard)
+#: kcmaccessibilitykeyboard.kcfg:21
+#, kde-format
+msgid "Beep on a sticky key press"
+msgstr "Писни при притиску љепљивог тастера"
+
+#. i18n: ectx: label, entry (ToggleKeysBeep), group (Keyboard)
+#: kcmaccessibilitykeyboard.kcfg:25
+#, kde-format
+msgid "Toggle keys beep"
+msgstr "Писни при тастерима за закључавање"
+
+#. i18n: ectx: label, entry (KeyboardNotifyModifiers), group (Keyboard)
+#: kcmaccessibilitykeyboard.kcfg:29
+#, kde-format
+msgid "Notify when a keyboard modifier is pressed"
+msgstr "Обавијести када се притисне модификаторски тастер"
+
+#. i18n: ectx: label, entry (SlowKeys), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:9
+#, kde-format
+msgid "Use slow keypresses"
+msgstr "Користи споре тастере"
+
+#. i18n: ectx: label, entry (SlowKeysDelay), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:13
+#, kde-format
+msgid "Delay for the key press"
+msgstr "Застој притиска тастера"
+
+#. i18n: ectx: label, entry (SlowKeysPressBeep), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:17
+#, kde-format
+msgid "Beep on a slow keypress"
+msgstr "Писни при спором притиску тастера"
+
+#. i18n: ectx: label, entry (SlowKeysAcceptBeep), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:21
+#, kde-format
+msgid "Beep on an accepted keypress"
+msgstr "Писни при прихваћеном притиску тастера"
+
+#. i18n: ectx: label, entry (SlowKeysRejectBeep), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:25
+#, kde-format
+msgid "Beep on a rejected keypress"
+msgstr "Писни при одбаченом притиску тастера"
+
+#. i18n: ectx: label, entry (BounceKeys), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:29
+#, kde-format
+msgid "Bounce Keys"
+msgstr "Одскачући тастери"
+
+#. i18n: ectx: label, entry (BounceKeysDelay), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:33
+#, kde-format
+msgid "Use a delay for bouncing"
+msgstr "Користи застој за одскакање"
+
+#. i18n: ectx: label, entry (BounceKeysRejectBeep), group (Keyboard)
+#: kcmaccessibilitykeyboardfilters.kcfg:37
+#, kde-format
+msgid "Beep if a bounce key event is rejected"
+msgstr "Писни ако је одскачући тастер одбачен"
+
+#. i18n: ectx: label, entry (MouseKeys), group (Mouse)
+#: kcmaccessibilitymouse.kcfg:9
+#, kde-format
+msgid "Use keys to control the mouse"
+msgstr "Користи тастере за управљање мишем"
+
+#. i18n: ectx: label, entry (AccelerationDelay), group (Mouse)
+#: kcmaccessibilitymouse.kcfg:13
+#, kde-format
+msgid "Delay for the mouse movement"
+msgstr "Застој кретања миша"
+
+#. i18n: ectx: label, entry (RepetitionInterval), group (Mouse)
+#: kcmaccessibilitymouse.kcfg:17
+#, kde-format
+msgid "Repetition interval for the mouse movement"
+msgstr "Период понављања кретања миша"
+
+#. i18n: ectx: label, entry (AccelerationTime), group (Mouse)
+#: kcmaccessibilitymouse.kcfg:21
+#, kde-format
+msgid "Time to hit maximum velocity"
+msgstr "Вријеме до највеће брзине"
+
+#. i18n: ectx: label, entry (MaxSpeed), group (Mouse)
+#: kcmaccessibilitymouse.kcfg:25
+#, kde-format
+msgid "Maximum Velocity"
+msgstr "Највећа брзина"
+
+#. i18n: ectx: label, entry (ProfileCurve), group (Mouse)
+#: kcmaccessibilitymouse.kcfg:29
+#, kde-format
+msgid "Mouse Key Curve"
+msgstr "Крива тастера за миш"
+
+#. i18n: ectx: label, entry (ShakeCursor), group (Plugins)
+#: kcmaccessibilityshakecursor.kcfg:9
+#, kde-format
+msgid "Whether Shake Pointer is enabled"
+msgstr "Да ли је укључено протресање показивача"
+
+#. i18n: ectx: label, entry (ShakeCursorMagnification), group (Effect-shakecursor)
+#: kcmaccessibilityshakecursor.kcfg:15
+#, kde-format
+msgid "Magnification"
+msgstr "Увеличање"
+
+#. i18n: ectx: label, entry (Zoom), group (Plugins)
+#: kcmaccessibilityzoommagnifier.kcfg:9
+#, kde-format
+msgid "Whether the Zoom effect is enabled"
+msgstr "Да ли је укључен ефекат увеличања"
+
+#. i18n: ectx: label, entry (Magnifier), group (Plugins)
+#: kcmaccessibilityzoommagnifier.kcfg:13
+#, kde-format
+msgid "Whether the Magnifier effect is enabled"
+msgstr "Да ли је укључен ефекат увеличавача"
+
+#: ui/Bell.qml:18
+#, kde-format
+msgctxt "@title:window dialog"
+msgid "Please choose an audio file"
+msgstr "Избор звучног фајла"
+
+#: ui/Bell.qml:20
+#, kde-format
+msgctxt "Name filters in a file dialog. Do not translate `(*.ogg *.oga *.wav)`"
+msgid "ogg, oga, and wav audio files (*.ogg *.oga *.wav)"
+msgstr "звучни фајлови ogg, oga и wav (*.ogg *.oga *.wav)"
+
+#: ui/Bell.qml:28
+#, kde-format
+msgctxt "@label prefix for checkbox"
+msgid "Audible bell:"
+msgstr "Чујно звоно:"
+
+#: ui/Bell.qml:32
+#, kde-format
+msgctxt "Enable the system bell"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/Bell.qml:44
+#, kde-format
+msgctxt "Defines if the system will use a sound system bell"
+msgid "Custom sound:"
+msgstr "Посебан звук:"
+
+#: ui/Bell.qml:74
+#, kde-format
+msgctxt "@action:button icononly tooltip"
+msgid "Choose audio file for the system bell"
+msgstr "Изабери звучни фајл за системско звоно"
+
+#: ui/Bell.qml:75
+#, kde-format
+msgctxt "@action button accessible only"
+msgid "Choose audio file"
+msgstr "Изабери звучни фајл"
+
+#: ui/Bell.qml:76
+#, kde-format
+msgctxt "@info:usagetip accessible description for button"
+msgid "Opens dialog"
+msgstr "Отвара дијалог"
+
+#: ui/Bell.qml:91
+#, kde-format
+msgctxt "@label prefix for checkbox"
+msgid "Visual bell:"
+msgstr "Визуелно звоно:"
+
+#: ui/Bell.qml:95
+#, kde-format
+msgctxt "@option:check Enable visual bell"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/Bell.qml:111
+#, kde-format
+msgctxt "@option:radio Invert screen colors when a system bell is rung"
+msgid "Invert screen colors"
+msgstr "Изврнуте боје екрана"
+
+#: ui/Bell.qml:129
+#, kde-format
+msgctxt "@option:radio Flash screen when a system bell is rung"
+msgid "Flash screen"
+msgstr "Трепћући екран"
+
+#: ui/Bell.qml:141
+#, kde-format
+msgctxt "Color of the system bell"
+msgid "Color"
+msgstr "Боја"
+
+#: ui/Bell.qml:157
+#, kde-format
+msgctxt "Duration of the system bell"
+msgid "Duration:"
+msgstr "Трајање:"
+
+#: ui/Bell.qml:173
+#, kde-format
+msgctxt "@label:valuesuffix %1 is visible bell duration"
+msgid "%1 ms"
+msgid_plural "%1 ms"
+msgstr[0] "%1 ms"
+msgstr[1] "%1 ms"
+msgstr[2] "%1 ms"
+msgstr[3] "%1 ms"
+
+#: ui/Bell.qml:177 ui/DwellClicker.qml:95 ui/DwellClicker.qml:126
+#: ui/KeyboardFilters.qml:66 ui/KeyboardFilters.qml:170
+#, kde-format
+msgctxt "@label:valuesuffix short for millisecond(s)"
+msgid "ms"
+msgid_plural "ms"
+msgstr[0] "ms"
+msgstr[1] "ms"
+msgstr[2] "ms"
+msgstr[3] "ms"
+
+#: ui/ColorblindnessCorrection.qml:21
+#, kde-format
+msgctxt "@info"
+msgid ""
+"If you have trouble with certain colors on the screen, these filters can "
+"change them into other colors."
+msgstr ""
+"Ако имате проблема са одређеним бојама на екрану, ови филтери могу да их "
+"промијене у друге боје."
+
+#: ui/ColorblindnessCorrection.qml:32
+#, kde-format
+msgctxt "@option check, Enable color blindness correction effect"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/ColorblindnessCorrection.qml:45
+#, kde-format
+msgctxt ""
+"@label:listbox Difficulty seeing any of the following colors on the screen"
+msgid "Problematic colors:"
+msgstr "Проблематичне боје:"
+
+#: ui/ColorblindnessCorrection.qml:52
+#, kde-format
+msgctxt "@option"
+msgid "Red & purple (Protanopia)"
+msgstr "црвена и љубичаста (протанопија)"
+
+#: ui/ColorblindnessCorrection.qml:53
+#, kde-format
+msgctxt "@option"
+msgid "Green & purple (Deuteranopia)"
+msgstr "зелена и љубичаста (деутеранопија)"
+
+#: ui/ColorblindnessCorrection.qml:54
+#, kde-format
+msgctxt "@option"
+msgid "Yellow, green & purple (Tritanopia)"
+msgstr "жута, зелена и љубичаста (тританопија)"
+
+#: ui/ColorblindnessCorrection.qml:55
+#, kde-format
+msgctxt "@option"
+msgid "All (grayscale mode)"
+msgstr "све (режим сивих нијанси)"
+
+#: ui/ColorblindnessCorrection.qml:71
+#, kde-format
+msgctxt "@label"
+msgid "Intensity:"
+msgstr "Интензитет:"
+
+#: ui/ColorblindnessCorrection.qml:97
+#, kde-format
+msgctxt "@label Mild color blindness correction intensity"
+msgid "Mild"
+msgstr "Благо"
+
+#: ui/ColorblindnessCorrection.qml:104
+#, kde-format
+msgctxt "@label Intense color blindness correction intensity"
+msgid "Intense"
+msgstr "Интензивно"
+
+#: ui/ColorblindnessCorrection.qml:124
+#, kde-format
+msgctxt "@info"
+msgid "Adjusted colors:"
+msgstr "Прилагођене боје:"
+
+#: ui/ColorblindnessCorrection.qml:141
+#, kde-format
+msgctxt "@title:group for color rectangles"
+msgid "Reds:"
+msgstr "Црвене:"
+
+#: ui/ColorblindnessCorrection.qml:142
+#, kde-format
+msgctxt "@title:group for color rectangles"
+msgid "Greens:"
+msgstr "Зелене:"
+
+#: ui/ColorblindnessCorrection.qml:143
+#, kde-format
+msgctxt "@title:group for color rectangles"
+msgid "Blues:"
+msgstr "Плаве:"
+
+#: ui/ColorblindnessCorrection.qml:144
+#, kde-format
+msgctxt "@title:group for color rectangles"
+msgid "Purples:"
+msgstr "Љубичасте:"
+
+#: ui/DwellClicker.qml:19
+#, kde-format
+msgctxt "@label"
+msgid "Click when pointer remains still:"
+msgstr "Кликни када показивач мирује:"
+
+#: ui/DwellClicker.qml:21
+#, kde-format
+msgctxt "@option check, Enable dwell clicker effect"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/DwellClicker.qml:33
+#, kde-format
+msgctxt "@info:tooltip"
+msgid ""
+"Automatically click when pointer remains still for a set amount of time."
+msgstr "Аутоматски клик када показивач мирује задато вријеме."
+
+#: ui/DwellClicker.qml:39
+#, kde-format
+msgctxt "@label:spinbox Slow keys Delay"
+msgid "Motion Threshold:"
+msgstr "Праг покрета:"
+
+#: ui/DwellClicker.qml:55
+#, kde-format
+msgctxt "@label:valuesuffix %1 is the motion threshold"
+msgid "%1 px"
+msgid_plural "%1 px"
+msgstr[0] "%1 пикс."
+msgstr[1] "%1 пикс."
+msgstr[2] "%1 пикс."
+msgstr[3] "%1 пикс."
+
+#: ui/DwellClicker.qml:64
+#, kde-format
+msgctxt "@label:valuesuffix short for pixel(s)"
+msgid "px"
+msgid_plural "px"
+msgstr[0] "пикс."
+msgstr[1] "пикс."
+msgstr[2] "пикс."
+msgstr[3] "пикс."
+
+#: ui/DwellClicker.qml:70
+#, kde-format
+msgctxt "@label:spinbox Dwell clicker delay time"
+msgid "Delay Time:"
+msgstr "Вријеме застоја:"
+
+#: ui/DwellClicker.qml:86
+#, kde-format
+msgctxt "@label:valuesuffix %1 is the delay time"
+msgid "%1 ms"
+msgid_plural "%1 ms"
+msgstr[0] "%1 ms"
+msgstr[1] "%1 ms"
+msgstr[2] "%1 ms"
+msgstr[3] "%1 ms"
+
+#: ui/DwellClicker.qml:101
+#, kde-format
+msgctxt "@label:spinbox Dwell clicker dwell time"
+msgid "Dwell Time:"
+msgstr "Вријеме пребивања:"
+
+#: ui/DwellClicker.qml:117
+#, kde-format
+msgctxt "@label:valuesuffix %1 is the dwell time"
+msgid "%1 ms"
+msgid_plural "%1 ms"
+msgstr[0] "%1 ms"
+msgstr[1] "%1 ms"
+msgstr[2] "%1 ms"
+msgstr[3] "%1 ms"
+
+#: ui/DwellClicker.qml:132
+#, kde-format
+msgctxt "@label:button Dwell clicker dwell color"
+msgid "Dwell Color:"
+msgstr "Боја пребивања:"
+
+#: ui/Invert.qml:17
+#, kde-format
+msgctxt "@label"
+msgid "Invert:"
+msgstr "Извртање:"
+
+#: ui/Invert.qml:18
+#, kde-format
+msgctxt "@label Hint for invert effect enable button"
+msgid "Use shortcuts to toggle inverting display and window colors"
+msgstr ""
+"Користите пречице за укључивање и искључивање извртања боја екрана и прозора"
+
+#: ui/Invert.qml:21
+#, kde-format
+msgctxt "@option check, Enable invert effect"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/Invert.qml:39 ui/ZoomMagnifier.qml:333
+#, kde-format
+msgctxt "@action:button"
+msgid "Configure Shortcuts…"
+msgstr "Подеси пречице…"
+
+#: ui/KeyboardFilters.qml:18
+#, kde-format
+msgctxt "@title:group prefix"
+msgid "Slow keys:"
+msgstr "Спори тастери:"
+
+#: ui/KeyboardFilters.qml:21
+#, kde-format
+msgctxt "@option:check Enable slow keys"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/KeyboardFilters.qml:33
+#, kde-format
+msgctxt "@info:tooltip"
+msgid ""
+"For a key to be accepted, it has to be held until the set amount of time. "
+"Useful if you accidentally type more than one key at a time or have "
+"difficulty pressing the key you want the first time."
+msgstr ""
+"Да би тастер био прихваћен, мора се држати задато вријеме. Корисно ако "
+"случајно притискате више тастера одједном или тешко притискате жељени тастер "
+"из првог покушаја."
+
+#: ui/KeyboardFilters.qml:39
+#, kde-format
+msgctxt "@label:spinbox Slow keys Delay"
+msgid "Delay:"
+msgstr "Застој:"
+
+#: ui/KeyboardFilters.qml:57
+#, kde-format
+msgctxt "@label:valuesuffix %1 is slow keys delay"
+msgid "%1 ms"
+msgid_plural "%1 ms"
+msgstr[0] "%1 ms"
+msgstr[1] "%1 ms"
+msgstr[2] "%1 ms"
+msgstr[3] "%1 ms"
+
+#: ui/KeyboardFilters.qml:72
+#, kde-format
+msgctxt "@title:group prefix for checkbox group"
+msgid "Ring system bell:"
+msgstr "Огласи системско звоно:"
+
+#: ui/KeyboardFilters.qml:76
+#, kde-format
+msgctxt "@option:check Use system bell when a key is pressed"
+msgid "when any key is &pressed"
+msgstr "када се &притисне било који тастер"
+
+#: ui/KeyboardFilters.qml:92
+#, kde-format
+msgctxt "@option:check Use system bell when a key is accepted"
+msgid "when any key is &accepted"
+msgstr "када се &прихвати било који тастер"
+
+#: ui/KeyboardFilters.qml:108
+#, kde-format
+msgctxt "@option:check Use system bell when a key is rejected"
+msgid "when any key is &rejected"
+msgstr "када се &одбаци било који тастер"
+
+#: ui/KeyboardFilters.qml:123
+#, kde-format
+msgctxt "@title:group prefix"
+msgid "Bounce keys:"
+msgstr "Одскачући тастери:"
+
+#: ui/KeyboardFilters.qml:127
+#, kde-format
+msgctxt "@option:check Bounce keys enable"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/KeyboardFilters.qml:139
+#, kde-format
+msgctxt "@info:tooltip"
+msgid ""
+"Ignore rapid, repeated keypresses of the same key. Useful if you have hand "
+"tremors that cause you to press a key multiple times when you only intend to "
+"press once."
+msgstr ""
+"Занемарује брзе, поновљене притиске истог тастера. Корисно ако због дрхтања "
+"руку притискате тастер више пута када намјеравате само једном."
+
+#: ui/KeyboardFilters.qml:145
+#, kde-format
+msgctxt "@label:spinbox Bounce keys delay"
+msgid "Delay:"
+msgstr "Застој:"
+
+#: ui/KeyboardFilters.qml:163
+#, kde-format
+msgctxt "@label:valuesuffix %1 is bounce keys delay"
+msgid "%1 ms"
+msgid_plural "%1 ms"
+msgstr[0] "%1 ms"
+msgstr[1] "%1 ms"
+msgstr[2] "%1 ms"
+msgstr[3] "%1 ms"
+
+#: ui/KeyboardFilters.qml:179
+#, kde-format
+msgctxt "@option:check for bounce keys"
+msgid "Ring system bell when rejected"
+msgstr "Огласи системско звоно при одбацивању"
+
+#: ui/main.qml:28
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "Zoom & Magnifier"
+msgstr "Увеличање и увеличавач"
+
+#: ui/main.qml:34
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "System Bell"
+msgstr "Системско звоно"
+
+#: ui/main.qml:40
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "Modifier Keys"
+msgstr "Модификаторски тастери"
+
+#: ui/main.qml:46
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "Keyboard Filters"
+msgstr "Филтери тастатуре"
+
+#: ui/main.qml:52
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "Mouse Navigation"
+msgstr "Управљање мишем"
+
+#: ui/main.qml:58
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "Dwell Clicker"
+msgstr "Кликање пребивањем"
+
+#: ui/main.qml:64
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "Screen Reader"
+msgstr "Читач екрана"
+
+#: ui/main.qml:70
+#, kde-format
+msgctxt "@title Category name in sidebar"
+msgid "Color Blindness Correction"
+msgstr "Поправка за далтонизам"
+
+#: ui/main.qml:76
+#, kde-format
+msgctxt "@title Category name in sidebar, for inverting screen colors"
+msgid "Invert"
+msgstr "Извртање"
+
+#: ui/main.qml:82
+#, kde-format
+msgctxt "@title Category name in sidebar, shake pointer to find it"
+msgid "Shake Pointer"
+msgstr "Протресање показивача"
+
+#: ui/ModifierKeys.qml:17
+#, kde-format
+msgctxt "@option:check"
+msgid "Sticky keys:"
+msgstr "Љепљиви тастери:"
+
+#: ui/ModifierKeys.qml:20
+#, kde-format
+msgctxt "@option:check Enable sticky keys"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/ModifierKeys.qml:32
+#, kde-format
+msgctxt "@info:tooltip"
+msgid ""
+"Modifier keys like Ctrl, Shift, Alt, and the Meta/Super/Windows key act as "
+"though they “stick in place” and no longer need to be held down when typing "
+"a keyboard shortcut."
+msgstr ""
+"Модификаторски тастери као што су Ctrl, Shift, Alt и тастер Meta/Super/"
+"Виндоуз понашају се као да су „залијепљени“ и више не морају да се држе "
+"притиснути при куцању пречице са тастатуре."
+
+#: ui/ModifierKeys.qml:39
+#, kde-format
+msgctxt "@option:check"
+msgid "Lock sticky keys"
+msgstr "Закључај љепљиве тастере"
+
+#: ui/ModifierKeys.qml:52
+#, kde-format
+msgctxt "@info:tooltip"
+msgid ""
+"Pressing a modifier key twice will keep it in active state until pressed "
+"again."
+msgstr ""
+"Двоструким притиском модификаторски тастер остаје активан док се поново не "
+"притисне."
+
+#: ui/ModifierKeys.qml:60
+#, kde-format
+msgctxt "@option:check"
+msgid "Disable when two keys are held down"
+msgstr "Искључи када се држе притиснута два тастера"
+
+#: ui/ModifierKeys.qml:75
+#, kde-format
+msgctxt "@option:check"
+msgid "Ring system bell when modifier keys are used"
+msgstr "Огласи системско звоно при употреби модификаторских тастера"
+
+#: ui/ModifierKeys.qml:91
+#, kde-format
+msgctxt "@option:check Feedback options:"
+msgid "Feedback:"
+msgstr "Одзив:"
+
+#: ui/ModifierKeys.qml:94
+#, kde-format
+msgctxt "@option:check"
+msgid "Ring system bell when locking keys are used"
+msgstr "Огласи системско звоно при употреби тастера за закључавање"
+
+#: ui/ModifierKeys.qml:106
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "The locking keys are Caps Lock, Num Lock, and Scroll Lock."
+msgstr "Тастери за закључавање су CapsLock, NumLock и ScrollLock."
+
+#: ui/ModifierKeys.qml:112
+#, kde-format
+msgctxt "@option:check"
+msgid "Show notification when modifier or locking keys are used"
+msgstr ""
+"Прикажи обавјештење при употреби модификаторских тастера или тастера за "
+"закључавање"
+
+#: ui/ModifierKeys.qml:126
+#, kde-format
+msgctxt "@action:button"
+msgid "Configure Notifications…"
+msgstr "Подеси обавјештења…"
+
+#: ui/MouseNavigation.qml:17
+#, kde-format
+msgctxt "@option:check"
+msgid "Use number pad to move pointer:"
+msgstr "Помијерај показивач нумеричким дијелом тастатуре:"
+
+#: ui/MouseNavigation.qml:19
+#, kde-format
+msgctxt "@option:check Enable mouse navigation"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/MouseNavigation.qml:31
+#, kde-kuit-format
+msgctxt "@info:tooltip"
+msgid ""
+"The numpad key <shortcut>5</shortcut> functions as a mouse click, toggled by "
+"<shortcut>/</shortcut> for middle click, <shortcut>*</shortcut> for right "
+"click and <shortcut>NumLock</shortcut> for left click. The keys <shortcut>2</"
+"shortcut>, <shortcut>4</shortcut>, <shortcut>6</shortcut>, and <shortcut>8</"
+"shortcut> allow for cardinal movement (down, left, right, and up). The keys "
+"<shortcut>1</shortcut>, <shortcut>3</shortcut>, <shortcut>7</shortcut>, and "
+"<shortcut>9</shortcut> allow for diagonal movement."
+msgstr ""
+"Нумерички тастер <shortcut>5</shortcut> служи као клик мишем, а пребацује се "
+"тастером <shortcut>/</shortcut> на средњи клик, <shortcut>*</shortcut> на "
+"десни клик и <shortcut>NumLock</shortcut> на лијеви клик. Тастери "
+"<shortcut>2</shortcut>, <shortcut>4</shortcut>, <shortcut>6</shortcut> и "
+"<shortcut>8</shortcut> служе за кретање у главним правцима (доље, лијево, "
+"десно и горе). Тастери <shortcut>1</shortcut>, <shortcut>3</shortcut>, "
+"<shortcut>7</shortcut> и <shortcut>9</shortcut> служе за дијагонално кретање."
+
+#: ui/MouseNavigation.qml:37
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Acceleration delay:"
+msgstr "Застој убрзања:"
+
+#: ui/MouseNavigation.qml:53
+#, kde-format
+msgctxt "@label:valuesuffix acceleration delay spinbox %1 is value"
+msgid "%1 ms"
+msgid_plural "%1 ms"
+msgstr[0] "%1 ms"
+msgstr[1] "%1 ms"
+msgstr[2] "%1 ms"
+msgstr[3] "%1 ms"
+
+#: ui/MouseNavigation.qml:61 ui/MouseNavigation.qml:90
+#, kde-format
+msgctxt "short for millisecond(s)"
+msgid "ms"
+msgid_plural "ms"
+msgstr[0] "ms"
+msgstr[1] "ms"
+msgstr[2] "ms"
+msgstr[3] "ms"
+
+#: ui/MouseNavigation.qml:66
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Repeat interval:"
+msgstr "Период понављања:"
+
+#: ui/MouseNavigation.qml:86
+#, kde-format
+msgctxt "@label:valuesuffix repeat interval spinbox %1 is value"
+msgid "%1 ms"
+msgid_plural "%1 ms"
+msgstr[0] "%1 ms"
+msgstr[1] "%1 ms"
+msgstr[2] "%1 ms"
+msgstr[3] "%1 ms"
+
+#: ui/MouseNavigation.qml:95
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Acceleration time:"
+msgstr "Вријеме убрзања:"
+
+#: ui/MouseNavigation.qml:116
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Maximum speed:"
+msgstr "Највећа брзина:"
+
+#: ui/MouseNavigation.qml:132
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Pointer acceleration:"
+msgstr "Убрзање показивача:"
+
+#: ui/ScreenReader.qml:22
+#, kde-format
+msgctxt "@info Placeholder message title"
+msgid "The Orca Screen Reader is not installed"
+msgstr "Читач екрана Орка није инсталиран"
+
+#: ui/ScreenReader.qml:23
+#, kde-format
+msgctxt "@info Placeholder message explanation"
+msgid "Please install it, then close and reopen this window"
+msgstr "Инсталирајте га, па затворите и поново отворите овај прозор"
+
+#: ui/ScreenReader.qml:30
+#, kde-format
+msgctxt "@option:check"
+msgid "Enable Screen Reader"
+msgstr "Укључи читач екрана"
+
+#: ui/ScreenReader.qml:44
+#, kde-format
+msgctxt "@action:button"
+msgid "Launch Orca Screen Reader Configuration…"
+msgstr "Покрени подешавање читача екрана Орке…"
+
+#: ui/ShakeCursor.qml:16
+#, kde-format
+msgctxt "@label"
+msgid "Shake pointer to find it:"
+msgstr "Нађи показивач протресањем:"
+
+#: ui/ShakeCursor.qml:18
+#, kde-format
+msgctxt "@option check, Enable shake pointer effect"
+msgid "Enable"
+msgstr "Укључи"
+
+#: ui/ShakeCursor.qml:31
+#, kde-format
+msgctxt "@label Pointer magnification level"
+msgid "Magnification:"
+msgstr "Увеличање:"
+
+#: ui/ShakeCursor.qml:60
+#, kde-format
+msgctxt "@label Normal pointer size"
+msgid "Normal"
+msgstr "Нормалан"
+
+#: ui/ShakeCursor.qml:67
+#, kde-format
+msgctxt "@label Large pointer size"
+msgid "Large"
+msgstr "Велик"
+
+#: ui/ZoomMagnifier.qml:24
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Show pixel grid at zoom level:"
+msgstr "Прикажи мрежу пиксела од нивоа увеличања:"
+
+#: ui/ZoomMagnifier.qml:60
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Pointer tracking:"
+msgstr "Праћење показивача:"
+
+#: ui/ZoomMagnifier.qml:82
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Proportional"
+msgstr "пропорционално"
+
+#: ui/ZoomMagnifier.qml:83
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Zoom area moves in sync with pointer"
+msgstr "област увеличања се креће усклађено са показивачем"
+
+#: ui/ZoomMagnifier.qml:87
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Centered"
+msgstr "центрирано"
+
+#: ui/ZoomMagnifier.qml:88
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Pointer stays centered on-screen, except near screen edges"
+msgstr "показивач остаје центриран на екрану, осим близу ивица екрана"
+
+#: ui/ZoomMagnifier.qml:92
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Centered (Strict)"
+msgstr "центрирано (строго)"
+
+#: ui/ZoomMagnifier.qml:93
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Pointer stays centered on-screen, even near screen edges"
+msgstr "показивач остаје центриран на екрану, чак и близу ивица екрана"
+
+#: ui/ZoomMagnifier.qml:97
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Push"
+msgstr "гурано"
+
+#: ui/ZoomMagnifier.qml:98
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Pointer pushes zoom area at screen edges"
+msgstr "показивач гура област увеличања на ивицама екрана"
+
+#: ui/ZoomMagnifier.qml:102
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Disabled"
+msgstr "искључено"
+
+#: ui/ZoomMagnifier.qml:103
+#, kde-format
+msgctxt "@item:inlistbox"
+msgid "Zoom area doesn't follow pointer"
+msgstr "област увеличања не прати показивач"
+
+#: ui/ZoomMagnifier.qml:123
+#, kde-format
+msgctxt "@option:check"
+msgid "Sharpen screen content while zoomed in"
+msgstr "Изоштри садржај екрана при увеличању"
+
+#: ui/ZoomMagnifier.qml:137
+#, kde-format
+msgctxt "@option:check"
+msgid "Enable text caret tracking"
+msgstr "Укључи праћење текстуалног курсора"
+
+#: ui/ZoomMagnifier.qml:154
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Width:"
+msgstr "Ширина:"
+
+#: ui/ZoomMagnifier.qml:167 ui/ZoomMagnifier.qml:195
+#, kde-format
+msgctxt "short for pixel(s)"
+msgid "%1 px"
+msgid_plural "%1 px"
+msgstr[0] "%1 пикс."
+msgstr[1] "%1 пикс."
+msgstr[2] "%1 пикс."
+msgstr[3] "%1 пикс."
+
+#: ui/ZoomMagnifier.qml:168 ui/ZoomMagnifier.qml:196
+#, kde-format
+msgctxt "short for pixel(s)"
+msgid "px"
+msgstr "пикс."
+
+#: ui/ZoomMagnifier.qml:182
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Height:"
+msgstr "Висина:"
+
+#: ui/ZoomMagnifier.qml:211
+#, kde-format
+msgctxt "@label, followed by 'full screen' or 'magnify region'"
+msgid "Zoom:"
+msgstr "Увеличање:"
+
+#: ui/ZoomMagnifier.qml:216
+#, kde-format
+msgctxt "@option:check, enable zoom effect, following 'Zoom:'"
+msgid "Full screen"
+msgstr "Цио екран"
+
+#: ui/ZoomMagnifier.qml:231
+#, kde-format
+msgctxt "@option:check, enable magnify effect, following 'Zoom:'"
+msgid "Magnify region"
+msgstr "Дио екрана"
+
+#: ui/ZoomMagnifier.qml:244
+#, kde-format
+msgctxt "@option:check, disable zoom/magnify effect"
+msgid "Disabled"
+msgstr "Искључено"
+
+#: ui/ZoomMagnifier.qml:265
+#, kde-format
+msgctxt "@label:spinbox"
+msgid "Zoom factor:"
+msgstr "Фактор увеличања:"
+
+#: ui/ZoomMagnifier.qml:303
+#, kde-format
+msgctxt "@label"
+msgid "Scroll gesture modifier keys:"
+msgstr "Модификаторски тастери за гест клизања:"
+
+#: ui/ZoomMagnifier.qml:304
+#, kde-format
+msgctxt "@label Hint for scroll gestures"
+msgid "Scroll while modifier keys are pressed to zoom"
+msgstr "Клизајте док држите модификаторске тастере да бисте увеличали"

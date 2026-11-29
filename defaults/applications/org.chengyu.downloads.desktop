@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Downloads
+Name[zh_CN]=下载
+Icon=folder-download
+Exec=chengyu-open-downloads
+NoDisplay=true
+Terminal=false
