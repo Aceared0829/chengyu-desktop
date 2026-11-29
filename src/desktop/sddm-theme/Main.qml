@@ -425,9 +425,11 @@ Item {
         Row {
             id: chengyuBrand
             visible: config.chengyuBranding === "true"
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: footer.top
-            anchors.bottomMargin: Kirigami.Units.largeSpacing * 2
+                && (!clock.visible || y + height + spacing <= clock.y
+                    || width + anchors.margins + spacing <= (parent.width - clock.width) / 2)
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.margins: Kirigami.Units.largeSpacing * 2
             spacing: Kirigami.Units.smallSpacing * 2
 
             Image {

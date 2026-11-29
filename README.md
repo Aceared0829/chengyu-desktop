@@ -43,7 +43,7 @@ MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许�
 sudo scripts/install-startup-branding.sh sddm "$PWD/build/install"
 ```
 
-自定义了 `CHENGYU_PREFIX` 时，用实际的构建安装目录替换上面的路径。SDDM 会话菜单中选择「澄屿桌面」后，KSplash 使用该会话自带的默认配置。验收虚拟机启用了自动登录时，注销后可以查看登录页。
+自定义了 `CHENGYU_PREFIX` 时，用实际的构建安装目录替换上面的路径。安装脚本默认检查执行 `sudo` 的账号能否访问会话。使用独立测试账号时，将该账号作为最后一个参数，并将构建产物放在该账号可访问的目录。SDDM 会话菜单中选择「澄屿桌面」后，KSplash 使用该会话自带的默认配置。验收虚拟机启用了自动登录时，注销后可以查看登录页。
 
 在已安装 Plymouth 且使用 mkinitcpio 的测试系统中，将 `plymouth` 加到 `/etc/mkinitcpio.conf` 的 `HOOKS`，放在 `udev` 或 `systemd` 之后。有磁盘解锁钩子时，将 Plymouth 放在解锁钩子前。给内核命令行加上 `quiet splash`，再安装主题并重建启动镜像：
 
