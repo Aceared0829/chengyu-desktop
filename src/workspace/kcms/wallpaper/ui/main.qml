@@ -111,6 +111,7 @@ Kirigami.ScrollablePage {
                 NewStuff.Button {
                     configFile: "wallpaperplugin.knsrc"
                     text: i18nc("@action:button", "Get New Plugins…")
+                    visible: !kcm.cachyOSCatalog
                     visibleWhenDisabled: true // don't hide on disabled
                     Layout.preferredHeight: wallpaperComboBox.height
                 }

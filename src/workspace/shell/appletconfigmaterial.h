@@ -18,6 +18,7 @@ inline void setupAppletConfigMaterial(PlasmaQuick::ConfigView *view)
     auto format = view->format();
     format.setAlphaBufferSize(8);
     view->setFormat(format);
+    view->rootContext()->setContextProperty(QStringLiteral("chengyuWallpaperCatalog"), true);
 
     const auto update = [view] {
         const auto theme = plasmaTheme();

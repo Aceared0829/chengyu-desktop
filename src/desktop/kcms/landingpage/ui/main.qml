@@ -26,6 +26,37 @@ KCMUtils.SimpleKCM {
     implicitHeight: Kirigami.Units.gridUnit * 33
 
     Kirigami.Form {
+        visible: kcm.chengyuSession
+
+        Kirigami.FormGroup {
+            Kirigami.FormEntry {
+                title: i18nc("@title:group for light/dark quick switch", "Theme:")
+                contentItem: ColumnLayout {
+                    QQC2.ButtonGroup { id: chengyuThemeGroup }
+
+                    Repeater {
+                        model: kcm.chengyuThemes
+                        QQC2.RadioButton {
+                            required property var modelData
+                            text: modelData.name
+                            checked: !kcm.globalsSettings.automaticLookAndFeel && kcm.globalsSettings.lookAndFeelPackage === modelData.id
+                            QQC2.ButtonGroup.group: chengyuThemeGroup
+                            onClicked: kcm.applyChengyuTheme(modelData.id)
+                        }
+                    }
+                }
+            }
+
+            MostUsedIcon {
+                Layout.fillWidth: true
+                kcmId: "kcm_wallpaper"
+                visible: kcmAction !== null
+            }
+        }
+    }
+
+    Kirigami.Form {
+        visible: !kcm.chengyuSession
         Kirigami.FormGroup {
             Kirigami.FormEntry {
                 title: i18nc("@title:group for light/dark quick switch", "Theme:")

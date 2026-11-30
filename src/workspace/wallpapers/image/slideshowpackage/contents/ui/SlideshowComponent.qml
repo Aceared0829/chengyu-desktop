@@ -182,6 +182,7 @@ ColumnLayout {
         spacing: 0
 
         ColumnLayout {
+            visible: !imageWallpaper.cachyOSCatalog
             spacing: 0
             Layout.maximumWidth: Kirigami.Units.gridUnit * 16
 

@@ -30,6 +30,7 @@ class WallpaperModule : public KQuickConfigModule
     Q_PROPERTY(bool allScreens READ allScreens WRITE setAllScreens NOTIFY allScreensChanged)
     Q_PROPERTY(QString wallpaperPluginSource READ wallpaperPluginSource NOTIFY currentWallpaperPluginChanged)
     Q_PROPERTY(PlasmaQuick::ConfigModel *wallpaperConfigModel READ wallpaperConfigModel CONSTANT)
+    Q_PROPERTY(bool cachyOSCatalog READ cachyOSCatalog CONSTANT)
 
     Q_PROPERTY(QScreen *selectedScreen READ selectedScreen NOTIFY selectedScreenChanged)
     Q_PROPERTY(QList<QScreen *> screens READ screens NOTIFY screensChanged)
@@ -38,6 +39,7 @@ public:
     explicit WallpaperModule(QObject *parent, const KPluginMetaData &data);
     ~WallpaperModule();
     PlasmaQuick::ConfigModel *wallpaperConfigModel();
+    bool cachyOSCatalog() const;
 
     QQmlPropertyMap *wallpaperConfiguration() const;
     QString wallpaperPluginSource();

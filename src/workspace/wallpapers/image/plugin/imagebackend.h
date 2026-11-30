@@ -60,6 +60,7 @@ class ImageBackend : public QObject, public QQmlParserStatus
     Q_PROPERTY(QQmlPropertyMap *configMap READ configMap WRITE setConfigMap NOTIFY configMapChanged)
 
     Q_PROPERTY(bool usedInConfig MEMBER m_usedInConfig)
+    Q_PROPERTY(bool cachyOSCatalog READ cachyOSCatalog CONSTANT)
     Q_PROPERTY(RenderingMode renderingMode READ renderingMode WRITE setRenderingMode NOTIFY renderingModeChanged)
     Q_PROPERTY(SortingMode::Mode slideshowMode READ slideshowMode WRITE setSlideshowMode NOTIFY slideshowModeChanged)
     Q_PROPERTY(bool slideshowFoldersFirst READ slideshowFoldersFirst WRITE setSlideshowFoldersFirst NOTIFY slideshowFoldersFirstChanged)
@@ -113,6 +114,7 @@ public:
 
     // this is for QML use
     Q_INVOKABLE bool addSlidePath(const QUrl &url);
+    bool cachyOSCatalog() const;
     Q_INVOKABLE void removeSlidePath(const QString &path);
 
     Q_INVOKABLE QString nameFilters() const;

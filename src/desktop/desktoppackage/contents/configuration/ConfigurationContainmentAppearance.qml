@@ -151,6 +151,7 @@ SimpleKCM {
                 NewStuff.Button {
                     configFile: "wallpaperplugin.knsrc"
                     text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Get New Plugins…")
+                    visible: typeof chengyuWallpaperCatalog === "undefined" || !chengyuWallpaperCatalog
                     visibleWhenDisabled: true // don't hide on disabled
                     Layout.preferredHeight: wallpaperComboBox.height
                 }

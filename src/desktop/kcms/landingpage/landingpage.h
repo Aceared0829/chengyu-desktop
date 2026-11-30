@@ -56,6 +56,8 @@ class KCMLandingPage : public KQuickManagedConfigModule
     Q_PROPERTY(MostUsedModel *mostUsedModel READ mostUsedModel CONSTANT)
     Q_PROPERTY(LandingPageGlobalsSettings *globalsSettings READ globalsSettings CONSTANT)
     Q_PROPERTY(QString defaultLookAndFeelPackage READ defaultLookAndFeelPackage CONSTANT)
+    Q_PROPERTY(bool chengyuSession READ chengyuSession CONSTANT)
+    Q_PROPERTY(QVariantList chengyuThemes READ chengyuThemes CONSTANT)
 
 public:
     KCMLandingPage(QObject *parent, const KPluginMetaData &metaData);
@@ -67,8 +69,11 @@ public:
 
     LandingPageGlobalsSettings *globalsSettings() const;
     QString defaultLookAndFeelPackage() const;
+    bool chengyuSession() const;
+    QVariantList chengyuThemes() const;
 
     Q_INVOKABLE void openKCM(const QString &kcm);
+    Q_INVOKABLE void applyChengyuTheme(const QString &id);
 
     Q_INVOKABLE QAction *kcmAction(const QString &storageId);
 

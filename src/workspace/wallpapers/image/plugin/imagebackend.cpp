@@ -11,6 +11,7 @@
 */
 
 #include "imagebackend.h"
+#include "defaultwallpaper.h"
 
 #include <math.h>
 
@@ -274,13 +275,19 @@ QStringList ImageBackend::slidePaths() const
     return m_slidePaths;
 }
 
+bool ImageBackend::cachyOSCatalog() const
+{
+    return DefaultWallpaper::usesCachyOSCatalog();
+}
+
 void ImageBackend::setSlidePaths(const QStringList &slidePaths)
 {
-    if (slidePaths == m_slidePaths) {
+    const QStringList paths = cachyOSCatalog() ? DefaultWallpaper::catalogLocations() : slidePaths;
+    if (paths == m_slidePaths) {
         return;
     }
 
-    m_slidePaths = slidePaths;
+    m_slidePaths = paths;
     m_slidePaths.removeAll(QString());
 
     if (!m_slidePaths.isEmpty()) {
@@ -291,7 +298,7 @@ void ImageBackend::setSlidePaths(const QStringList &slidePaths)
 
         if (it != m_slidePaths.end()) {
             m_slidePaths.erase(it, m_slidePaths.end());
-            m_slidePaths << QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("wallpapers/"), QStandardPaths::LocateDirectory);
+            m_slidePaths << DefaultWallpaper::catalogLocations();
         }
     }
     if (!m_usedInConfig) {

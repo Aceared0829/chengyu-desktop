@@ -223,7 +223,10 @@ void WallpaperModule::setWallpaperPluginConfiguration(const QString &wallpaperpl
     m_wallpaperConfiguration.reset(new KConfigPropertyMap(m_configLoader, this));
 
     // set the default wallpaper value
-    m_defaultWallpaper = DefaultWallpaper::defaultWallpaperPackage().path();
+    m_defaultWallpaper = DefaultWallpaper::cachyOSDefaultImage();
+    if (m_defaultWallpaper.isEmpty()) {
+        m_defaultWallpaper = DefaultWallpaper::defaultWallpaperPackage().path();
+    }
     m_wallpaperConfiguration->insert(QStringLiteral("ImageDefault"), m_defaultWallpaper);
 
     // set the default Image value if necessary
@@ -250,6 +253,11 @@ public Q_SLOTS:
 Q_SIGNALS:
     void wallpaperPluginsChanged();
 };
+
+bool WallpaperModule::cachyOSCatalog() const
+{
+    return DefaultWallpaper::usesCachyOSCatalog();
+}
 
 void WallpaperModule::onWallpaperChanged(uint screenIdx)
 {
