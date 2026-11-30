@@ -21,16 +21,15 @@ inline void setupAppletConfigMaterial(PlasmaQuick::ConfigView *view)
 
     const auto update = [view] {
         const auto theme = plasmaTheme();
-        const bool glass = isGlass(theme) && KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind);
+        const bool glass = isGlass(theme);
         view->rootContext()->setContextProperty(QStringLiteral("chengyuPlasmaTheme"), glass ? theme : QString());
         const auto tint = glass ? glassTint(theme == u"chengyu-light-glass") : QColor(Qt::transparent);
         view->setColor(QColor::fromRgba(qPremultiply(tint.rgba())));
         KWindowEffects::enableBlurBehind(view, glass);
     };
     const auto watcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("plasmarc")));
-    QObject::connect(watcher.get(), &KConfigWatcher::configChanged, view, [watcher, update] { update(); });
-    QObject::connect(view, &QWindow::visibleChanged, view, [update](bool visible) {
-        if (visible) {
+    QObject::connect(watcher.get(), &KConfigWatcher::configChanged, view, [watcher, update](const KConfigGroup &group) {
+        if (group.name() == u"Theme") {
             update();
         }
     });

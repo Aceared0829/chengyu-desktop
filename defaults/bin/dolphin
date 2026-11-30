@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${CHENGYU_SESSION:-} == 1 ]]; then
+    exec /usr/bin/dolphin -style ChengyuDolphin "$@"
+fi
+exec /usr/bin/dolphin "$@"
