@@ -8,6 +8,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "virtualdesktops.h"
+#include "../../common/desktopshortcuts.h"
 #if KWIN_BUILD_ACTIVITIES
 #include "activities.h"
 #endif
@@ -880,14 +881,14 @@ void VirtualDesktopManager::initSwitchToShortcuts()
 {
     const QString toDesktop = QStringLiteral("Switch to Desktop %1");
     const KLocalizedString toDesktopLabel = ki18n("Switch to Desktop %1");
-    // TODO Plasma 7: Remove Ctrl keybindings
-    addAction(toDesktop, toDesktopLabel, 1, QList<QKeySequence>{QKeySequence(Qt::META | Qt::Key_F1), QKeySequence(Qt::CTRL | Qt::Key_F1)}, &VirtualDesktopManager::slotSwitchTo);
-    addAction(toDesktop, toDesktopLabel, 2, QList<QKeySequence>{QKeySequence(Qt::META | Qt::Key_F2), QKeySequence(Qt::CTRL | Qt::Key_F2)}, &VirtualDesktopManager::slotSwitchTo);
-    addAction(toDesktop, toDesktopLabel, 3, QList<QKeySequence>{QKeySequence(Qt::META | Qt::Key_F3), QKeySequence(Qt::CTRL | Qt::Key_F3)}, &VirtualDesktopManager::slotSwitchTo);
-    addAction(toDesktop, toDesktopLabel, 4, QList<QKeySequence>{QKeySequence(Qt::META | Qt::Key_F4), QKeySequence(Qt::CTRL | Qt::Key_F4)}, &VirtualDesktopManager::slotSwitchTo);
-
-    for (uint i = 5; i <= maximum(); ++i) {
-        addAction(toDesktop, toDesktopLabel, i, QKeySequence(), &VirtualDesktopManager::slotSwitchTo);
+    for (uint i = 1; i <= maximum(); ++i) {
+        QList<QKeySequence> shortcuts;
+        if (i <= 4) {
+            // TODO Plasma 7: Remove Ctrl keybindings
+            const auto key = static_cast<Qt::Key>(Qt::Key_F1 + i - 1);
+            shortcuts = {QKeySequence(Qt::META | key), QKeySequence(Qt::CTRL | key)};
+        }
+        addAction(toDesktop, toDesktopLabel, i, shortcuts, &VirtualDesktopManager::slotSwitchTo);
     }
 }
 
@@ -910,7 +911,7 @@ QAction *VirtualDesktopManager::addAction(const QString &name, const KLocalizedS
     a->setObjectName(name.arg(value));
     a->setText(label.subs(value).toString());
     a->setData(value);
-    KGlobalAccel::setGlobalShortcut(a, key);
+    KGlobalAccel::setGlobalShortcut(a, Chengyu::defaultShortcuts(QStringLiteral("kwin"), a->objectName(), key));
     connect(a, &QAction::triggered, this, slot);
     return a;
 }
@@ -933,7 +934,7 @@ QAction *VirtualDesktopManager::addAction(const QString &name, const QString &la
     a->setProperty("componentName", QStringLiteral("kwin"));
     a->setObjectName(name);
     a->setText(label);
-    KGlobalAccel::setGlobalShortcut(a, key);
+    KGlobalAccel::setGlobalShortcut(a, Chengyu::defaultShortcuts(QStringLiteral("kwin"), name, {key}));
     connect(a, &QAction::triggered, this, slot);
     return a;
 }

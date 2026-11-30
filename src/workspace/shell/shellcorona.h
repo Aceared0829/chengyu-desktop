@@ -205,7 +205,6 @@ public Q_SLOTS:
     void changeShell(const QString &shell);
     void toggleDashboard();
     void setDashboardShown(bool show);
-    void toggleActivityManager();
     void toggleWidgetExplorer();
     QString evaluateScript(const QString &string);
     void setWallpaper(const QString &wallpaperPlugin, const QVariantMap &parameters, uint screenNum = 0);
@@ -223,8 +222,6 @@ public Q_SLOTS:
 
     Plasma::Containment *addPanel(const QString &plugin);
 
-    void nextActivity();
-    void previousActivity();
 
     void setTestModeLayout(const QString &layout)
     {

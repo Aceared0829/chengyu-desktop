@@ -16,6 +16,7 @@
 #include "lookandfeelnamevalidator.h"
 #include "lookandfeelsettings.h"
 #include "screenshotmaker.h"
+#include "../../../common/glass/theme.h"
 
 #include <qqml.h>
 
@@ -326,6 +327,11 @@ KCMLookandFeel::KCMLookandFeel(QObject *parent, const KPluginMetaData &data)
 
 KCMLookandFeel::~KCMLookandFeel() = default;
 
+bool KCMLookandFeel::chengyuSession() const
+{
+    return Chengyu::isSession();
+}
+
 void KCMLookandFeel::knsEntryChanged(const KNSCore::Entry &entry)
 {
     if (!entry.isValid()) {
@@ -434,6 +440,18 @@ void KCMLookandFeel::loadModel()
 
     QList<KPackage::Package> pkgs = availablePackages({u"defaults"_s, u"layouts"_s});
 
+    if (chengyuSession()) {
+        for (const auto id : Chengyu::themes) {
+            const auto package = std::ranges::find_if(pkgs, [id](const KPackage::Package &pkg) {
+                return pkg.metadata().pluginId() == id;
+            });
+            if (package != pkgs.end()) {
+                addKPackageToModel(*package);
+            }
+        }
+        return;
+    }
+
     // Sort case-insensitively
     QCollator collator;
     collator.setCaseSensitivity(Qt::CaseInsensitive);
@@ -448,7 +466,7 @@ void KCMLookandFeel::loadModel()
 
 void KCMLookandFeel::addKPackageToModel(const KPackage::Package &pkg)
 {
-    if (!pkg.metadata().isValid()) {
+    if (!pkg.metadata().isValid() || (chengyuSession() && !Chengyu::isTheme(pkg.metadata().pluginId()))) {
         return;
     }
     auto *row = new QStandardItem(pkg.metadata().name());
@@ -485,6 +503,18 @@ void KCMLookandFeel::apply()
     package.setPath(newLnfPackage);
 
     if (!package.isValid()) {
+        return;
+    }
+
+    if (chengyuSession()) {
+        if (!Chengyu::isTheme(newLnfPackage)) {
+            return;
+        }
+        settings()->setAutomaticLookAndFeel(false);
+        save();
+        m_lnf->save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
+                    | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
+                    | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
         return;
     }
 

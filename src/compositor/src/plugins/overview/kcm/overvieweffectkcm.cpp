@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "overvieweffectkcm.h"
+#include "../../../../../common/desktopshortcuts.h"
 
 #include "config-kwin.h"
 
@@ -49,7 +50,7 @@ OverviewEffectConfig::OverviewEffectConfig(QObject *parent, const KPluginMetaDat
     QAction *overviewAction = actionCollection->addAction(QStringLiteral("Overview"));
     overviewAction->setText(i18nc("@action Overview is the name of a KWin effect", "Toggle Overview"));
     overviewAction->setProperty("isConfigurationAction", true);
-    KGlobalAccel::self()->setGlobalShortcut(overviewAction, QKeySequence(Qt::META | Qt::Key_W));
+    KGlobalAccel::setGlobalShortcut(overviewAction, Chengyu::defaultShortcuts(QStringLiteral("kwin"), overviewAction->objectName(), {QKeySequence(Qt::META | Qt::Key_W)}));
 
     QAction *gridAction = actionCollection->addAction(QStringLiteral("Grid View"));
     gridAction->setText(i18nc("@action Grid View is the name of a KWin effect", "Toggle Grid View"));

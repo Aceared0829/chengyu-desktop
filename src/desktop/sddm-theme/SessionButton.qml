@@ -13,14 +13,31 @@ import org.kde.kirigami as Kirigami
 PlasmaComponents.ToolButton {
     id: root
 
-    property int currentIndex: -1
+    property string requiredSessionFile
+    property int selectedIndex: -1
+    property int requiredSessionIndex: -1
+    readonly property bool hasRequiredSession: requiredSessionIndex >= 0
+    readonly property int currentIndex: hasRequiredSession
+        ? requiredSessionIndex
+        : selectedIndex >= 0 ? selectedIndex : sessionModel.lastIndex
 
-    text: i18ndc("plasma-desktop-sddm-theme", "@action:button opens sessions menu %1 is current", "Desktop Session: %1", instantiator.objectAt(currentIndex).text || "")
-    visible: menu.count > 1
+    text: i18ndc("plasma-desktop-sddm-theme", "@action:button opens sessions menu %1 is current", "Desktop Session: %1", instantiator.objectAt(currentIndex)?.text ?? "")
+    visible: !hasRequiredSession && menu.count > 1
 
-    Component.onCompleted: {
-        currentIndex = sessionModel.lastIndex
+    function updateRequiredSession() {
+        let match = -1
+        if (requiredSessionFile) {
+            for (let i = 0; i < instantiator.count; ++i) {
+                if (instantiator.objectAt(i)?.sessionFile === requiredSessionFile) {
+                    match = i
+                    break
+                }
+            }
+        }
+        requiredSessionIndex = match
     }
+
+    onRequiredSessionFileChanged: Qt.callLater(updateRequiredSession)
     checkable: true
     checked: menu.opened
     onToggled: {
@@ -41,12 +58,19 @@ PlasmaComponents.ToolButton {
         Instantiator {
             id: instantiator
             model: sessionModel
-            onObjectAdded: (index, object) => menu.insertItem(index, object)
-            onObjectRemoved: (index, object) => menu.removeItem(object)
+            onObjectAdded: (index, object) => {
+                menu.insertItem(index, object)
+                Qt.callLater(root.updateRequiredSession)
+            }
+            onObjectRemoved: (index, object) => {
+                menu.removeItem(object)
+                Qt.callLater(root.updateRequiredSession)
+            }
             delegate: PlasmaComponents.MenuItem {
+                readonly property string sessionFile: model.file.split("/").pop()
                 text: model.name
                 onTriggered: {
-                    root.currentIndex = model.index
+                    root.selectedIndex = model.index
                     sessionChanged()
                 }
             }

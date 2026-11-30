@@ -5,6 +5,7 @@
 */
 
 #include "overvieweffect.h"
+#include "../../../../common/desktopshortcuts.h"
 #include "effect/effecthandler.h"
 #include "overviewconfig.h"
 
@@ -151,11 +152,12 @@ OverviewEffect::OverviewEffect()
     overviewAction->setObjectName(QStringLiteral("Overview"));
     overviewAction->setText(i18nc("@action Overview is the name of a Kwin effect", "Toggle Overview"));
     overviewAction->setAutoRepeat(false);
-    KGlobalAccel::setGlobalShortcut(overviewAction, {
+    const QList<QKeySequence> overviewShortcuts{
         QKeySequence(Qt::Key_Meta),
         QKeySequence(Qt::META | Qt::Key_W),
         QKeySequence(Qt::META | Qt::Key_Tab),
-    });
+    };
+    KGlobalAccel::setGlobalShortcut(overviewAction, Chengyu::defaultShortcuts(QStringLiteral("kwin"), overviewAction->objectName(), overviewShortcuts));
 
     auto gridAction = m_gridState->toggleAction();
     gridAction->setObjectName(QStringLiteral("Grid View"));

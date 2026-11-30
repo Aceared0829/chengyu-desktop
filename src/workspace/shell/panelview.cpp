@@ -8,6 +8,7 @@
 
 #include <chrono>
 
+#include "appletconfigmaterial.h"
 #include "autohidescreenedge.h"
 #include "debug.h"
 #include "desktopview.h"
@@ -16,6 +17,7 @@
 #include "panelview.h"
 #include "screenpool.h"
 #include "shellcorona.h"
+#include "../../common/glass/theme.h"
 
 #include <QAction>
 #include <QApplication>
@@ -77,6 +79,7 @@ PanelView::PanelView(ShellCorona *corona, QScreen *targetScreen, QWindow *parent
 
     connect(&m_theme, &Plasma::Theme::themeChanged, this, &PanelView::updateMask);
     connect(&m_theme, &Plasma::Theme::themeChanged, this, &PanelView::updateAdaptiveOpacityEnabled);
+    connect(&m_theme, &Plasma::Theme::themeChanged, this, &PanelView::updateEnabledBorders);
     connect(this, &PanelView::backgroundHintsChanged, this, &PanelView::updateMask);
     connect(this, &PanelView::backgroundHintsChanged, this, &PanelView::updateEnabledBorders);
     // TODO: add finished/componentComplete signal to QuickViewSharedEngine,
@@ -929,6 +932,7 @@ void PanelView::showConfigurationInterface(Plasma::Applet *applet)
             m_appletConfigView->deleteLater(); // BUG 476968
         }
         m_appletConfigView = new PlasmaQuick::ConfigView(applet);
+        Chengyu::setupAppletConfigMaterial(m_appletConfigView);
         m_appletConfigView->init();
         m_appletConfigView->show();
         m_appletConfigView->requestActivate();
@@ -1644,7 +1648,7 @@ void PanelView::updateEnabledBorders()
     KSvg::FrameSvg::EnabledBorders borders = KSvg::FrameSvg::AllBorders;
     if (m_backgroundHints == Plasma::Types::NoBackground) {
         borders = KSvg::FrameSvg::NoBorder;
-    } else {
+    } else if (!Chengyu::isSession() || !Chengyu::isGlass(m_theme.themeName())) {
         if (m_floatingness == 0) {
             switch (location()) {
             case Plasma::Types::TopEdge:

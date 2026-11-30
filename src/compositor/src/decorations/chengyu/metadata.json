@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Id": "org.chengyu.decoration",
+        "Name": "Chengyu",
+        "Name[zh_CN]": "澄屿",
+        "License": "GPL-2.0-or-later"
+    },
+    "org.kde.kdecoration3": {}
+}

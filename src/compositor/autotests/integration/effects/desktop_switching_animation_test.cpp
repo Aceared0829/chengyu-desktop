@@ -11,12 +11,14 @@
 
 #include "effect/effecthandler.h"
 #include "effect/effectloader.h"
+#include "scripting/scripting.h"
 #include "virtualdesktops.h"
 #include "wayland_server.h"
 #include "window.h"
 #include "workspace.h"
 
 #include <KWayland/Client/surface.h>
+#include <QScopeGuard>
 
 using namespace KWin;
 
@@ -31,6 +33,7 @@ private Q_SLOTS:
 
     void testSwitchDesktops_data();
     void testSwitchDesktops();
+    void testDynamicWorkspaceReclaimedAfterSlide();
     void testSwitchPerOutputDesktops_data();
     void testSwitchPerOutputDesktops();
     void testConcurrentSwitchPerOutputDesktops_data();
@@ -131,6 +134,39 @@ void DesktopSwitchingAnimationTest::testSwitchDesktops()
     // Destroy the test window.
     surface.reset();
     QVERIFY(Test::waitForWindowClosed(window));
+}
+
+void DesktopSwitchingAnimationTest::testDynamicWorkspaceReclaimedAfterSlide()
+{
+    auto *desktops = VirtualDesktopManager::self();
+    desktops->setCount(3);
+    desktops->setCurrent(3u);
+
+    const auto scriptName = QStringLiteral("chengyu-dynamic-workspaces");
+    const auto path = QFINDTESTDATA("../../../../../defaults/kwin/chengyu-dynamic-workspaces/contents/code/main.js");
+    QVERIFY(!path.isEmpty());
+    auto *scripting = workspace()->scripting();
+    QVERIFY(scripting->loadScript(path, scriptName) >= 0);
+    const auto unload = qScopeGuard([scripting, scriptName] {
+        scripting->unloadScript(scriptName);
+    });
+    auto *script = scripting->findScript(scriptName);
+    QVERIFY(script);
+    script->run();
+    QTRY_VERIFY(script->running());
+
+    const auto slide = QStringLiteral("slide");
+    QVERIFY(effects->loadEffect(slide));
+    QVERIFY(desktops->setCurrent(1u));
+    QVERIFY(effects->isEffectActive(slide));
+
+    // Let the script's zero-delay update run while the animation still owns the desktops.
+    QTest::qWait(80);
+    QVERIFY(effects->isEffectActive(slide));
+    QCOMPARE(desktops->count(), 3u);
+
+    QTRY_VERIFY(!effects->isEffectActive(slide));
+    QTRY_COMPARE(desktops->count(), 1u);
 }
 
 void DesktopSwitchingAnimationTest::testSwitchPerOutputDesktops_data()

@@ -35,6 +35,7 @@
 #include "virtualdesktops.h"
 #include "window.h"
 #include "workspace.h"
+#include "../../common/desktopshortcuts.h"
 #if KWIN_BUILD_X11
 #include "x11window.h"
 #endif
@@ -810,7 +811,7 @@ QAction *Workspace::initShortcut(const QString &actionName, const QString &descr
     a->setProperty("componentName", QStringLiteral("kwin"));
     a->setObjectName(actionName);
     a->setText(description);
-    KGlobalAccel::setGlobalShortcut(a, shortcuts);
+    KGlobalAccel::setGlobalShortcut(a, Chengyu::defaultShortcuts(QStringLiteral("kwin"), actionName, shortcuts));
     connect(a, &QAction::triggered, receiver, slot);
     return a;
 }

@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# On a graphical boot, release the display device while keeping the last boot frame.
+# A bounded cleanup frees Plymouth even if the display manager fails to start.
+if /usr/bin/systemctl list-jobs --no-legend --no-pager graphical.target | /usr/bin/grep -q ' graphical.target '; then
+    if /usr/bin/plymouth deactivate &&
+        /usr/bin/systemd-run --quiet --no-block --on-active=6s --unit=chengyu-plymouth-release \
+            /usr/bin/plymouth quit --retain-splash; then
+        exit 0
+    fi
+fi
+
+exec /usr/bin/plymouth quit

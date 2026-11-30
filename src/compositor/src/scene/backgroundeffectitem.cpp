@@ -32,6 +32,16 @@ void BackgroundEffectItem::setPixelsToExpandRepaintsBelowOpaqueRegions(uint32_t 
     m_pixelsToExpandRepaintsBelowOpaqueRegions = pixels;
 }
 
+bool BackgroundEffectItem::readsBehindOpaqueRegion() const
+{
+    return m_readsBehindOpaqueRegion;
+}
+
+void BackgroundEffectItem::setReadsBehindOpaqueRegion(bool enabled)
+{
+    m_readsBehindOpaqueRegion = enabled;
+}
+
 void BackgroundEffectItem::setEffectBoundingRect(const RectF &boundingRect)
 {
     m_effectBounds = boundingRect;

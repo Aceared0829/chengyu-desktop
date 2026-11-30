@@ -1,4 +1,3 @@
-add_subdirectory(activitybar)
 add_subdirectory(icon)
 add_subdirectory(analog-clock)
 add_subdirectory(manage-inputmethod)

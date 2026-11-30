@@ -19,6 +19,7 @@ namespace KWin
 {
 
 class BackgroundEffectItem;
+class Window;
 
 struct BlurRenderData
 {
@@ -88,6 +89,8 @@ private:
     bool decorationSupportsBlurBehind(const EffectWindow *w) const;
     bool shouldBlur(const EffectWindow *w, int mask, const WindowPaintData &data) const;
     void updateBlurRegion(EffectWindow *w);
+    void updateGlassMode();
+    bool usesLightGlassBlur(const Window *window) const;
     void blur(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
     GLTexture *ensureNoiseTexture();
 
@@ -142,6 +145,7 @@ private:
     } m_noisePass;
 
     bool m_valid = false;
+    bool m_chengyuGlass = false;
 #if KWIN_BUILD_X11
     long net_wm_blur_region = 0;
 #endif

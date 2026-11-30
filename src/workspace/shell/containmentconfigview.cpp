@@ -73,6 +73,9 @@ PlasmaQuick::ConfigModel *ContainmentConfigView::containmentActionConfigModel()
         KPackage::Package pkg = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/Generic"));
 
         for (const KPluginMetaData &plugin : actions) {
+            if (plugin.pluginId() == u"switchactivity") {
+                continue;
+            }
             pkg.setDefaultPackageRoot(QStandardPaths::locate(QStandardPaths::GenericDataLocation,
                                                              QStringLiteral(PLASMA_RELATIVE_DATA_INSTALL_DIR "/containmentactions"),
                                                              QStandardPaths::LocateDirectory));

@@ -8,6 +8,7 @@
 */
 
 #include "shellcorona.h"
+#include "../../common/desktopshortcuts.h"
 
 #include "config-ktexteditor.h" // HAVE_KTEXTEDITOR
 #include <config-plasma.h>
@@ -191,38 +192,13 @@ void ShellCorona::init()
     setAction(QStringLiteral("activate application launcher"), activateLauncherAction);
     connect(activateLauncherAction, &QAction::triggered, this, qOverload<>(&ShellCorona::activateLauncherMenu));
     activateLauncherAction->setText(i18n("Activate Application Launcher"));
-    KGlobalAccel::setGlobalShortcut(activateLauncherAction, {
+    const QList<QKeySequence> launcherShortcuts{
         QKeySequence(Qt::MetaModifier | Qt::Key_Space),
         QKeySequence(Qt::MetaModifier | Qt::Key_Slash),
         QKeySequence(Qt::MetaModifier | Qt::Key_A),
         QKeySequence(Qt::AltModifier | Qt::Key_F1),
-    });
-
-    // Activity stuff
-    auto *activityAction = new QAction(this);
-    setAction(QStringLiteral("manage activities"), activityAction);
-    connect(activityAction, &QAction::triggered, this, &ShellCorona::toggleActivityManager);
-    activityAction->setText(i18n("Show Activity Switcher"));
-    activityAction->setIcon(QIcon::fromTheme(QStringLiteral("activities")));
-    activityAction->setShortcutContext(Qt::ApplicationShortcut);
-
-    KGlobalAccel::self()->setGlobalShortcut(activityAction, Qt::META | Qt::Key_Q);
-
-    auto *previousActivityAction = new QAction(this);
-    setAction(QStringLiteral("switch to previous activity"), previousActivityAction);
-    connect(previousActivityAction, &QAction::triggered, this, &ShellCorona::previousActivity);
-    previousActivityAction->setText(i18n("Switch to Previous Activity"));
-    previousActivityAction->setShortcutContext(Qt::ApplicationShortcut);
-
-    KGlobalAccel::self()->setGlobalShortcut(previousActivityAction, QKeySequence());
-
-    auto *nextActivityAction = new QAction(this);
-    setAction(QStringLiteral("switch to next activity"), nextActivityAction);
-    connect(nextActivityAction, &QAction::triggered, this, &ShellCorona::nextActivity);
-    nextActivityAction->setText(i18n("Switch to Next Activity"));
-    nextActivityAction->setShortcutContext(Qt::ApplicationShortcut);
-
-    KGlobalAccel::self()->setGlobalShortcut(nextActivityAction, QKeySequence());
+    };
+    KGlobalAccel::setGlobalShortcut(activateLauncherAction, Chengyu::defaultShortcuts(QStringLiteral("plasmashell"), activateLauncherAction->objectName(), launcherShortcuts));
 
     connect(m_activityController, &KActivities::Controller::currentActivityChanged, this, &ShellCorona::currentActivityChanged);
     connect(m_activityController, &KActivities::Controller::activityAdded, this, &ShellCorona::activityAdded);
@@ -1783,18 +1759,6 @@ void ShellCorona::toggleWidgetExplorer()
     QMetaObject::invokeMethod((*viewIt)->rootObject(), "toggleWidgetExplorer", Q_ARG(QVariant, QVariant::fromValue(sender())));
 }
 
-void ShellCorona::toggleActivityManager()
-{
-    const QPoint cursorPos = QCursor::pos();
-    for (DesktopView *view : std::as_const(m_desktopViewForScreen)) {
-        if (view->screen()->geometry().contains(cursorPos)) {
-            // The view QML has to provide something to display the activity explorer
-            view->rootObject()->metaObject()->invokeMethod(view->rootObject(), "toggleActivityManager", Qt::QueuedConnection);
-            return;
-        }
-    }
-}
-
 void ShellCorona::syncAppConfig()
 {
     applicationConfig()->sync();
@@ -2790,16 +2754,6 @@ QString ShellCorona::containmentPreviewPath(Plasma::Containment *containment) co
 bool ShellCorona::accentColorFromWallpaperEnabled() const
 {
     return m_accentColorFromWallpaperEnabled;
-}
-
-void ShellCorona::nextActivity()
-{
-    m_activityController->nextActivity();
-}
-
-void ShellCorona::previousActivity()
-{
-    m_activityController->previousActivity();
 }
 
 /**

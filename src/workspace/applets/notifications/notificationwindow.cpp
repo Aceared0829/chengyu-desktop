@@ -8,19 +8,9 @@
 #include <KWindowSystem>
 #include <KX11Extras>
 #include <PlasmaQuick/PlasmaShellWaylandIntegration>
-#include <QStandardPaths>
-
-namespace
-{
-QString notificationFrame()
-{
-    const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/notifications/background.svg"));
-    return path.isEmpty() ? QStringLiteral("dialogs/background") : path;
-}
-}
 
 NotificationWindow::NotificationWindow()
-    : PlasmaQuick::PlasmaWindow(notificationFrame())
+    : PlasmaQuick::PlasmaWindow(QStringLiteral("dialogs/background"))
 {
     PlasmaShellWaylandIntegration::get(this)->setRole(QtWayland::org_kde_plasma_surface::role_notification);
     PlasmaShellWaylandIntegration::get(this)->setTakesFocus(false);

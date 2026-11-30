@@ -8,17 +8,16 @@ ColorScheme=ChengyuDark
 Theme=breeze-dark
 
 [plasmarc][Theme]
-name=MacTahoe-Glass
+name=chengyu-dark-glass
 
 [ksplashrc][KSplash]
 Engine=KSplashQML
 Theme=org.chengyu.desktop
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
-ButtonsOnLeft=XIA
-ButtonsOnRight=
+library=org.chengyu.decoration
+theme=Chengyu
+NoPlugin=false
 
 [kcminputrc][Mouse]
-cursorTheme=breeze_cursors
+cursorTheme=WhiteSur-cursors

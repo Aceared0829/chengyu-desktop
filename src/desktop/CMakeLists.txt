@@ -48,7 +48,7 @@ find_package(Qt6 ${QT_MIN_VERSION} CONFIG REQUIRED COMPONENTS
     Concurrent
     Core5Compat
     ShaderTools
-    Sql # kcms/activities
+    Sql # kcms/recentFiles
 )
 
 find_package(Qt6GuiPrivate ${QT_MIN_VERSION} REQUIRED NO_MODULE)
@@ -285,7 +285,6 @@ add_subdirectory(knetattach)
 if(KAccounts6_FOUND AND AccountsQt6_FOUND)
     add_subdirectory(attica-kde)
 endif()
-add_subdirectory(imports/activitymanager/)
 add_subdirectory(solid-device-automounter)
 add_subdirectory(emojier)
 add_subdirectory(kded)

@@ -26,23 +26,17 @@ inline QRegion glassPopupRegion(const QRect &bounds)
 
 inline QColor glassWidgetTint()
 {
-    auto tint = glassTint();
+    auto tint = glassTint(isSession() && plasmaTheme() == u"chengyu-light-glass");
     if (!KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind)) {
         tint.setAlpha(255);
     }
     return tint;
 }
 
-inline void drawGlassPopup(QPainter &painter, const QRect &rect, QColor edgeColor)
+inline void drawPopupSurface(QPainter &painter, const QRect &rect, const QColor &surface, QColor edgeColor)
 {
     const QRectF bounds = QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5);
     const auto shape = glassPopupOutline(bounds);
-    const auto surface = glassWidgetTint();
-
-    QLinearGradient tint(bounds.topLeft(), bounds.bottomLeft());
-    tint.setColorAt(0, surface.lighter(110));
-    tint.setColorAt(1, surface);
-
     QLinearGradient edge(bounds.topLeft(), bounds.bottomLeft());
     edgeColor.setAlphaF(0.30);
     edge.setColorAt(0, edgeColor);
@@ -51,9 +45,14 @@ inline void drawGlassPopup(QPainter &painter, const QRect &rect, QColor edgeColo
 
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.fillPath(shape, tint);
+    painter.fillPath(shape, surface);
     painter.strokePath(shape, QPen(edge, 1));
     painter.restore();
+}
+
+inline void drawGlassPopup(QPainter &painter, const QRect &rect, const QColor &edgeColor)
+{
+    drawPopupSurface(painter, rect, glassWidgetTint(), edgeColor);
 }
 
 }

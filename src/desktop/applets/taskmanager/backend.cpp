@@ -5,6 +5,7 @@
 */
 
 #include "backend.h"
+#include "../../../common/desktopshortcuts.h"
 
 #include "log_settings.h"
 
@@ -610,7 +611,8 @@ void Backend::setupShortcuts()
 
             QAction *action = collection->addAction(QStringLiteral("activate task manager entry %1").arg(QString::number(entryNumber)));
             action->setText(i18n("Activate Task Manager Entry %1", entryNumber));
-            KGlobalAccel::setGlobalShortcut(action, entryNumber < 10 ? QKeySequence(Qt::META | key) : QKeySequence());
+            const QList<QKeySequence> shortcuts = entryNumber < 10 ? QList<QKeySequence>{QKeySequence(Qt::META | key)} : QList<QKeySequence>{};
+            KGlobalAccel::setGlobalShortcut(action, Chengyu::defaultShortcuts(QStringLiteral("plasmashell"), action->objectName(), shortcuts));
             QObject::connect(action, &QAction::triggered, collection, [i](bool) {
                 dispatchActivateTaskAtIndex(i);
             });

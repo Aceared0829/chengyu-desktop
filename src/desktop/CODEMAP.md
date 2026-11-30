@@ -65,10 +65,6 @@ Accessibility daemon.
 
 Wizard to add a network folder.
 
-### `imports/activitymanager/`
-
-Provides the `org.kde.plasma.activityswitcher` QML import. Used in various applets to interact with and handle Activities.
-
 ### `attica-kde/`
 
 Attica is the KDE Framework for interacting with Open Collaboration Services, used in KDE for the Get New Stuff system. The part here is the plugin for integrating the OCS accounts system into Plasma.

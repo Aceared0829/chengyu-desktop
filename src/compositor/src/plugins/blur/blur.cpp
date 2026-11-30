@@ -46,6 +46,8 @@
 #include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
 
+#include "../../../../common/glass/material.h"
+
 Q_LOGGING_CATEGORY(KWIN_BLUR, "kwin_effect_blur", QtWarningMsg)
 
 static void ensureResources()
@@ -60,8 +62,11 @@ namespace KWin
 static const QByteArray s_blurAtomName = QByteArrayLiteral("_KDE_NET_WM_BLUR_BEHIND_REGION");
 static constexpr int glassRepaintPadding = 10;
 
-static bool usesLightGlassBlur(const Window *window)
+bool BlurEffect::usesLightGlassBlur(const Window *window) const
 {
+    if (m_chengyuGlass) {
+        return true;
+    }
     if (window->isNotification() || window->isCriticalNotification()) {
         return true;
     }
@@ -76,6 +81,14 @@ static bool usesLightGlassBlur(const Window *window)
     }
     return false;
 }
+
+static bool isChengyuSettingsSurface(const Window *window)
+{
+    const QString appId = window->resourceClass();
+    return appId == u"systemsettings" || appId == u"org.kde.systemsettings"
+        || appId == u"plasmashell" || appId == u"org.kde.plasmashell";
+}
+
 
 static QMatrix4x4 colorTransformMatrix(qreal saturation, qreal contrast)
 {
@@ -178,6 +191,16 @@ BlurEffect::BlurEffect()
     initBlurStrengthValues();
     reconfigure(ReconfigureAll);
 
+    if (Chengyu::isSession()) {
+        const auto watcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("plasmarc")));
+        connect(watcher.get(), &KConfigWatcher::configChanged, this, [this, watcher](const KConfigGroup &group) {
+            if (group.name() == u"Theme") {
+                updateGlassMode();
+                effects->addRepaintFull();
+            }
+        });
+    }
+
 #if KWIN_BUILD_X11
     if (effects->xcbConnection()) {
         net_wm_blur_region = effects->announceSupportProperty(s_blurAtomName, this);
@@ -278,12 +301,19 @@ void BlurEffect::reconfigure(ReconfigureFlags flags)
     m_expandSize = blurOffsets[m_iterationCount - 1].expandSize;
     m_noiseStrength = BlurConfig::noiseStrength();
     m_colorMatrix = colorTransformMatrix(BlurConfig::saturation() / 100.0, 1.0);
-    for (auto &[window, data] : m_windows) {
-        data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(usesLightGlassBlur(window->window()) ? glassRepaintPadding : m_expandSize);
-    }
+    updateGlassMode();
 
     // Update all windows for the blur to take effect
     effects->addRepaintFull();
+}
+
+void BlurEffect::updateGlassMode()
+{
+    m_chengyuGlass = Chengyu::isSession() && Chengyu::glassEnabled();
+    for (auto &[window, data] : m_windows) {
+        data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(usesLightGlassBlur(window->window()) ? glassRepaintPadding : m_expandSize);
+        data.blurItem->setReadsBehindOpaqueRegion(m_chengyuGlass && data.content.has_value() && isChengyuSettingsSurface(window->window()));
+    }
 }
 
 void BlurEffect::updateBlurRegion(EffectWindow *w)
@@ -343,6 +373,8 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
             data.blurItem = std::make_unique<BackgroundEffectItem>(w->windowItem());
         }
         data.blurItem->setPixelsToExpandRepaintsBelowOpaqueRegions(usesLightGlassBlur(w->window()) ? glassRepaintPadding : m_expandSize);
+        // The Qt settings surfaces can still advertise their old opaque region while switching material.
+        data.blurItem->setReadsBehindOpaqueRegion(m_chengyuGlass && content.has_value() && isChengyuSettingsSurface(w->window()));
         data.blurItem->setEffectBoundingRect(blurRegion(w).boundingRect());
     } else {
         if (auto it = m_windows.find(w); it != m_windows.end()) {

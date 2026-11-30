@@ -9,7 +9,8 @@ src/
 ├── compositor/   窗口管理、合成与玻璃效果
 ├── workspace/    桌面外壳、面板、全局菜单和工作区服务
 ├── desktop/      启动器、桌面组件和设置模块
-└── terminal/     澄屿终端的 Qt 控件样式
+├── common/       共享外观组件、玻璃材质和快捷键读取
+└── terminal/     Konsole 启动入口
 defaults/         首次登录布局、主题、配色和品牌资源
 sessions/         澄屿会话入口
 scripts/          构建、资源安装和预览入口
@@ -23,19 +24,20 @@ docs/             源码基线与开发文档
 - 顶栏贴边、半透明，高度为 32 逻辑像素，依次显示应用总览、全局菜单、图标任务区、系统托盘和时钟。
 - Dock 居中浮动，按内容调整长度并自动隐藏，厚度为 66 逻辑像素。默认固定系统设置、文件管理器、下载、浏览器和终端。右侧有回收站、搜索和应用总览。
 - 桌面区域默认留空，用户可以自行添加小组件。
-- `Alt+Space` 打开 KRunner，`Meta+Space` 打开应用总览。`Meta`、`Meta+W` 和 `Meta+Tab` 打开窗口总览，`Alt+Tab` 或 `Meta+R` 切换窗口，`Meta+Q` 或 `Alt+F4` 关闭窗口。
-- 澄屿深色配色用于 Plasma 和 KDE 应用，Plasma 暂时使用 MacTahoe-Glass 主题还原玻璃顶栏和 Dock，窗口按钮默认排在左侧。Breeze 菜单通过自身的圆角区域请求背景模糊。KWin 在声明了窗口圆角的模糊表面加入轻微折射和边缘高光。
-- 澄屿会话使用系统提供的 Konsole，并为它提供玻璃配色和控件样式。终端、桌面右键菜单和通知弹窗共用 65% 不透明度的深蓝底色和轻模糊，保留后方内容的轮廓。
+- `Alt+Space` 打开 KRunner。`Meta+Space`、`Meta+/`、`Meta+A` 或 `F4` 打开应用总览。`Meta`、`Meta+W` 和 `Meta+Tab` 打开窗口总览，`Alt+Tab` 或 `Meta+R` 切换窗口。
+- `Meta+Q` 或 `Alt+F4` 关闭窗口。`Meta+M` 最大化，`Meta+H` 最小化，`Meta+F11` 切换全屏。`Meta+F` 打开文件管理器，`Meta+T` 打开终端，`Ctrl+Shift+T` 打开平铺编辑器，`Meta+Shift+R` 启动区域录屏。
+- `Meta+1` 至 `Meta+9` 切换到现有工作区，`Meta+Shift+数字` 把当前窗口移到指定工作区，`Meta+0` 切到前一个工作区。动态工作区在最后一个有窗口的桌面后保留一个空桌面，最多自动扩展到九个。只回收末尾多余的空桌面，当前所在的桌面会等到离开再回收。
+- 系统设置的全局主题页提供澄屿亮色、暗色、亮色玻璃和暗色玻璃四套预设。顶栏、底栏、Dock、托盘弹窗、通知、系统设置和由 KWin 绘制的窗口标题栏随预设切换材质。
+- 四套预设的窗口左上角都使用红色关闭、黄色最小化和绿色最大化或还原按钮。鼠标使用 WhiteSur-cursors 指针，安装澄屿的设备需要同时安装这套指针。
+- Konsole 随澄屿预设启动。两套玻璃主题使用同一个不透明度，玻璃底色有轻微差异。应用内容使用预设提供的亮色或暗色配色。
 
-玻璃底色和不透明度定义在 [glass.ini](defaults/appearance/glass.ini)。安装默认资源时，使用这份参数生成 Konsole 配色和通知边框。
-
-MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许可证标识，位于 `defaults/desktoptheme/MacTahoe-Glass`。
+两套玻璃主题使用 65% 的底色不透明度和轻模糊。玻璃底色和不透明度定义在 [glass.ini](defaults/appearance/glass.ini)，安装时从同一份配置生成桌面表面和 Konsole 配色。
 
 [默认主题包](defaults/org.chengyu.desktop)保存首次登录布局和外观。
 
 ## 开机与登录
 
-澄屿的 SDDM 登录页、登录后的 KSplash 动画和 Plymouth 开机画面使用同一枚澄屿图标和深蓝底色。登录页和 KSplash 随系统语言显示「澄屿桌面」或 `Chengyu Desktop`，Plymouth 同时显示中英文。
+澄屿的 SDDM 登录页、登录后的 KSplash 动画和 Plymouth 开机画面使用同一枚澄屿图标和深蓝底色。登录页和 KSplash 随系统语言显示「澄屿桌面」或 `Chengyu Desktop`，Plymouth 同时显示中英文。澄屿 SDDM 主题直接选择澄屿会话。澄屿 KSplash 主题加载失败时，桌面会跳过启动动画。
 
 `scripts/build.sh` 会把主题和 Wayland 会话文件放进构建的安装目录。要在使用 SDDM 的测试系统登记澄屿会话并启用登录主题，在下次启动显示管理器前安装：
 
@@ -43,7 +45,9 @@ MacTahoe-Glass 主题来自 Vince Liuice，随主题保留作者和 GPL-3.0 许�
 sudo scripts/install-startup-branding.sh sddm "$PWD/build/install"
 ```
 
-自定义了 `CHENGYU_PREFIX` 时，用实际的构建安装目录替换上面的路径。安装脚本默认检查执行 `sudo` 的账号能否启动会话。使用独立测试账号时，请将该账号作为最后一个参数，并将 `CHENGYU_PREFIX` 设为该账号可访问的目录后构建。安装脚本会提示覆盖主题选择或主题目录的 SDDM 配置。SDDM 会话菜单中选择「澄屿桌面」后，KSplash 使用该会话自带的默认配置。验收虚拟机启用了自动登录时，注销后可以查看登录页。
+自定义了 `CHENGYU_PREFIX` 时，用实际的构建安装目录替换上面的路径。安装脚本默认检查执行 `sudo` 的账号能否启动会话。使用独立测试账号时，请将该账号作为最后一个参数，并将 `CHENGYU_PREFIX` 设为该账号可访问的目录后构建。安装脚本会提示覆盖主题选择或主题目录的 SDDM 配置。KSplash 使用澄屿会话自带的默认配置。验收虚拟机启用了自动登录时，注销后可以查看登录页。
+
+在 systemd 图形启动中，Plymouth 会先释放显示设备并保留最后一帧，澄屿会话的 KWin 在启动动画出现前使用同色底面。
 
 在已安装 Plymouth 且使用 mkinitcpio 的测试系统中，将 `plymouth` 加到 `/etc/mkinitcpio.conf` 的 `HOOKS`，放在 `udev` 或 `systemd` 之后。有磁盘解锁钩子时，将 Plymouth 放在解锁钩子前。给内核命令行加上 `quiet splash`，再安装主题并重建启动镜像：
 

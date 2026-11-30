@@ -14,11 +14,40 @@ fi
 
 export XDG_CONFIG_HOME="$config_dir"
 export XDG_CONFIG_DIRS="$prefix/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export CHENGYU_SESSION=1
 export XDG_CURRENT_DESKTOP=KDE
 export XDG_SESSION_DESKTOP=KDE
 export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export PATH="$prefix/bin:$PATH"
 export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QML2_IMPORT_PATH="$prefix/lib/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+
+if [[ -r $prefix/etc/xdg/chengyu-shortcutsrc && -x $prefix/libexec/chengyu-shortcuts ]]; then
+    "$prefix/libexec/chengyu-shortcuts" "$prefix/etc/xdg/chengyu-shortcutsrc" migrate "$config_dir/kglobalshortcutsrc"
+fi
+
+theme=$(kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage)
+case "$theme" in
+    org.chengyu.light) plasma_theme=chengyu-light ;;
+    org.chengyu.dark) plasma_theme=chengyu-dark ;;
+    org.chengyu.light-glass) plasma_theme=chengyu-light-glass ;;
+    org.chengyu.desktop) plasma_theme=chengyu-dark-glass ;;
+    *)
+        kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage org.chengyu.desktop
+        plasma_theme=chengyu-dark-glass
+        ;;
+esac
+
+if [[ -r $prefix/share/plasma/desktoptheme/$plasma_theme/metadata.json ]]; then
+    kwriteconfig6 --file kdeglobals --group KDE --key AutomaticLookAndFeel false
+    kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
+    kwriteconfig6 --file plasmarc --group Theme --key name "$plasma_theme"
+    kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme WhiteSur-cursors
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.chengyu.decoration
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Chengyu
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key NoPlugin false
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+fi
 
 exec /usr/lib/plasma-dbus-run-session-if-needed "$prefix/bin/startplasma-wayland"

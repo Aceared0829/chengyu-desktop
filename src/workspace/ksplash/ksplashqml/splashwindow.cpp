@@ -98,6 +98,13 @@ void SplashWindow::setGeometry(const QRect &rect)
             package.setPath(m_theme);
         }
 
+        const auto selectedTheme = m_theme.isEmpty() ? packageName : m_theme;
+        const bool chengyuSplash = selectedTheme == u"org.chengyu.desktop";
+        if (chengyuSplash) {
+            // A missing Chengyu splash should not pick up Breeze through KPackage.
+            package.setFallbackPackage(KPackage::Package());
+        }
+
         const auto url = QUrl::fromLocalFile(package.filePath("splashmainscript"));
         qCDebug(KSPLASHQML_DEBUG) << "Loading" << url << "from" << package.path();
         if (!package.isValid() || !url.isValid() || url.isEmpty()) {
@@ -107,6 +114,9 @@ void SplashWindow::setGeometry(const QRect &rect)
                                          << "originalPackagePath" << originalPackagePath //
                                          << "packageName" << packageName //
                                          << "theme" << m_theme;
+            if (chengyuSplash) {
+                exit(1);
+            }
             Q_ASSERT(package.isValid());
             Q_ASSERT(url.isValid());
             Q_ASSERT(!url.isEmpty());
@@ -116,7 +126,7 @@ void SplashWindow::setGeometry(const QRect &rect)
         if (status() == QQuickView::Error) {
             qCWarning(KSPLASHQML_DEBUG) << "Failed loading" << source();
             qCWarning(KSPLASHQML_DEBUG) << errors();
-            if (!m_testing) {
+            if (!m_testing && !chengyuSplash) {
                 const auto fallbackUrl = package.fallbackPackage().fileUrl("splashmainscript");
                 if (!fallbackUrl.isEmpty() && source() != fallbackUrl) {
                     qCWarning(KSPLASHQML_DEBUG) << "Loading default theme" << fallbackUrl;

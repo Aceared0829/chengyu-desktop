@@ -97,4 +97,9 @@ else
     if [[ ! $theme -ef $target ]]; then
         install -m644 "$theme/chengyu.plymouth" "$theme/watermark.png" "$target/"
     fi
+    handoff="$prefix/share/chengyu/plymouth/plymouth-quit.conf"
+    if [[ -r $handoff && -x $prefix/libexec/chengyu-plymouth-handoff && -f $system_root/usr/lib/systemd/system/plymouth-quit.service ]]; then
+        install -Dm755 "$prefix/libexec/chengyu-plymouth-handoff" "$system_root/usr/lib/chengyu/plymouth-handoff"
+        install -Dm644 "$handoff" "$system_root/etc/systemd/system/plymouth-quit.service.d/50-chengyu.conf"
+    fi
 fi

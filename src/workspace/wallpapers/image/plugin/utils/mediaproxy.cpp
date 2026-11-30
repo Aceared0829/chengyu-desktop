@@ -6,6 +6,7 @@
 
 #include "mediaproxy.h"
 
+#include "../../../../../common/glass/theme.h"
 #include "defaultwallpaper.h"
 
 #include <QBuffer>
@@ -229,6 +230,10 @@ void MediaProxy::slotSourceFileUpdated(const QString &path)
 
 bool MediaProxy::isDarkColorScheme(const QPalette &palette)
 {
+    // Keep adaptive wallpapers stable while switching Chengyu materials.
+    if (Chengyu::isSession()) {
+        return true;
+    }
     // 192 is from kcm_colors
     if (palette == QPalette()) {
         return qGray(qGuiApp->palette().window().color().rgb()) < 192;

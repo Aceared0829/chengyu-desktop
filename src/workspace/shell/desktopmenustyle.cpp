@@ -2,6 +2,7 @@
 
 #include "desktopmenustyle.h"
 #include "desktopview.h"
+#include "panelview.h"
 #include "../../common/glass/widgetframe.h"
 
 #include <KWindowEffects>
@@ -14,11 +15,12 @@
 
 namespace
 {
-bool belongsToDesktop(const QMenu *menu)
+bool belongsToShell(const QMenu *menu)
 {
     const QWindow *window = menu->windowHandle();
     for (window = window ? window->transientParent() : nullptr; window; window = window->transientParent()) {
-        if (qobject_cast<const DesktopView *>(window)) {
+        if (qobject_cast<const DesktopView *>(window)
+            || (Chengyu::isSession() && qobject_cast<const PanelView *>(window))) {
             return true;
         }
     }
@@ -55,7 +57,27 @@ void DesktopMenuStyle::drawPrimitive(PrimitiveElement element, const QStyleOptio
         return;
     }
 
-    Chengyu::drawGlassPopup(*painter, option->rect, option->palette.color(QPalette::WindowText));
+    if (Chengyu::glassEnabled()) {
+        Chengyu::drawGlassPopup(*painter, option->rect, QColor(237, 245, 251));
+    } else {
+        Chengyu::drawPopupSurface(*painter, option->rect, option->palette.color(QPalette::Window), option->palette.color(QPalette::WindowText));
+    }
+}
+
+void DesktopMenuStyle::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
+{
+    if (element == CE_MenuItem && Chengyu::glassEnabled()) {
+        if (const auto *menu = qstyleoption_cast<const QStyleOptionMenuItem *>(option)) {
+            auto item = *menu;
+            for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
+                item.palette.setColor(QPalette::Active, role, QColor(237, 245, 251));
+                item.palette.setColor(QPalette::Inactive, role, QColor(237, 245, 251));
+            }
+            QProxyStyle::drawControl(element, &item, painter, widget);
+            return;
+        }
+    }
+    QProxyStyle::drawControl(element, option, painter, widget);
 }
 
 bool DesktopMenuStyle::eventFilter(QObject *object, QEvent *event)
@@ -65,7 +87,7 @@ bool DesktopMenuStyle::eventFilter(QObject *object, QEvent *event)
     }
 
     auto *menu = qobject_cast<QMenu *>(object);
-    if (!menu || !menu->isWindow() || !belongsToDesktop(menu)) {
+    if (!menu || !menu->isWindow() || !belongsToShell(menu)) {
         return false;
     }
 
@@ -73,7 +95,7 @@ bool DesktopMenuStyle::eventFilter(QObject *object, QEvent *event)
         menu->setStyle(this);
     }
     if (!menu->rect().isEmpty()) {
-        KWindowEffects::enableBlurBehind(menu->windowHandle(), true, Chengyu::glassPopupRegion(menu->rect()));
+        KWindowEffects::enableBlurBehind(menu->windowHandle(), Chengyu::glassEnabled(), Chengyu::glassPopupRegion(menu->rect()));
     }
     return false;
 }

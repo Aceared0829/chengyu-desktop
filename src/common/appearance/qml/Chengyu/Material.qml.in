@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+pragma Singleton
+import QtQuick
+
+QtObject {
+    readonly property color darkTint: Qt.rgba(@Tint@, @Opacity@)
+    readonly property color lightTint: Qt.rgba(@LightTint@, @Opacity@)
+}

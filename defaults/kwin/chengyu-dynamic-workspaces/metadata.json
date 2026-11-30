@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "chengyu-dynamic-workspaces",
+        "Name": "Chengyu Dynamic Workspaces",
+        "Name[zh_CN]": "澄屿动态工作区",
+        "Description": "Keep an empty virtual desktop after the last occupied desktop.",
+        "Description[zh_CN]": "在最后一个有窗口的桌面后保留一个空桌面。",
+        "Icon": "preferences-desktop-virtualdesktops",
+        "License": "MIT",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript"
+}

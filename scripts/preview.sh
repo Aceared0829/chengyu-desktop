@@ -64,5 +64,5 @@ exec env -u DISPLAY -u WAYLAND_SOCKET -u SESSION_MANAGER -u QT_QPA_PLATFORMTHEME
     PIPEWIRE_RUNTIME_DIR="$runtime" \
     XDG_DATA_HOME="$lab/data" XDG_DATA_DIRS="$prefix/share:/usr/share" \
     QT_PLUGIN_PATH="$prefix/lib/plugins" QML2_IMPORT_PATH="$prefix/lib/qml" \
-    PATH="$prefix/bin:$PATH" XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland KDE_SESSION_VERSION=6 \
+    PATH="$prefix/bin:$PATH" CHENGYU_SESSION=1 XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland KDE_SESSION_VERSION=6 \
     dbus-run-session --config-file="$lab/bus.conf" -- "$0" --session "$lab" "$parent"
