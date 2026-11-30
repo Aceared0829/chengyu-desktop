@@ -26,7 +26,12 @@ inline QRegion glassPopupRegion(const QRect &bounds)
 
 inline QColor glassWidgetTint()
 {
-    auto tint = glassTint(isSession() && plasmaTheme() == u"chengyu-light-glass");
+    // The Wayland blur capability may still be arriving when the first frame is drawn.
+    if (isSession()) {
+        return glassTint(plasmaTheme() == u"chengyu-light-glass");
+    }
+
+    auto tint = glassTint();
     if (!KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind)) {
         tint.setAlpha(255);
     }

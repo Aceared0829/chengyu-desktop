@@ -198,9 +198,12 @@ void KLookAndFeelManager::setWidgetStyle(const QString &style)
         }
     }
 
+    const auto config = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
+    const KConfigGroup group(config, QStringLiteral("KDE"));
+    const auto previousStyle = group.readEntry("widgetStyle", QStringLiteral("Breeze"));
     writeNewDefaults(QStringLiteral("kdeglobals"), QStringLiteral("KDE"), QStringLiteral("widgetStyle"), style, KConfig::Notify);
-    if (m_mode == Mode::Apply) {
-        // FIXME: changing style on the fly breaks QQuickWidgets
+    if (m_mode == Mode::Apply && previousStyle.compare(style, Qt::CaseInsensitive) != 0) {
+        // A redundant broadcast replaces the application-specific styles.
         notifyKcmChange(GlobalChangeType::StyleChanged);
     }
 
