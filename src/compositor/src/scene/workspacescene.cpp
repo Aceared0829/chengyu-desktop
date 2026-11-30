@@ -53,6 +53,7 @@
 */
 
 #include "scene/workspacescene.h"
+#include "../../../common/glass/theme.h"
 #include "compositor.h"
 #include "core/backendoutput.h"
 #include "core/graphicsbufferview.h"
@@ -95,6 +96,7 @@ WorkspaceScene::WorkspaceScene()
     : m_containerItem(std::make_unique<RootItem>(this))
     , m_overlayItem(std::make_unique<RootItem>(this))
     , m_cursorItem(std::make_unique<CursorItem>(m_overlayItem.get()))
+    , m_showStartupBackground(Chengyu::isSession())
 {
     setGeometry(workspace()->geometry());
     connect(workspace(), &Workspace::geometryChanged, this, [this]() {
@@ -535,6 +537,11 @@ void WorkspaceScene::prePaint(SceneView *delegate, OutputFrame *frame)
     m_overlayItem->prepareFrame(painted_delegate, painted_screen, painted_delegate->nextPresentationTimestamp());
 
     createStackingOrder();
+    if (m_showStartupBackground) {
+        m_showStartupBackground = std::ranges::none_of(stacking_order, [](const WindowItem *item) {
+            return item->window()->isDesktop() && item->isVisible();
+        });
+    }
 
     // preparation step
     effects->startPaint();
@@ -650,11 +657,9 @@ void WorkspaceScene::preparePaintSimpleScreen()
         Region opaque;
         if (window->opacity() == 1.0 && !(data.mask & PAINT_WINDOW_TRANSLUCENT)) {
             addOpaqueRegionRecursive(painted_delegate, windowItem, std::nullopt, opaque);
-            // A background effect needs fresh pixels behind the window, including
-            // areas the client marks opaque while changing its surface material.
-            const auto children = windowItem->childItems();
-            for (auto *child : children) {
-                if (qobject_cast<BackgroundEffectItem *>(child) && painted_delegate->shouldRenderItem(child)) {
+            for (auto *child : windowItem->childItems()) {
+                const auto *background = qobject_cast<BackgroundEffectItem *>(child);
+                if (background && background->readsBehindOpaqueRegion() && painted_delegate->shouldRenderItem(child)) {
                     opaque -= mapToDevice(painted_delegate, child, child->rect());
                 }
             }
@@ -745,7 +750,7 @@ bool WorkspaceScene::finalPaintScreen(const RenderTarget &renderTarget, const Re
 bool WorkspaceScene::paintGenericScreen(const RenderTarget &renderTarget, const RenderViewport &viewport, int, LogicalOutput *screen)
 {
     auto &renderer = m_renderers[painted_delegate->renderDevice()];
-    renderer->renderBackground(renderTarget, viewport, Region::infinite());
+    renderer->renderBackground(renderTarget, viewport, Region::infinite(), m_showStartupBackground ? QColor(16, 24, 32) : QColor(Qt::transparent));
 
     for (const Phase2Data &paintData : std::as_const(m_paintContext.phase2Data)) {
         if (!paintWindow(renderTarget, viewport, paintData.item, paintData.mask, paintData.deviceRegion)) {
@@ -786,7 +791,7 @@ bool WorkspaceScene::paintSimpleScreen(const RenderTarget &renderTarget, const R
         }
     }
 
-    renderer->renderBackground(renderTarget, viewport, visible);
+    renderer->renderBackground(renderTarget, viewport, visible, m_showStartupBackground ? QColor(16, 24, 32) : QColor(Qt::transparent));
 
     for (const Phase2Data &paintData : std::as_const(m_paintContext.phase2Data)) {
         if (!paintWindow(renderTarget, viewport, paintData.item, paintData.mask, paintData.deviceRegion)) {

@@ -16,23 +16,25 @@ PlasmaComponents.ToolButton {
     property string requiredSessionFile
     property int selectedIndex: -1
     property int requiredSessionIndex: -1
-    readonly property int currentIndex: requiredSessionFile
+    readonly property bool hasRequiredSession: requiredSessionIndex >= 0
+    readonly property int currentIndex: hasRequiredSession
         ? requiredSessionIndex
         : selectedIndex >= 0 ? selectedIndex : sessionModel.lastIndex
 
     text: i18ndc("plasma-desktop-sddm-theme", "@action:button opens sessions menu %1 is current", "Desktop Session: %1", instantiator.objectAt(currentIndex)?.text ?? "")
-    visible: !requiredSessionFile && menu.count > 1
+    visible: !hasRequiredSession && menu.count > 1
 
     function updateRequiredSession() {
-        requiredSessionIndex = -1
+        let match = -1
         if (requiredSessionFile) {
             for (let i = 0; i < instantiator.count; ++i) {
                 if (instantiator.objectAt(i)?.sessionFile === requiredSessionFile) {
-                    requiredSessionIndex = i
+                    match = i
                     break
                 }
             }
         }
+        requiredSessionIndex = match
     }
 
     onRequiredSessionFileChanged: Qt.callLater(updateRequiredSession)
@@ -57,15 +59,11 @@ PlasmaComponents.ToolButton {
             id: instantiator
             model: sessionModel
             onObjectAdded: (index, object) => {
-                if (!root.requiredSessionFile) {
-                    menu.insertItem(index, object)
-                }
+                menu.insertItem(index, object)
                 Qt.callLater(root.updateRequiredSession)
             }
             onObjectRemoved: (index, object) => {
-                if (!root.requiredSessionFile) {
-                    menu.removeItem(object)
-                }
+                menu.removeItem(object)
                 Qt.callLater(root.updateRequiredSession)
             }
             delegate: PlasmaComponents.MenuItem {

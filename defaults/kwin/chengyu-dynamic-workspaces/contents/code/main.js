@@ -5,10 +5,19 @@ const updateTimer = new QTimer();
 updateTimer.singleShot = true;
 
 function scheduleUpdate() {
-    updateTimer.start(0);
+    if (!updateTimer.active) {
+        updateTimer.start(0);
+    }
 }
 
 function updateDesktops() {
+    // Changing the desktop count ends an active slide, including a touchpad gesture.
+    // Check again only while an update is pending, then use the latest workspace state.
+    if (workspace.isEffectActive("slide")) {
+        updateTimer.start(50);
+        return;
+    }
+
     const occupied = new Set();
     for (const window of workspace.windowList()) {
         if (!window.deleted && !window.onAllDesktops && (window.normalWindow || window.dialog)) {

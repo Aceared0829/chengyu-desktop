@@ -32,10 +32,10 @@ Item {
     property string notificationMessage
 
     function requestLogin(username, password) {
-        if (sessionButton.requiredSessionFile && sessionButton.currentIndex < 0) {
+        if (sessionButton.currentIndex < 0) {
             root.notificationMessage = Qt.locale().name.startsWith("zh")
-                ? "澄屿桌面会话不可用"
-                : "The Chengyu Desktop session is unavailable."
+                ? "没有可用的桌面会话"
+                : "No desktop session is available."
             return
         }
         root.notificationMessage = ""

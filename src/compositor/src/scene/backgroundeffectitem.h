@@ -31,9 +31,13 @@ public:
     uint32_t pixelsToExpandRepaintsBelowOpaqueRegions() const;
     void setPixelsToExpandRepaintsBelowOpaqueRegions(uint32_t pixels);
 
+    bool readsBehindOpaqueRegion() const;
+    void setReadsBehindOpaqueRegion(bool enabled);
+
 private:
     void updateGeometry();
 
+    bool m_readsBehindOpaqueRegion = false;
     uint32_t m_pixelsToExpandRepaintsBelowOpaqueRegions = 0;
     WindowItem *const m_windowItem;
     RectF m_effectBounds;

@@ -123,6 +123,7 @@ private:
     std::unique_ptr<DragAndDropIconItem> m_dndIcon;
     std::unique_ptr<CursorItem> m_cursorItem;
     bool m_layerDebugging = false;
+    bool m_showStartupBackground;
 };
 
 } // namespace

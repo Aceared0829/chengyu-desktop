@@ -362,14 +362,14 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
     return true;
 }
 
-void ItemRendererOpenGL::renderBackground(const RenderTarget &renderTarget, const RenderViewport &viewport, const Region &deviceRegion)
+void ItemRendererOpenGL::renderBackground(const RenderTarget &renderTarget, const RenderViewport &viewport, const Region &deviceRegion, const QColor &color)
 {
     const auto clipped = deviceRegion & renderTarget.transformedRect();
     if (clipped == renderTarget.transformedRect()) {
-        glClearColor(0, 0, 0, 0);
+        glClearColor(color.redF(), color.greenF(), color.blueF(), color.alphaF());
         glClear(GL_COLOR_BUFFER_BIT);
     } else if (!clipped.isEmpty()) {
-        glClearColor(0, 0, 0, 0);
+        glClearColor(color.redF(), color.greenF(), color.blueF(), color.alphaF());
         glEnable(GL_SCISSOR_TEST);
 
         const auto targetSize = renderTarget.size();

@@ -514,7 +514,7 @@ void KCMLookandFeel::apply()
         save();
         m_lnf->save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
                     | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
-                    | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen);
+                    | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
         return;
     }
 

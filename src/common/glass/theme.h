@@ -16,7 +16,8 @@ inline constexpr std::array<QStringView, 4> themes{
 
 inline bool isSession()
 {
-    return qgetenv("CHENGYU_SESSION") == QByteArrayView("1");
+    static const bool enabled = qgetenv("CHENGYU_SESSION") == QByteArrayView("1");
+    return enabled;
 }
 
 inline bool isTheme(QStringView id)

@@ -9,7 +9,8 @@ src/
 ├── compositor/   窗口管理、合成与玻璃效果
 ├── workspace/    桌面外壳、面板、全局菜单和工作区服务
 ├── desktop/      启动器、桌面组件和设置模块
-└── terminal/     澄屿终端的 Qt 控件样式
+├── common/       共享外观组件、玻璃材质和快捷键读取
+└── terminal/     Konsole 启动入口
 defaults/         首次登录布局、主题、配色和品牌资源
 sessions/         澄屿会话入口
 scripts/          构建、资源安装和预览入口
@@ -45,6 +46,8 @@ sudo scripts/install-startup-branding.sh sddm "$PWD/build/install"
 ```
 
 自定义了 `CHENGYU_PREFIX` 时，用实际的构建安装目录替换上面的路径。安装脚本默认检查执行 `sudo` 的账号能否启动会话。使用独立测试账号时，请将该账号作为最后一个参数，并将 `CHENGYU_PREFIX` 设为该账号可访问的目录后构建。安装脚本会提示覆盖主题选择或主题目录的 SDDM 配置。KSplash 使用澄屿会话自带的默认配置。验收虚拟机启用了自动登录时，注销后可以查看登录页。
+
+在 systemd 图形启动中，Plymouth 会先释放显示设备并保留最后一帧，澄屿会话的 KWin 在启动动画出现前使用同色底面。
 
 在已安装 Plymouth 且使用 mkinitcpio 的测试系统中，将 `plymouth` 加到 `/etc/mkinitcpio.conf` 的 `HOOKS`，放在 `udev` 或 `systemd` 之后。有磁盘解锁钩子时，将 Plymouth 放在解锁钩子前。给内核命令行加上 `quiet splash`，再安装主题并重建启动镜像：
 

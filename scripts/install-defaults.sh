@@ -24,6 +24,8 @@ install -Dm644 "$defaults/icons/chengyu-launcher.png" "$login_theme/faces/.face.
 install -Dm644 "$defaults/sddm/50-chengyu.conf" "$prefix/share/chengyu/sddm/50-chengyu.conf"
 install -d "$prefix/share/plymouth/themes/chengyu"
 install -m644 "$defaults/plymouth/chengyu/"* "$prefix/share/plymouth/themes/chengyu/"
+install -Dm644 "$defaults/plymouth/plymouth-quit.conf" "$prefix/share/chengyu/plymouth/plymouth-quit.conf"
+install -Dm755 "$root/scripts/plymouth-handoff" "$prefix/libexec/chengyu-plymouth-handoff"
 install -Dm644 "$defaults/xdg/breezerc" "$prefix/etc/xdg/breezerc"
 install -Dm644 "$defaults/xdg/konsolerc" "$prefix/etc/xdg/konsolerc"
 install -Dm644 "$defaults/konsole/ChengyuGlass.profile" "$prefix/share/konsole/ChengyuGlass.profile"

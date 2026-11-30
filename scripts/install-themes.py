@@ -21,6 +21,40 @@ SETTINGS_SURFACES = {"Colors:Window", "Colors:View", "Colors:Header",
                      "Colors:Header][Inactive", "Colors:Complementary"}
 
 
+def remove_obsolete_resources(prefix):
+    # Never remove platform packages when installing into a shared system prefix.
+    prefix = prefix.resolve()
+    if prefix in (Path("/"), Path("/usr"), Path("/usr/local")) or not (
+        prefix / "share/chengyu/appearance/glass.ini"
+    ).is_file():
+        return
+
+    obsolete = [
+        "share/plasma/desktoptheme/MacTahoe-Glass",
+        "share/plasma/plasmoids/org.kde.plasma.activitypager",
+        "share/plasma/shells/org.kde.plasma.desktop/contents/activitymanager",
+        "share/chengyu/notifications/background.svg",
+    ]
+    for library_root in ("lib", "lib64", "lib/qt6", "lib64/qt6"):
+        obsolete.extend(f"{library_root}/{suffix}" for suffix in (
+            "qml/org/kde/plasma/activityswitcher",
+            "plugins/plasma/applets/org.kde.plasma.showActivityManager.so",
+            "plugins/plasma/applets/org.kde.plasma.activitybar.so",
+            "plugins/plasma/containmentactions/switchactivity.so",
+            "plugins/plasma/kcms/systemsettings/kcm_activities.so",
+            "plugins/styles/libchengyuterminalstyle.so",
+        ))
+
+    for relative_path in obsolete:
+        path = prefix / relative_path
+        if not path.parent.resolve().is_relative_to(prefix):
+            continue
+        if path.is_symlink() or path.is_file():
+            path.unlink()
+        elif path.is_dir():
+            shutil.rmtree(path)
+
+
 def install_text(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
@@ -43,14 +77,7 @@ def main(prefix):
     material = dict(line.split("=", 1) for line in
                     (DEFAULTS / "appearance/glass.ini").read_text().splitlines()
                     if "=" in line)
-    dark_tint = ", ".join(str(int(value) / 255) for value in material["Tint"].split(","))
-    light_tint = ", ".join(str(int(value) / 255) for value in material["LightTint"].split(","))
-    install_text(prefix / "lib/qml/Chengyu/Material.qml",
-                 "pragma Singleton\nimport QtQuick\nQtObject {\n"
-                 f"    readonly property color darkTint: Qt.rgba({dark_tint}, {material['Opacity']})\n"
-                 f"    readonly property color lightTint: Qt.rgba({light_tint}, {material['Opacity']})\n"
-                 "}\n")
-    frame = (ROOT / "src/workspace/applets/notifications/glass-background.svg.in").read_text()
+    frame = (DEFAULTS / "appearance/glass-background.svg.in").read_text()
     terminal = (DEFAULTS / "konsole/ChengyuGlass.colorscheme.in").read_text()
     base_defaults = (BASE / "contents/defaults").read_text()
     install_text(share / "chengyu/appearance/settings-glass.colors",
@@ -108,6 +135,7 @@ def main(prefix):
                  "theme=Chengyu\nButtonsOnLeft=XIA\nButtonsOnRight=\n\n"
                  "[Desktops]\nRows=1\n\n[Plugins]\nchengyu-dynamic-workspacesEnabled=true\n")
     install_text(config / "kcminputrc", "[Mouse]\ncursorTheme=WhiteSur-cursors\n")
+    remove_obsolete_resources(prefix)
 
 
 if __name__ == "__main__":
