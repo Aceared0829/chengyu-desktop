@@ -1,0 +1,73 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Chengyu Desktop\n"
+"PO-Revision-Date: 2026-12-01 00:00+0800\n"
+"Last-Translator: Chengyu Desktop contributors\n"
+"Language-Team: Chinese (Simplified)\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "No proxy"
+msgstr "不使用代理"
+
+msgid "Manual proxy"
+msgstr "手动配置代理"
+
+msgid "Proxy auto-configuration URL"
+msgstr "代理自动配置 URL"
+
+msgid "Auto-detect proxy settings"
+msgstr "自动检测代理配置"
+
+msgid "Use proxy environment variables"
+msgstr "使用代理环境变量"
+
+msgid "Proxy mode:"
+msgstr "代理模式："
+
+msgid "Proxy auto-configuration URL:"
+msgstr "代理自动配置 URL："
+
+msgid "HTTP proxy:"
+msgstr "HTTP 代理："
+
+msgid "HTTPS proxy:"
+msgstr "HTTPS 代理："
+
+msgid "FTP proxy:"
+msgstr "FTP 代理："
+
+msgid "SOCKS proxy:"
+msgstr "SOCKS 代理："
+
+msgid "Exceptions:"
+msgstr "例外地址："
+
+msgid "Auto Detect"
+msgstr "自动检测"
+
+msgid "Use the HTTP proxy for all protocols"
+msgstr "所有协议使用同一个 HTTP 代理"
+
+msgid "Use proxy settings only for addresses in the exceptions list"
+msgstr "仅对例外列表中的地址使用代理"
+
+msgid "The proxy settings could not be saved."
+msgstr "无法保存代理设置。"
+
+msgid "These settings apply to applications that use KDE network settings."
+msgstr "此设置对使用 KDE 网络配置的应用生效。"
+
+msgid "Enter a valid proxy server, script URL or environment variable before applying."
+msgstr "请输入有效的代理地址、脚本 URL 或环境变量名。"
+
+msgid "Proxy changes are in effect for this preview. Apply to keep them."
+msgstr "代理已临时生效。点击「应用」保存。"
+
+msgid "The proxy configuration could not be previewed."
+msgstr "无法预览代理设置。"
+
+msgid "There are unapplied proxy changes."
+msgstr "代理设置有尚未应用的更改。"

@@ -56,7 +56,12 @@ ContainmentConfigView::ContainmentConfigView(Plasma::Containment *cont, QWindow 
     syncWallpaperObjects();
 }
 
-ContainmentConfigView::~ContainmentConfigView() = default;
+ContainmentConfigView::~ContainmentConfigView()
+{
+    if (m_previewWallpaper) {
+        m_previewWallpaper->setProperty("chengyuPreviewOptions", QVariantMap());
+    }
+}
 
 void ContainmentConfigView::init()
 {
@@ -167,12 +172,28 @@ QString ContainmentConfigView::currentWallpaper() const
     return m_currentWallpaperPlugin;
 }
 
+void ContainmentConfigView::previewWallpaperOptions(const QVariantMap &options)
+{
+    auto *item = m_containment->property("wallpaperGraphicsObject").value<QObject *>();
+    if (m_previewWallpaper && (m_previewWallpaper != item || options.isEmpty())) {
+        m_previewWallpaper->setProperty("chengyuPreviewOptions", QVariantMap());
+        m_previewWallpaper.clear();
+    }
+    if (!options.isEmpty() && item && m_currentWallpaperPlugin == u"org.kde.image"
+        && m_containment->wallpaperPlugin() == m_currentWallpaperPlugin
+        && item->metaObject()->indexOfProperty("chengyuPreviewOptions") >= 0) {
+        m_previewWallpaper = item;
+        item->setProperty("chengyuPreviewOptions", options);
+    }
+}
+
 void ContainmentConfigView::setCurrentWallpaper(const QString &wallpaperPlugin)
 {
     if (m_currentWallpaperPlugin == wallpaperPlugin) {
         return;
     }
 
+    previewWallpaperOptions({});
     delete std::exchange(m_ownWallpaperConfig, nullptr);
 
     if (m_containment->wallpaperPlugin() == wallpaperPlugin) {
@@ -212,6 +233,7 @@ void ContainmentConfigView::applyWallpaper()
 
     auto shell = static_cast<ShellCorona *>(m_containment->corona());
     shell->setWallpaper(m_currentWallpaperPlugin, params, m_containment->screen());
+    previewWallpaperOptions({});
 }
 
 void ContainmentConfigView::onWallpaperChanged(uint /*screenIdx*/)

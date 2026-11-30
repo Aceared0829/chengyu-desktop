@@ -60,6 +60,23 @@ inline QColor glassTint(bool light = false)
     return light ? lightTint : darkTint;
 }
 
+inline QColor glassDialogTint(bool light)
+{
+    static const qreal opacity = [] {
+        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
+        if (path.isEmpty()) {
+            return qreal(0.84);
+        }
+        const QSettings material(path, QSettings::IniFormat);
+        bool valid = false;
+        const qreal value = material.value(QStringLiteral("Glass/DialogOpacity")).toDouble(&valid);
+        return valid && value >= 0 && value <= 1 ? value : qreal(0.84);
+    }();
+    auto color = glassTint(light);
+    color.setAlphaF(opacity);
+    return color;
+}
+
 inline QColor glassForeground()
 {
     static const QColor foreground = [] {

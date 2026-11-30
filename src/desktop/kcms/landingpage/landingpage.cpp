@@ -175,7 +175,6 @@ KCMLandingPage::KCMLandingPage(QObject *parent, const KPluginMetaData &metaData)
 
     setButtons(Apply);
     if (chengyuSession()) {
-        setButtons(NoAdditionalButton);
         return;
     }
 
@@ -200,8 +199,29 @@ LandingPageGlobalsSettings *KCMLandingPage::globalsSettings() const
     return m_data->settings();
 }
 
+void KCMLandingPage::load()
+{
+    m_themePreview.reset();
+    KQuickManagedConfigModule::load();
+}
+
 void KCMLandingPage::save()
 {
+    if (chengyuSession()) {
+        const auto id = globalsSettings()->lookAndFeelPackage();
+        auto package = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/LookAndFeel"), id);
+        if (!globalsSettings()->isSaveNeeded() || !Chengyu::isTheme(id) || package.metadata().pluginId() != id) {
+            return;
+        }
+        KQuickManagedConfigModule::save();
+        KLookAndFeelManager manager;
+        manager.save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
+                     | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
+                     | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
+        m_themePreview.reset();
+        return;
+    }
+
     const auto lookAndFeelPackageItem = globalsSettings()->findItem(QStringLiteral("lookAndFeelPackage"));
     const auto automaticLookAndFeelItem = globalsSettings()->findItem(QStringLiteral("automaticLookAndFeel"));
     const bool automaticLookAndFeel = automaticLookAndFeelItem->property().toBool();
@@ -253,7 +273,7 @@ QVariantList KCMLandingPage::chengyuThemes() const
     return themes;
 }
 
-void KCMLandingPage::applyChengyuTheme(const QString &id)
+void KCMLandingPage::previewChengyuTheme(const QString &id)
 {
     if (!chengyuSession() || !Chengyu::isTheme(id)) {
         return;
@@ -265,11 +285,11 @@ void KCMLandingPage::applyChengyuTheme(const QString &id)
     }
     globalsSettings()->setAutomaticLookAndFeel(false);
     globalsSettings()->setLookAndFeelPackage(id);
-    KQuickManagedConfigModule::save();
-    KLookAndFeelManager manager;
-    manager.save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
-                 | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
-                 | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
+    if (globalsSettings()->isSaveNeeded()) {
+        m_themePreview.update({Chengyu::plasmaThemeForPreset(id).toString()});
+    } else {
+        m_themePreview.reset();
+    }
 }
 
 Q_INVOKABLE void KCMLandingPage::openKCM(const QString &kcm)

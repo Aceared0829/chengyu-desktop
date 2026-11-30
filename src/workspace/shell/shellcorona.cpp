@@ -7,6 +7,8 @@
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
 
+#include "../../common/settings/proxyconfig.h"
+
 #include "shellcorona.h"
 #include "../../common/desktopshortcuts.h"
 
@@ -1954,6 +1956,147 @@ void ShellCorona::setWallpaper(const QString &wallpaperPlugin, const QVariantMap
     containment->config().sync();
 
     Q_EMIT wallpaperChanged(screenNum);
+}
+
+bool ShellCorona::previewChengyuTheme(const QString &theme)
+{
+    if (!Chengyu::isSession() || !calledFromDBus()) {
+        return false;
+    }
+    const QString owner = message().service();
+    if (theme.isEmpty()) {
+        if (m_themePreview.owns(owner)) {
+            m_themePreview.reset();
+        }
+        return true;
+    }
+    if (theme != u"chengyu-light" && theme != u"chengyu-dark" && !Chengyu::isGlass(theme)) {
+        return false;
+    }
+
+    if (!m_themePreview.owns(owner)) {
+        m_themePreview.reset();
+        const KConfig local(QStringLiteral("plasmarc"), KConfig::SimpleConfig);
+        const auto localGroup = local.group(QStringLiteral("Theme"));
+        m_themePreview.begin(owner, [this, hadOriginal = localGroup.hasKey("name"), original = localGroup.readEntry("name")] {
+            m_config->reparseConfiguration();
+            const KConfig local(QStringLiteral("plasmarc"), KConfig::SimpleConfig);
+            if (local.group(QStringLiteral("Theme")).readEntry("name", QString()) != m_previewTheme) {
+                return;
+            }
+            auto group = m_config->group(QStringLiteral("Theme"));
+            if (!hadOriginal) {
+                group.revertToDefault("name", KConfig::Notify);
+            } else {
+                group.writeEntry("name", original, KConfig::Notify);
+            }
+            group.sync();
+        });
+    }
+    m_previewTheme = theme;
+    m_config->reparseConfiguration();
+    auto group = m_config->group(QStringLiteral("Theme"));
+    group.writeEntry("name", theme, KConfig::Notify);
+    return group.sync();
+}
+
+bool ShellCorona::previewWallpaperOptions(const QVariantMap &options, uint screen, bool allScreens)
+{
+    if (!calledFromDBus()) {
+        return false;
+    }
+    const QString owner = message().service();
+    if (options.isEmpty()) {
+        if (m_wallpaperPreview.owns(owner)) {
+            m_wallpaperPreview.reset();
+        }
+        return true;
+    }
+
+    QList<QPointer<QObject>> items;
+    const auto activity = m_activityController->currentActivity();
+    for (auto *containment : containments()) {
+        if (containment->activity() != activity || containment->screen() == uint(-1)
+            || (!allScreens && uint(containment->screen()) != screen)
+            || containment->wallpaperPlugin() != u"org.kde.image") {
+            continue;
+        }
+        auto *item = containment->property("wallpaperGraphicsObject").value<QObject *>();
+        if (item && item->metaObject()->indexOfProperty("chengyuPreviewOptions") >= 0) {
+            items.append(item);
+        }
+    }
+    if (!m_wallpaperPreview.owns(owner)) {
+        m_wallpaperPreview.begin(owner, [this] {
+            for (const auto &item : std::exchange(m_wallpaperPreviewItems, {})) {
+                if (item) {
+                    item->setProperty("chengyuPreviewOptions", QVariantMap());
+                }
+            }
+        });
+    }
+    for (const auto &item : m_wallpaperPreviewItems) {
+        if (item && !items.contains(item)) {
+            item->setProperty("chengyuPreviewOptions", QVariantMap());
+        }
+    }
+    for (const auto &item : items) {
+        item->setProperty("chengyuPreviewOptions", options);
+    }
+    m_wallpaperPreviewItems = std::move(items);
+    return true;
+}
+
+bool ShellCorona::previewProxyConfig(const QVariantMap &settings, bool save)
+{
+    if (!Chengyu::isSession() || !calledFromDBus()) {
+        return false;
+    }
+    const QString owner = message().service();
+    if (settings.isEmpty()) {
+        if (m_proxyPreview.owns(owner)) {
+            m_proxyPreview.reset();
+        }
+        return !save;
+    }
+    if (!m_proxyPreview.owns(owner)) {
+        m_proxyPreview.reset();
+        const KConfig local(Chengyu::proxyConfigFile, KConfig::SimpleConfig);
+        const auto group = local.group(Chengyu::proxyConfigGroup);
+        QMap<QString, QByteArray> original;
+        for (auto it = Chengyu::proxyDefaults.cbegin(); it != Chengyu::proxyDefaults.cend(); ++it) {
+            if (group.hasKey(it.key())) {
+                original.insert(it.key(), group.readEntry(it.key(), QByteArray()));
+            }
+        }
+        m_proxyPreview.begin(owner, [this, original] {
+            KConfig config(Chengyu::proxyConfigFile, KConfig::NoGlobals);
+            auto group = config.group(Chengyu::proxyConfigGroup);
+            for (auto it = m_previewProxySettings.cbegin(); it != m_previewProxySettings.cend(); ++it) {
+                if (group.readEntry(it.key(), Chengyu::proxyDefaults.value(it.key())) != it.value()) {
+                    continue;
+                }
+                if (original.contains(it.key())) {
+                    group.writeEntry(it.key(), original.value(it.key()));
+                } else {
+                    group.revertToDefault(it.key());
+                }
+            }
+            m_previewProxySettings.clear();
+            if (group.sync()) {
+                Chengyu::reloadProxyConfig();
+            }
+        });
+    }
+    if (!Chengyu::writeProxyConfig(settings)) {
+        return false;
+    }
+    m_previewProxySettings.insert(settings);
+    if (save) {
+        m_proxyPreview.commit();
+        m_previewProxySettings.clear();
+    }
+    return true;
 }
 
 QString ShellCorona::evaluateScript(const QString &script)

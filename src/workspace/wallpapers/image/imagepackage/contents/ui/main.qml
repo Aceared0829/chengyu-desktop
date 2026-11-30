@@ -47,6 +47,8 @@ WallpaperItem {
         }
     }
 
+    property var chengyuPreviewOptions: ({})
+
     Component.onCompleted: {
         // In case plasmashell crashes when the config dialog is opened
         root.configuration.PreviewImage = "null";
@@ -55,7 +57,7 @@ WallpaperItem {
 
     Rectangle {
         anchors.fill: parent
-        color: root.configuration.Color
+        color: root.chengyuPreviewOptions.Color ?? root.configuration.Color
         visible: imageView.empty && !root.loading
     }
 
@@ -63,14 +65,17 @@ WallpaperItem {
         id: imageView
         anchors.fill: parent
 
-        fillMode: root.configuration.FillMode
-        configColor: root.configuration.Color
-        blur: root.configuration.Blur
-        forceImageAnimation: root.configuration.ForceImageAnimation
+        fillMode: root.chengyuPreviewOptions.FillMode ?? root.configuration.FillMode
+        configColor: root.chengyuPreviewOptions.Color ?? root.configuration.Color
+        blur: root.chengyuPreviewOptions.Blur ?? root.configuration.Blur
+        forceImageAnimation: root.chengyuPreviewOptions.ForceImageAnimation ?? root.configuration.ForceImageAnimation
 
         source: {
             if (root.pluginName === "org.kde.slideshow") {
                 return imageWallpaper.image;
+            }
+            if (root.chengyuPreviewOptions.Image !== undefined) {
+                return root.chengyuPreviewOptions.Image;
             }
             if (root.configuration.PreviewImage !== "null") {
                 return root.configuration.PreviewImage;

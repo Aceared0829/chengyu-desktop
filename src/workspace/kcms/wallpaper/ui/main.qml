@@ -55,12 +55,16 @@ Kirigami.ScrollablePage {
     ]
 
     function onConfigurationChanged() {
+        if (!kcm.configuration || !main.currentItem) {
+            return
+        }
         kcm.configuration.keys().forEach(key => {
             const cfgKey = "cfg_" + key;
-            if (main.currentItem[cfgKey] !== undefined) {
+            if (main.currentItem[cfgKey] !== undefined && (main.currentItem.editsWallpaperKey?.(key) ?? true)) {
                 kcm.configuration[key] = main.currentItem[cfgKey]
             }
         })
+        kcm.updateWallpaperChanges()
     }
 
     ColumnLayout {
@@ -150,7 +154,8 @@ Kirigami.ScrollablePage {
             Connections {
                 enabled: main.currentItem != null
                 target: main.currentItem
-                function onConfigurationChanged() { kcm.needsSave = true; }
+                ignoreUnknownSignals: true
+                function onWallpaperLibraryChanged() { kcm.markWallpaperLibraryChanged() }
             }
 
             Connections {

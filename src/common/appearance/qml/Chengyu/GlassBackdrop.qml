@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 Rectangle {
     readonly property string themeName: typeof chengyuPlasmaTheme === "undefined" ? "" : chengyuPlasmaTheme
     readonly property bool glass: themeName === "chengyu-light-glass" || themeName === "chengyu-dark-glass"
-    readonly property color tint: themeName === "chengyu-light-glass" ? Material.lightPopupTint : Material.darkPopupTint
+    property color tint: themeName === "chengyu-light-glass" ? Material.lightPopupTint : Material.darkPopupTint
 
     implicitWidth: Kirigami.Units.gridUnit * 8
     radius: 10

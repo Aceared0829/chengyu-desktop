@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Description": "Configure the proxy servers used",
+        "Description[zh_CN]": "配置网络代理服务器",
+        "Icon": "preferences-system-network-proxy",
+        "Name": "Proxy",
+        "Name[zh_CN]": "代理"
+    },
+    "X-KDE-Keywords": "Proxy,Proxy server,Firewall,Squid",
+    "X-KDE-Keywords[zh_CN]": "代理,代理服务器,网络",
+    "X-KDE-System-Settings-Parent-Category": "networksettings",
+    "X-KDE-Weight": 40
+}

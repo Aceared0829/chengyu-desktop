@@ -141,6 +141,19 @@ public:
     int pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const override
     {
         const int value = QProxyStyle::pixelMetric(metric, option, widget);
+        if (m_application == Application::Settings && widget && widget->window()->inherits("KMessageDialog")) {
+            switch (metric) {
+            case PM_MessageBoxIconSize:
+                return std::min(32, value);
+            case PM_LayoutLeftMargin:
+            case PM_LayoutTopMargin:
+            case PM_LayoutRightMargin:
+            case PM_LayoutBottomMargin:
+                return std::max(16, value);
+            default:
+                break;
+            }
+        }
         return metric == PM_MenuVMargin ? std::max(6, value) : value;
     }
 
@@ -352,7 +365,10 @@ public:
                 painter->fillRect(option->rect, Qt::transparent);
                 painter->setClipRegion(background, Qt::IntersectClip);
             }
-            painter->fillRect(option->rect, widgetTint());
+            const auto tint = m_application == Application::Settings && widget->inherits("KMessageDialog")
+                ? Chengyu::glassDialogTint(m_plasmaTheme == u"chengyu-light-glass")
+                : widgetTint();
+            painter->fillRect(option->rect, tint);
             painter->restore();
             return;
         }

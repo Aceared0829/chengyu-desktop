@@ -52,6 +52,9 @@ ColumnLayout {
     property bool cfg_ForceImageAnimationDefault: false
 
     signal configurationChanged()
+    signal wallpaperLibraryChanged()
+
+    readonly property bool externalPreview: typeof configDialog?.previewWallpaperOptions === "function"
     /**
      * Emitted when the user finishes adding images using the file dialog.
      */
@@ -63,12 +66,23 @@ ColumnLayout {
         }
     }
 
+    function editsWallpaperKey(key) {
+        if (key === "PreviewImage" || key.endsWith("Default")) {
+            return false
+        }
+        // ImageBackend initializes slide folders even when this page edits a single image.
+        return configDialog.currentWallpaper === "org.kde.slideshow"
+            || !["SlidePaths", "SlideInterval", "SlideshowMode", "SlideshowFoldersFirst", "UncheckedSlides"].includes(key)
+    }
+
     function saveConfig() {
         if (configDialog.currentWallpaper === "org.kde.image") {
             imageWallpaper.wallpaperModel.commitAddition();
             imageWallpaper.wallpaperModel.commitDeletion();
         }
-        wallpaperConfiguration.PreviewImage = "null"; // internal, no need to save to file
+        if (!externalPreview) {
+            wallpaperConfiguration.PreviewImage = "null";
+        }
     }
 
     function openChooserDialog() {
@@ -79,7 +93,9 @@ ColumnLayout {
 
     function selectWallpaper(wallpaper: string, selectors: list<string>): void {
         cfg_Image = imageWallpaper.makeWallpaperUrl(wallpaper, selectors);
-        wallpaperConfiguration.PreviewImage = cfg_Image;
+        if (!externalPreview) {
+            wallpaperConfiguration.PreviewImage = cfg_Image;
+        }
     }
 
     function selectDynamicMode(mode: /*PlasmaWallpaper.DynamicMode*/ int): void {
@@ -323,7 +339,7 @@ ColumnLayout {
     }
 
     Component.onDestruction: {
-        if (wallpaperConfiguration)
+        if (!externalPreview && wallpaperConfiguration)
             wallpaperConfiguration.PreviewImage = "null";
     }
 }

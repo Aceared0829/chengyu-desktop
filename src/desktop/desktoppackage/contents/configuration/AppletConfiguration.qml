@@ -8,8 +8,10 @@
 */
 
 import QtQuick
+import "ConfigValues.js" as ConfigValues
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import Chengyu as Chengyu
 
 import org.kde.kcmutils as KCMUtils
 import org.kde.kirigami as Kirigami
@@ -59,6 +61,9 @@ Rectangle {
     }
 
     function saveConfig() {
+        if (!app.pageStack.currentItem) {
+            return
+        }
         const config = Plasmoid.configuration; // type: KConfigPropertyMap
 
         // call applet's own config handling first so it can set cfg_ properties if needed
@@ -78,12 +83,10 @@ Rectangle {
 
     function isConfigurationChanged() {
         const config = Plasmoid.configuration;
-        return config.keys().some(key => {
+        const page = app.pageStack.currentItem
+        return page && config.keys().some(key => {
             const cfgKey = "cfg_" + key
-            if (!app.pageStack.currentItem.hasOwnProperty(cfgKey))
-                return false
-            return config[key] != app.pageStack.currentItem[cfgKey] &&
-                   config[key].toString() != app.pageStack.currentItem[cfgKey].toString()
+            return cfgKey in page && !ConfigValues.equal(config[key], page[cfgKey])
         })
     }
 
@@ -112,7 +115,8 @@ Rectangle {
     }
 
     function settingValueChanged() {
-        applyButton.enabled = wasConfigurationChangedSignalSent || isConfigurationChanged() || (app?.pageStack?.currentItem?.unsavedChanges ?? false);
+        const page = app.pageStack.currentItem
+        applyButton.enabled = !!(isConfigurationChanged() || (page?.unsavedChanges ?? wasConfigurationChangedSignalSent))
     }
 
     function pushReplace(item, config) {
@@ -126,6 +130,7 @@ Rectangle {
     }
 
     function open(item) {
+        wasConfigurationChangedSignalSent = false
         app.isAboutPage = false;
         root.currentSource = item.source
 
@@ -158,23 +163,16 @@ Rectangle {
             app.pageStack.pop();
         }
 
-        applyButton.enabled = false
+        root.settingValueChanged()
     }
 
     Connections {
         target: app.currentConfigPage
         ignoreUnknownSignals: true
 
-        // This is an artifact of old internal architecture. If control beyond the automated
-        // monitoring based on cfg_ properties is required, plasmoids should not emit
-        // settingValueChanged() but configurationChanged() to force prompting the user
-        // for saving changes, or use the unsavedChanges property to dynamically indicate
-        // whether saving is needed in the current state).
-        // We keep it around for now as third-party plasmoids might use it (even though they
-        // really shouldn't as it's not documented).
-        // TODO Plasma 7: remove and document in porting guide.
+        // Older pages use this signal to request a refresh of their cfg_ values.
         function onSettingValueChanged() {
-            wasConfigurationChangedSignalSent = true;
+            root.settingValueChanged()
         }
 
         function onUnsavedChangesChanged() {
@@ -199,7 +197,9 @@ Rectangle {
                 const configurationChangedSignal = app.pageStack.currentItem.configurationChanged;
                 if (configurationChangedSignal) {
                     configurationChangedSignal.connect(() => {
-                        root.wasConfigurationChangedSignalSent = true
+                        if (app.pageStack.currentItem?.unsavedChanges === undefined) {
+                            root.wasConfigurationChangedSignalSent = true
+                        }
                         root.settingValueChanged()
                     });
                 }
@@ -407,14 +407,29 @@ Rectangle {
         Kirigami.PromptDialog {
             id: messageDialog
             property var item
+            preferredWidth: Kirigami.Units.gridUnit * 22
+            maximumWidth: Kirigami.Units.gridUnit * 27
+            contentPadding: 2 * Kirigami.Units.largeSpacing
+            contentBottomPadding: Kirigami.Units.smallSpacing
+            background: Chengyu.GlassBackdrop {
+                tint: themeName === "chengyu-light-glass" ? Chengyu.Material.lightDialogTint : Chengyu.Material.darkDialogTint
+            }
+            QQC2.Overlay.modal: Rectangle {
+                color: Qt.rgba(0.02, 0.03, 0.05, root.glass ? 0.30 : 0.38)
+            }
             title: i18ndc("plasma_shell_org.kde.plasma.desktop", "@title:window dialog title", "Apply Settings")
             subtitle: i18ndc("plasma_shell_org.kde.plasma.desktop", "@label dialog body", "The current page has unsaved changes. Apply the changes or discard them?")
             standardButtons: Kirigami.Dialog.Apply | Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel
             onApplied: {
                 applyAction.trigger()
-                discarded();
+                if (item) {
+                    root.open(item)
+                } else {
+                    configDialog.close()
+                }
             }
             onDiscarded: {
+                app.pageStack.currentItem?.discardPreview?.()
                 wasConfigurationChangedSignalSent = false;
                 if (item) {
                     root.open(item);
@@ -479,9 +494,10 @@ Rectangle {
         QQC2.Action {
             id: acceptAction
             onTriggered: {
-                applyButton.enabled = false;
-                configDialog.close();
-                applyAction.trigger();
+                if (applyButton.enabled) {
+                    applyAction.trigger()
+                }
+                configDialog.close()
             }
         }
 

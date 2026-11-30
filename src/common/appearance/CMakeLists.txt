@@ -15,7 +15,7 @@ install(TARGETS chengyuappearance LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/p
 
 set(glass_material "${CMAKE_CURRENT_SOURCE_DIR}/../../../defaults/appearance/glass.ini")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${glass_material}")
-file(STRINGS "${glass_material}" material_entries REGEX "^(Tint|LightTint|PopupOpacity|EdgeOnDark|EdgeOnLight|EdgeOpacity)=")
+file(STRINGS "${glass_material}" material_entries REGEX "^(Tint|LightTint|DialogOpacity|PopupOpacity|EdgeOnDark|EdgeOnLight|EdgeOpacity)=")
 foreach(entry IN LISTS material_entries)
     string(REGEX MATCH "^([^=]+)=(.*)$" match "${entry}")
     set("${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}")

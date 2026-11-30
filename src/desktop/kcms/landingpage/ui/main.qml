@@ -62,7 +62,7 @@ KCMUtils.SimpleKCM {
                         QQC2.ButtonGroup.group: chengyuThemeGroup
                         onClicked: {
                             if (kcm.globalsSettings.automaticLookAndFeel || kcm.globalsSettings.lookAndFeelPackage !== modelData.id) {
-                                kcm.applyChengyuTheme(modelData.id);
+                                kcm.previewChengyuTheme(modelData.id);
                             }
                         }
                     }

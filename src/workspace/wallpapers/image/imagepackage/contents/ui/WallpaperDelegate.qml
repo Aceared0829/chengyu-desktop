@@ -50,7 +50,8 @@ KCM.GridDelegate {
                     const newIndex = (index + 1) % (imageModel.count - 1);
                     wallpapersGrid.view.itemAtIndex(newIndex).clicked();
                 }
-                root.configurationChanged(); // BUG 438585
+                root.wallpaperLibraryChanged(); // BUG 438585
+                if (!root.externalPreview) root.configurationChanged(); // BUG 438585
             }
         }
     ]

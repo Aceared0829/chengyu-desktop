@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 
 KCM.SimpleKCM {
-    KCM.ConfigModule.buttons: KCM.ConfigModule.NoAdditionalButton
+    KCM.ConfigModule.buttons: KCM.ConfigModule.Apply
 
     ColumnLayout {
         Controls.ButtonGroup {
@@ -23,10 +23,7 @@ KCM.SimpleKCM {
                 text: model.display
                 checked: model.pluginName === kcm.settings.lookAndFeelPackage
                 Controls.ButtonGroup.group: themes
-                onClicked: {
-                    kcm.settings.lookAndFeelPackage = model.pluginName
-                    kcm.apply()
-                }
+                onClicked: kcm.previewChengyuTheme(model.pluginName)
             }
         }
     }

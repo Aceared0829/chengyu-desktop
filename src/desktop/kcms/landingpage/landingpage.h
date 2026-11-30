@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include "../../../common/settings/shellpreview.h"
+
 #include <KQuickManagedConfigModule>
 
 #include <QAction>
@@ -61,9 +63,7 @@ class KCMLandingPage : public KQuickManagedConfigModule
 
 public:
     KCMLandingPage(QObject *parent, const KPluginMetaData &metaData);
-    ~KCMLandingPage() override
-    {
-    }
+    ~KCMLandingPage() override = default;
 
     MostUsedModel *mostUsedModel() const;
 
@@ -73,14 +73,16 @@ public:
     QVariantList chengyuThemes() const;
 
     Q_INVOKABLE void openKCM(const QString &kcm);
-    Q_INVOKABLE void applyChengyuTheme(const QString &id);
+    Q_INVOKABLE void previewChengyuTheme(const QString &id);
 
     Q_INVOKABLE QAction *kcmAction(const QString &storageId);
 
 public Q_SLOTS:
+    void load() override;
     void save() override;
 
 private:
+    Chengyu::ShellPreview m_themePreview{QStringLiteral("previewChengyuTheme"), {QString()}};
     LandingPageData *m_data = nullptr;
 
     MostUsedModel *m_mostUsedModel = nullptr;

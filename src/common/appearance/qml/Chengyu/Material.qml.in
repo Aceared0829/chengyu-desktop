@@ -6,6 +6,9 @@ QtObject {
     readonly property color darkPopupTint: Qt.rgba(@Tint@, @PopupOpacity@)
     readonly property color lightPopupTint: Qt.rgba(@LightTint@, @PopupOpacity@)
 
+    readonly property color darkDialogTint: Qt.rgba(@Tint@, @DialogOpacity@)
+    readonly property color lightDialogTint: Qt.rgba(@LightTint@, @DialogOpacity@)
+
     function edge(surface: color): color {
         const lightness = (Math.max(surface.r, surface.g, surface.b) + Math.min(surface.r, surface.g, surface.b)) / 2
         return Qt.alpha(lightness > 0.5 ? "#@EdgeOnLight@" : "#@EdgeOnDark@", @EdgeOpacity@)

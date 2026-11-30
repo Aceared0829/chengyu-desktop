@@ -173,10 +173,8 @@ void WallpaperModule::onScreenChanged()
     auto containmentConfigGroup = containmentsGroup.group(m_containmentIdx);
     m_loadedWallpaperplugin = containmentConfigGroup.readEntry("wallpaperplugin");
 
+    m_libraryChanged = false;
     setWallpaperPluginConfiguration(m_loadedWallpaperplugin);
-
-    setRepresentsDefaults(isDefault());
-    setNeedsSave(false);
 
     if (m_loadedWallpaperplugin != m_currentWallpaperPlugin) {
         m_currentWallpaperPlugin = m_loadedWallpaperplugin;
@@ -184,6 +182,7 @@ void WallpaperModule::onScreenChanged()
     } else {
         Q_EMIT wallpaperConfigurationChanged();
     }
+    updateWallpaperChanges();
 }
 
 int WallpaperModule::screenIdFromName(const QString &screenName) const
@@ -215,6 +214,8 @@ void WallpaperModule::setWallpaperPluginConfiguration(const QString &wallpaperpl
     pkg.setPath(wallpaperplugin);
     QFile file(pkg.filePath("config", QStringLiteral("main.xml")));
 
+    m_wallpaperConfiguration.reset();
+    delete m_configLoader;
     m_configLoader = new KConfigLoader(wallpaperConfig, &file, this);
     if (loadDefaults) {
         m_configLoader->setDefaults();
@@ -233,11 +234,6 @@ void WallpaperModule::setWallpaperPluginConfiguration(const QString &wallpaperpl
     if (m_wallpaperConfiguration->value(QStringLiteral("Image")).isNull()) {
         m_wallpaperConfiguration->insert(QStringLiteral("Image"), m_defaultWallpaper);
     }
-
-    connect(m_wallpaperConfiguration.get(), &QQmlPropertyMap::valueChanged, this, [this](const QString & /* key */, const QVariant & /* value */) {
-        setRepresentsDefaults(isDefault());
-        setNeedsSave(m_configLoader->isSaveNeeded() || m_loadedWallpaperplugin != m_currentWallpaperPlugin);
-    });
 
     connectToPlasmaShell();
 }
@@ -284,7 +280,7 @@ void WallpaperModule::setCurrentActivity(const QString &activityId)
 
 bool WallpaperModule::isDefault() const
 {
-    if (m_currentWallpaperPlugin != QStringLiteral("org.kde.image")) {
+    if (!m_configLoader || m_currentWallpaperPlugin != QStringLiteral("org.kde.image")) {
         return false;
     }
     for (const auto &item : m_configLoader->items()) {
@@ -313,23 +309,25 @@ void WallpaperModule::defaults()
     setWallpaperPluginConfiguration(m_currentWallpaperPlugin, true);
     m_wallpaperConfiguration->insert(QStringLiteral("Image"), m_defaultWallpaper);
 
-    setRepresentsDefaults(isDefault());
-    setNeedsSave(m_configLoader->isSaveNeeded() || m_loadedWallpaperplugin != m_currentWallpaperPlugin);
+    updateWallpaperChanges();
 
     Q_EMIT wallpaperConfigurationChanged();
 }
 
 void WallpaperModule::load()
 {
+    m_preview.reset();
+    if (std::exchange(m_allScreens, false)) {
+        Q_EMIT allScreensChanged();
+    }
     KQuickConfigModule::load();
     onScreenChanged();
 }
 
 void WallpaperModule::save()
 {
-    KQuickConfigModule::save();
-    auto iface = new QDBusInterface(u"org.kde.plasmashell"_s, u"/PlasmaShell"_s, u"org.kde.PlasmaShell"_s, QDBusConnection::sessionBus(), this);
-    if (!iface->isValid()) {
+    QDBusInterface iface(u"org.kde.plasmashell"_s, u"/PlasmaShell"_s, u"org.kde.PlasmaShell"_s);
+    if (!m_selectedScreen || !m_wallpaperConfiguration || !iface.isValid()) {
         qCWarning(KCM_WALLPAPER_DEBUG) << qPrintable(QDBusConnection::sessionBus().lastError().message());
         return;
     }
@@ -363,14 +361,62 @@ void WallpaperModule::save()
     }
 
     for (const uint screenId : screenIds) {
-        const QDBusReply<void> response = iface->call(QStringLiteral("setWallpaper"), m_currentWallpaperPlugin, params, screenId);
+        const QDBusReply<void> response = iface.call(QStringLiteral("setWallpaper"), m_currentWallpaperPlugin, params, screenId);
         if (!response.isValid()) {
             qCWarning(KCM_WALLPAPER_DEBUG) << "failed to set wallpaper:" << response.error();
+            return;
+        }
+    }
+
+    Q_EMIT settingsSaved();
+    m_preview.reset();
+    if (std::exchange(m_allScreens, false)) {
+        Q_EMIT allScreensChanged();
+    }
+    KQuickConfigModule::save();
+    m_config->reparseConfiguration();
+    onScreenChanged();
+}
+
+void WallpaperModule::markWallpaperLibraryChanged()
+{
+    m_libraryChanged = true;
+    updateWallpaperChanges();
+}
+
+void WallpaperModule::updateWallpaperChanges()
+{
+    if (!m_configLoader || !m_wallpaperConfiguration || !m_selectedScreen) {
+        return;
+    }
+
+    const bool pluginChanged = m_loadedWallpaperplugin != m_currentWallpaperPlugin;
+    QVariantMap changes;
+    for (auto *item : m_configLoader->items()) {
+        if (item->isSaveNeeded()) {
+            const auto value = item->property();
+            changes.insert(item->name(), value.metaType() == QMetaType::fromType<QColor>() ? value.value<QColor>().name(QColor::HexArgb) : value);
         }
     }
 
     setRepresentsDefaults(isDefault());
-    Q_EMIT settingsSaved();
+    setNeedsSave(pluginChanged || m_allScreens || m_libraryChanged || !changes.isEmpty());
+
+    const int screen = screenIdFromName(m_selectedScreen->name());
+    if (!pluginChanged && m_currentWallpaperPlugin == u"org.kde.image" && screen >= 0) {
+        for (auto i = changes.begin(); i != changes.end();) {
+            if (i.key() == u"Image" || i.key() == u"FillMode" || i.key() == u"Color" || i.key() == u"Blur" || i.key() == u"ForceImageAnimation") {
+                ++i;
+            } else {
+                i = changes.erase(i);
+            }
+        }
+        if (!changes.isEmpty()) {
+            m_preview.update({changes, uint(screen), m_allScreens});
+            return;
+        }
+    }
+    m_preview.reset();
 }
 
 QQmlPropertyMap *WallpaperModule::wallpaperConfiguration() const
@@ -392,7 +438,7 @@ void WallpaperModule::setAllScreens(const bool allScreens)
 {
     if (allScreens != m_allScreens) {
         m_allScreens = allScreens;
-        setNeedsSave(m_allScreens || m_configLoader->isSaveNeeded() || m_loadedWallpaperplugin != m_currentWallpaperPlugin);
+        updateWallpaperChanges();
         Q_EMIT allScreensChanged();
     }
 }
@@ -414,6 +460,7 @@ void WallpaperModule::setSelectedScreen(const QString &screenName)
         return screen->name() == screenName;
     });
     if (it != screens.cend() && m_selectedScreen != *it) {
+        m_preview.reset();
         m_selectedScreen = *it;
         Q_EMIT selectedScreenChanged();
 
@@ -448,7 +495,7 @@ void WallpaperModule::setCurrentWallpaperPlugin(const QString &wallpaperPlugin)
 
     setWallpaperPluginConfiguration(m_currentWallpaperPlugin);
 
-    setNeedsSave(needsSave() || m_loadedWallpaperplugin != m_currentWallpaperPlugin);
+    updateWallpaperChanges();
 
     Q_EMIT currentWallpaperPluginChanged();
 }

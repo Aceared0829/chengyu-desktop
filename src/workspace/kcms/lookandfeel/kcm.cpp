@@ -496,6 +496,45 @@ void KCMLookandFeel::defaults()
     Q_EMIT showConfirmation();
 }
 
+void KCMLookandFeel::previewChengyuTheme(const QString &id)
+{
+    if (!chengyuSession() || !Chengyu::isTheme(id) || pluginIndex(id) < 0) {
+        return;
+    }
+    settings()->setAutomaticLookAndFeel(false);
+    settings()->setLookAndFeelPackage(id);
+    if (settings()->isSaveNeeded()) {
+        m_themePreview.update({Chengyu::plasmaThemeForPreset(id).toString()});
+    } else {
+        m_themePreview.reset();
+    }
+}
+
+void KCMLookandFeel::load()
+{
+    m_themePreview.reset();
+    KQuickManagedConfigModule::load();
+}
+
+void KCMLookandFeel::save()
+{
+    if (!chengyuSession()) {
+        KQuickManagedConfigModule::save();
+        return;
+    }
+
+    const auto id = settings()->lookAndFeelPackage();
+    auto package = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/LookAndFeel"), id);
+    if (!settings()->isSaveNeeded() || !Chengyu::isTheme(id) || package.metadata().pluginId() != id) {
+        return;
+    }
+    KQuickManagedConfigModule::save();
+    m_lnf->save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
+                | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
+                | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
+    m_themePreview.reset();
+}
+
 void KCMLookandFeel::apply()
 {
     QString newLnfPackage = settings()->lookAndFeelPackage();
@@ -503,18 +542,6 @@ void KCMLookandFeel::apply()
     package.setPath(newLnfPackage);
 
     if (!package.isValid()) {
-        return;
-    }
-
-    if (chengyuSession()) {
-        if (!Chengyu::isTheme(newLnfPackage)) {
-            return;
-        }
-        settings()->setAutomaticLookAndFeel(false);
-        save();
-        m_lnf->save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
-                    | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
-                    | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
         return;
     }
 

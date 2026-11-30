@@ -3,6 +3,8 @@
 
 #include <KConfigGroup>
 #include <KConfigPropertyMap>
+#include "../../../common/settings/shellpreview.h"
+
 #include <KQuickConfigModule>
 #include <KSharedConfig>
 #include <PlasmaQuick/ConfigModel>
@@ -55,6 +57,9 @@ public:
     bool allScreens() const;
     void setAllScreens(const bool allScreens);
 
+    Q_INVOKABLE void updateWallpaperChanges();
+    Q_INVOKABLE void markWallpaperLibraryChanged();
+
     void load() override;
     void save() override;
     void defaults() override;
@@ -81,7 +86,7 @@ private:
     void disconnectFromPlasmaShell();
 
     KSharedConfig::Ptr m_config;
-    KConfigLoader *m_configLoader;
+    KConfigLoader *m_configLoader = nullptr;
     KActivities::Consumer *const m_activityConsumer;
     OutputOrderWatcher *m_outputOrderWatcher = nullptr;
     WallpaperConfigModel *m_wallpaperConfigModel = nullptr;
@@ -94,6 +99,8 @@ private:
     QString m_containmentIdx;
     QString m_defaultWallpaper;
     bool m_allScreens = false;
+    bool m_libraryChanged = false;
+    Chengyu::ShellPreview m_preview{QStringLiteral("previewWallpaperOptions"), {QVariantMap(), uint(0), false}};
 };
 
 #endif // WALLPAPERMODULE_H

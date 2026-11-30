@@ -10,6 +10,7 @@
 #pragma once
 
 #include "plasma/corona.h"
+#include "settingspreview.h"
 
 #include <QDBusArgument>
 #include <QDBusContext>
@@ -208,6 +209,9 @@ public Q_SLOTS:
     void toggleWidgetExplorer();
     QString evaluateScript(const QString &string);
     void setWallpaper(const QString &wallpaperPlugin, const QVariantMap &parameters, uint screenNum = 0);
+    bool previewChengyuTheme(const QString &theme);
+    bool previewProxyConfig(const QVariantMap &settings, bool save);
+    bool previewWallpaperOptions(const QVariantMap &options, uint screen, bool allScreens);
     void activateLauncherMenu();
     QRgb color() const;
 
@@ -294,6 +298,12 @@ private:
 #endif
 
     KSharedConfig::Ptr m_config;
+    QString m_previewTheme;
+    Chengyu::SettingsPreview m_themePreview;
+    QList<QPointer<QObject>> m_wallpaperPreviewItems;
+    Chengyu::SettingsPreview m_wallpaperPreview;
+    QVariantMap m_previewProxySettings;
+    Chengyu::SettingsPreview m_proxyPreview;
 
     // Accent color setting
     KConfigWatcher::Ptr m_kdeGlobalsConfigWatcher;
