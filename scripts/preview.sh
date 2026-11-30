@@ -59,7 +59,7 @@ cat >"$lab/bus.conf" <<EOF
 EOF
 export CHENGYU_PREFIX="$prefix"
 exec env -u DISPLAY -u WAYLAND_SOCKET -u SESSION_MANAGER -u QT_QPA_PLATFORMTHEME -u NOTIFY_SOCKET \
-    HOME="$lab/home" XDG_CONFIG_HOME="$lab/config" XDG_CONFIG_DIRS="$lab/config/kdedefaults:$prefix/etc/xdg:$lab/xdg" \
+    HOME="$lab/home" XDG_CONFIG_HOME="$lab/config" XDG_CONFIG_DIRS="$lab/config/kdedefaults:$prefix/share/chengyu/xdg-config:$prefix/etc/xdg:$lab/xdg" \
     XDG_CACHE_HOME="$lab/cache" XDG_STATE_HOME="$lab/state" XDG_RUNTIME_DIR="$lab/runtime" \
     PIPEWIRE_RUNTIME_DIR="$runtime" \
     XDG_DATA_HOME="$lab/data" XDG_DATA_DIRS="$prefix/share/chengyu/xdg:$prefix/share:/usr/share" \

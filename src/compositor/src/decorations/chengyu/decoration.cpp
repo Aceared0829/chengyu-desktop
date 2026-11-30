@@ -109,7 +109,7 @@ public:
     void paint(QPainter *painter, const QRectF &repaintArea) override
     {
         const QRectF bar = titleBar();
-        if (window()->adjacentScreenEdges()) {
+        if (window()->adjacentScreenEdges() || window()->isMaximized()) {
             painter->fillRect(repaintArea, m_tint);
         } else {
             QPainterPath shape;

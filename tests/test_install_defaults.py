@@ -64,7 +64,7 @@ class DefaultResourcesTest(unittest.TestCase):
             self.assertEqual(launcher["Desktop Entry"]["Exec"], "chengyu-welcome")
             self.assertTrue(launcher["Desktop Entry"].getboolean("Hidden"))
             services = ConfigParser()
-            services.read(prefix / "etc/xdg/kded5rc")
+            services.read(prefix / "share/chengyu/xdg-config/kded5rc")
             self.assertFalse(services["Module-kded_plasma_welcome"].getboolean("autoload"))
             compositor = ConfigParser()
             compositor.read(prefix / "etc/xdg/kwinrc")
