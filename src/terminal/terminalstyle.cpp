@@ -3,14 +3,21 @@
 #include "../common/glass/widgetframe.h"
 
 #include <KWindowEffects>
+#include <KColorScheme>
+#include <KConfigWatcher>
 
+#include <QApplication>
 #include <QDialog>
 #include <QEvent>
 #include <QMainWindow>
 #include <QMenu>
 #include <QProxyStyle>
+#include <QQuickWidget>
+#include <QQmlContext>
+#include <QScopedValueRollback>
 #include <QStyleOption>
 #include <QStylePlugin>
+#include <QTimer>
 #include <QWindow>
 
 #include <algorithm>
@@ -27,12 +34,19 @@ bool isGlassWindow(const QWidget *widget)
     return widget && widget->isWindow() && (isPopup(widget) || qobject_cast<const QMainWindow *>(widget) || qobject_cast<const QDialog *>(widget));
 }
 
-class TerminalStyle : public QProxyStyle
+class GlassStyle : public QProxyStyle
 {
 public:
-    TerminalStyle()
+    explicit GlassStyle(bool settings = false)
         : QProxyStyle(QStringLiteral("Breeze"))
+        , m_settings(settings)
     {
+        if (m_settings) {
+            m_watcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("plasmarc")));
+            connect(m_watcher.get(), &KConfigWatcher::configChanged, this, &GlassStyle::refreshSettingsMaterial);
+            qApp->installEventFilter(this);
+            QTimer::singleShot(0, this, &GlassStyle::refreshSettingsMaterial);
+        }
     }
 
     void polish(QWidget *widget) override
@@ -40,6 +54,11 @@ public:
         // Popups publish their own rounded blur region and draw their own frame.
         if (!isPopup(widget)) {
             QProxyStyle::polish(widget);
+        }
+        if (m_settings) {
+            if (auto *quick = qobject_cast<QQuickWidget *>(widget)) {
+                updateQuickSurface(quick, Chengyu::glassEnabled());
+            }
         }
         if (!isGlassWindow(widget)) {
             return;
@@ -51,6 +70,9 @@ public:
             widget->setAttribute(Qt::WA_StyledBackground);
         }
         widget->installEventFilter(this);
+        if (m_settings) {
+            updateWindowMaterial(widget);
+        }
     }
 
     void unpolish(QWidget *widget) override
@@ -74,6 +96,19 @@ public:
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
+        if (m_settings && !Chengyu::glassEnabled()) {
+            if (element == PE_FrameMenu) {
+                return;
+            }
+            if (element == PE_PanelMenu || element == PE_PanelTipLabel) {
+                Chengyu::drawPopupSurface(*painter, option->rect,
+                                          option->palette.color(QPalette::Window),
+                                          option->palette.color(QPalette::WindowText));
+                return;
+            }
+            QProxyStyle::drawPrimitive(element, option, painter, widget);
+            return;
+        }
         if (element == PE_FrameMenu) {
             return;
         }
@@ -83,6 +118,17 @@ public:
             } else {
                 painter->save();
                 painter->setCompositionMode(QPainter::CompositionMode_Source);
+                if (m_settings) {
+                    // Quick widgets supply their own tint when composing into the window.
+                    QRegion background(option->rect);
+                    for (const auto *quick : widget->findChildren<QQuickWidget *>()) {
+                        if (quick->isVisible()) {
+                            background -= QRect(quick->mapTo(widget, QPoint()), quick->size());
+                        }
+                    }
+                    painter->fillRect(option->rect, Qt::transparent);
+                    painter->setClipRegion(background, Qt::IntersectClip);
+                }
                 painter->fillRect(option->rect, Chengyu::glassWidgetTint());
                 painter->restore();
             }
@@ -95,20 +141,70 @@ public:
 protected:
     bool eventFilter(QObject *object, QEvent *event) override
     {
+        if (m_settings && object == qApp && event->type() == QEvent::ApplicationPaletteChange && !m_refreshingSettingsMaterial) {
+            QTimer::singleShot(0, this, &GlassStyle::refreshSettingsMaterial);
+        }
         if (event->type() != QEvent::Show && event->type() != QEvent::Resize) {
             return false;
         }
         auto *window = qobject_cast<QWidget *>(object);
         auto *handle = window ? window->windowHandle() : nullptr;
-        if (!handle || window->rect().isEmpty() || qobject_cast<QMainWindow *>(window)) {
+        if (!handle || window->rect().isEmpty() || (!m_settings && qobject_cast<QMainWindow *>(window))) {
             return false;
         }
 
         // Konsole's profile already drives blur on the main window.
-        const auto region = isPopup(window) ? Chengyu::glassPopupRegion(window->rect()) : QRegion(window->rect());
-        KWindowEffects::enableBlurBehind(handle, true, region);
+        const auto region = isPopup(window) ? Chengyu::glassPopupRegion(window->rect()) : QRegion();
+        KWindowEffects::enableBlurBehind(handle, !m_settings || Chengyu::glassEnabled(), region);
+        if (m_settings && event->type() == QEvent::Resize) {
+            window->update();
+        }
         return false;
     }
+
+private:
+    void updateQuickSurface(QQuickWidget *quick, bool glass)
+    {
+        quick->rootContext()->setContextProperty(QStringLiteral("chengyuPlasmaTheme"), Chengyu::plasmaTheme());
+        // The scene graph clears the texture directly and blends it as premultiplied alpha.
+        const QColor tint = QColor::fromRgba(qPremultiply(Chengyu::glassWidgetTint().rgba()));
+        quick->setClearColor(glass ? tint : QApplication::palette().color(QPalette::Window));
+    }
+
+    void refreshSettingsMaterial()
+    {
+        QScopedValueRollback refreshing(m_refreshingSettingsMaterial, true);
+        const QString path = Chengyu::glassEnabled()
+            ? QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/settings-glass.colors"))
+            : QString();
+        auto config = KSharedConfig::openConfig(path.isEmpty() ? QStringLiteral("kdeglobals") : path);
+        qApp->setProperty("KDE_COLOR_SCHEME_PATH", path);
+        QApplication::setPalette(KColorScheme::createApplicationPalette(config));
+        for (auto *window : QApplication::topLevelWidgets()) {
+            if (isGlassWindow(window)) {
+                updateWindowMaterial(window);
+            }
+        }
+    }
+
+    void updateWindowMaterial(QWidget *window)
+    {
+        const bool glass = Chengyu::glassEnabled();
+        if (!isPopup(window)) {
+            for (auto *quick : window->findChildren<QQuickWidget *>()) {
+                updateQuickSurface(quick, glass);
+            }
+        }
+        if (auto *handle = window->windowHandle()) {
+            const auto region = isPopup(window) ? Chengyu::glassPopupRegion(window->rect()) : QRegion();
+            KWindowEffects::enableBlurBehind(handle, glass, region);
+        }
+        window->update();
+    }
+
+    bool m_settings;
+    bool m_refreshingSettingsMaterial = false;
+    KConfigWatcher::Ptr m_watcher;
 };
 }
 
@@ -120,7 +216,13 @@ class TerminalStylePlugin : public QStylePlugin
 public:
     QStyle *create(const QString &key) override
     {
-        return key.compare(QStringLiteral("ChengyuTerminal"), Qt::CaseInsensitive) == 0 ? new TerminalStyle : nullptr;
+        if (key.compare(QStringLiteral("ChengyuTerminal"), Qt::CaseInsensitive) == 0) {
+            return new GlassStyle;
+        }
+        if (key.compare(QStringLiteral("ChengyuSettings"), Qt::CaseInsensitive) == 0) {
+            return new GlassStyle(true);
+        }
+        return nullptr;
     }
 };
 

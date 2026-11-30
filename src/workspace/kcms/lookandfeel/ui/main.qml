@@ -19,6 +19,7 @@ KCM.AbstractKCM {
     actions: [
         Kirigami.Action {
             id: automaticModeAction
+            visible: !kcm.chengyuSession
             text: i18nc("@option:check", "Switch to Dark Mode at Night")
             checkable: true
             checked: kcm.settings.automaticLookAndFeel
@@ -36,11 +37,13 @@ KCM.AbstractKCM {
             }
         },
         Kirigami.Action {
+            visible: !kcm.chengyuSession
             icon.name: "document-save"
             text: i18nc("@action:button", "Save Current Theme…")
             onTriggered: kcm.push("LookAndFeelSnapshot.qml")
         },
         NewStuff.Action {
+            visible: !kcm.chengyuSession
             configFile: "lookandfeel.knsrc"
             text: i18nc("@action:intoolbar", "Get New…")
             onEntryEvent: function (entry, event) {
@@ -58,7 +61,9 @@ KCM.AbstractKCM {
         anchors.fill: parent
 
         function reload() {
-            if (kcm.settings.automaticLookAndFeel) {
+            if (kcm.chengyuSession) {
+                replace(null, "ChengyuThemes.qml");
+            } else if (kcm.settings.automaticLookAndFeel) {
                 replace(null, "DayNightLookAndFeel.qml");
             } else {
                 replace(null, "StaticLookAndFeel.qml");

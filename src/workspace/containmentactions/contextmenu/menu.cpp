@@ -17,7 +17,6 @@
 #include <KLocalizedString>
 #include <KService>
 #include <KTerminalLauncherJob>
-#include <PlasmaActivities/Consumer>
 #include <QDebug>
 #include <QIcon>
 #include <QQmlListProperty>
@@ -65,7 +64,6 @@ void ContextMenu::restore(const KConfigGroup &config)
                       << QStringLiteral("_run_command")
                       << QStringLiteral("add widgets")
                       << QStringLiteral("_add panel")
-                      << QStringLiteral("manage activities")
                       << QStringLiteral("remove");
 
         if (c->containmentType() == Plasma::Containment::Desktop) {
@@ -219,18 +217,7 @@ QAction *ContextMenu::action(const QString &name)
         if (c->corona()) {
             return c->corona()->action(QStringLiteral("edit mode"));
         }
-    } else if (name == QLatin1String("manage activities")) {
-        if (c->corona()) {
-            // Don't show the action if there's only one activity since in this
-            // case it's clear that the user doesn't use activities
-            if (KActivities::Consumer().activities().length() == 1) {
-                return nullptr;
-            }
-
-            return c->corona()->action(QStringLiteral("manage activities"));
-        }
     } else {
-        // FIXME: remove action: make removal of current activity possible
         return c->internalAction(name);
     }
     return nullptr;

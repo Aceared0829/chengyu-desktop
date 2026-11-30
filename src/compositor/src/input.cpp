@@ -9,6 +9,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "input.h"
+#include "../../common/glass/theme.h"
 
 #include "backends/fakeinput/fakeinputbackend.h"
 #include "core/inputbackend.h"
@@ -1077,15 +1078,34 @@ public:
             }
         } else if (event->state == KeyboardKeyState::Repeated || event->state == KeyboardKeyState::Pressed) {
             if (!waylandServer()->isKeyboardShortcutsInhibited()) {
-                if (input()->shortcuts()->processKey(event->modifiersRelevantForGlobalShortcuts, event->key, event->state)) {
+                if (processShortcutKey(event)) {
                     input()->keyboard()->addFilteredKey(event->nativeScanCode);
                     return true;
                 }
             }
         } else if (event->state == KeyboardKeyState::Released) {
             if (!waylandServer()->isKeyboardShortcutsInhibited()) {
-                return input()->shortcuts()->processKey(event->modifiersRelevantForGlobalShortcuts, event->key, event->state);
+                return processShortcutKey(event);
             }
+        }
+        return false;
+    }
+
+    static bool processShortcutKey(const KeyboardKeyEvent *event)
+    {
+        auto *shortcuts = input()->shortcuts();
+        if (shortcuts->processKey(event->modifiersRelevantForGlobalShortcuts, event->key, event->state)) {
+            return true;
+        }
+
+        // XKB consumes Shift when a number-row key produces a symbol,
+        // but Chengyu also binds Meta+Shift+digit to moving a window to a desktop.
+        constexpr auto desktopModifiers = Qt::MetaModifier | Qt::ShiftModifier;
+        if (Chengyu::isSession() && event->modifiers == desktopModifiers
+            && event->modifiersRelevantForGlobalShortcuts == Qt::MetaModifier
+            && event->nativeScanCode >= KEY_1 && event->nativeScanCode <= KEY_9) {
+            const auto digit = Qt::Key_1 + (event->nativeScanCode - KEY_1);
+            return shortcuts->processKey(desktopModifiers, digit, event->state);
         }
         return false;
     }

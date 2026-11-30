@@ -37,6 +37,8 @@ Kicker.DashboardWindow {
                         highlightItemSvg.margins.left + highlightItemSvg.margins.right))
     readonly property int columns: Math.floor(((smallScreen ? 85 : 80)/100) * Math.ceil(width / cellSize))
     readonly property bool searching: searchField.text !== ""
+    readonly property string desktopTheme: KSvg.ImageSet.imageSetName
+    readonly property bool chengyuTheme: desktopTheme.startsWith("chengyu-")
 
     signal interactionConcluded()
 
@@ -91,7 +93,8 @@ Kicker.DashboardWindow {
 
         anchors.fill: parent
 
-        Kirigami.Theme.colorSet: Plasmoid.configuration.forceDarkMode ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
+        Kirigami.Theme.colorSet: (root.chengyuTheme ? root.desktopTheme.endsWith("-glass") : Plasmoid.configuration.forceDarkMode)
+            ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
         Kirigami.Theme.inherit: false
 
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -106,12 +109,19 @@ Kicker.DashboardWindow {
         // complete transparency.
         Rectangle {
             anchors.fill: parent
+            visible: !root.chengyuTheme
             // Intentionally hardcoded to black in dark mode because any other color
             // looks terrible here. Any bug reports about illegible text or icons
             // should be considered a color scheme error and sent back to the user
             // or their distro.
             color: Plasmoid.configuration.forceDarkMode ? "black" : Kirigami.Theme.backgroundColor
             opacity: 0.737
+        }
+
+        KSvg.FrameSvgItem {
+            anchors.fill: parent
+            imagePath: "dialogs/background"
+            visible: root.chengyuTheme
         }
 
         Connections {

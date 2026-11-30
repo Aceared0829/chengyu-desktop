@@ -46,6 +46,8 @@
 #include <KDecoration3/DecoratedWindow>
 #include <KDecoration3/Decoration>
 
+#include "../../../../common/glass/material.h"
+
 Q_LOGGING_CATEGORY(KWIN_BLUR, "kwin_effect_blur", QtWarningMsg)
 
 static void ensureResources()
@@ -62,6 +64,9 @@ static constexpr int glassRepaintPadding = 10;
 
 static bool usesLightGlassBlur(const Window *window)
 {
+    if (Chengyu::isSession() && Chengyu::glassEnabled()) {
+        return true;
+    }
     if (window->isNotification() || window->isCriticalNotification()) {
         return true;
     }

@@ -10,6 +10,7 @@
 */
 
 #include "zoom.h"
+#include "../../../../common/desktopshortcuts.h"
 #include "core/rendertarget.h"
 #include "core/renderviewport.h"
 #include "cursor.h"
@@ -63,7 +64,7 @@ ZoomEffect::ZoomEffect()
     KGlobalAccel::setInverseShortcutActions(zoomInAction, zoomOutAction);
 
     a = KStandardActions::actualSize(this, &ZoomEffect::actualSize, this);
-    KGlobalAccel::setGlobalShortcut(a, QKeySequence(Qt::META | Qt::Key_0));
+    KGlobalAccel::setGlobalShortcut(a, Chengyu::defaultShortcuts(QStringLiteral("kwin"), a->objectName(), {QKeySequence(Qt::META | Qt::Key_0)}));
 
     m_touchpadAction = std::make_unique<QAction>();
     connect(m_touchpadAction.get(), &QAction::triggered, this, [this]() {

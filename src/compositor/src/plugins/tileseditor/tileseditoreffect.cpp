@@ -4,6 +4,7 @@
 */
 
 #include "tileseditoreffect.h"
+#include "../../../../common/desktopshortcuts.h"
 #include "effect/effecthandler.h"
 
 #include <QAction>
@@ -30,7 +31,8 @@ TilesEditorEffect::TilesEditorEffect()
     m_toggleAction->setObjectName(QStringLiteral("Edit Tiles"));
     m_toggleAction->setText(i18n("Toggle Tiles Editor"));
     m_toggleAction->setAutoRepeat(false);
-    KGlobalAccel::self()->setGlobalShortcut(m_toggleAction.get(), QKeySequence(Qt::META | Qt::Key_T));
+    KGlobalAccel::setGlobalShortcut(m_toggleAction.get(),
+                                    Chengyu::defaultShortcuts(QStringLiteral("kwin"), m_toggleAction->objectName(), {QKeySequence(Qt::META | Qt::Key_T)}));
     m_toggleShortcut = KGlobalAccel::self()->shortcut(m_toggleAction.get());
 
     loadFromModule(QStringLiteral("org.kde.kwin/tileseditor"), QStringLiteral("Main"));

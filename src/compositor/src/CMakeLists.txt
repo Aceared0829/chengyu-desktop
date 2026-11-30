@@ -708,3 +708,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "Linux")
 endif()
 
 ecm_generate_qdoc(kwin kwin.qdocconf)
+
+if(KWIN_BUILD_DECORATIONS)
+    add_subdirectory(decorations/chengyu)
+endif()

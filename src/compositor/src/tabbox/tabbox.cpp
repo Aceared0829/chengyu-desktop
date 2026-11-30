@@ -12,6 +12,7 @@
 // #define QT_CLEAN_NAMESPACE
 //  own
 #include "tabbox.h"
+#include "../../../common/desktopshortcuts.h"
 // tabbox
 #include "tabbox/tabbox_logging.h"
 #include "tabbox/tabboxconfig.h"
@@ -309,7 +310,7 @@ QAction *TabBox::key(const KLazyLocalizedString &actionName, Slot slot, const QL
     a->setProperty("componentName", QStringLiteral("kwin"));
     a->setObjectName(QString::fromUtf8(actionName.untranslatedText()));
     a->setText(actionName.toString());
-    KGlobalAccel::self()->setGlobalShortcut(a, shortcuts);
+    KGlobalAccel::setGlobalShortcut(a, Chengyu::defaultShortcuts(QStringLiteral("kwin"), a->objectName(), shortcuts));
     connect(a, &QAction::triggered, this, slot);
     auto cuts = KGlobalAccel::self()->shortcut(a);
     globalShortcutChanged(a, cuts);

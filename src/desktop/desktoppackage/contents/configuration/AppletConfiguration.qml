@@ -29,7 +29,8 @@ Rectangle {
     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
 
-    color: Kirigami.Theme.backgroundColor
+    readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
+    color: glass ? "transparent" : Kirigami.Theme.backgroundColor
 
     property bool isContainment: false
 
@@ -232,7 +233,7 @@ Rectangle {
         focus: true
         Accessible.role: Accessible.PageTabList
         background: Rectangle {
-            color: Kirigami.Theme.backgroundColor
+            color: root.glass ? "transparent" : Kirigami.Theme.backgroundColor
         }
 
         Keys.onUpPressed: {
@@ -364,6 +365,7 @@ Rectangle {
 
     Kirigami.ApplicationItem {
         id: app
+        color: root.color
         anchors {
             top: parent.top
             left: verticalSeparator.right
@@ -378,6 +380,20 @@ Rectangle {
 
         property var currentConfigPage: null
         property bool isAboutPage: false
+
+        Binding {
+            target: app.currentConfigPage?.background ?? null
+            property: "color"
+            value: "transparent"
+            when: root.glass && target instanceof Rectangle
+        }
+
+        Binding {
+            target: app.currentConfigPage?.globalToolBarItem?.background ?? null
+            property: "color"
+            value: "transparent"
+            when: root.glass && target instanceof Rectangle
+        }
 
         Kirigami.PromptDialog {
             id: messageDialog

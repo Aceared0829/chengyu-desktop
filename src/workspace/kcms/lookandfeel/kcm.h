@@ -123,6 +123,7 @@ class KCMLookandFeel : public KQuickManagedConfigModule
     Q_OBJECT
     Q_PROPERTY(LookAndFeelSettings *settings READ settings CONSTANT)
     Q_PROPERTY(QStandardItemModel *model READ model CONSTANT)
+    Q_PROPERTY(bool chengyuSession READ chengyuSession CONSTANT)
 
     Q_PROPERTY(KLookAndFeelManager::Contents themeContents READ themeContents NOTIFY themeContentsChanged)
     Q_PROPERTY(KLookAndFeelManager::Contents selectedContents READ selectedContents WRITE setSelectedContents RESET resetSelectedContents NOTIFY
@@ -131,6 +132,7 @@ class KCMLookandFeel : public KQuickManagedConfigModule
     Q_PROPERTY(bool plasmaLocked READ isPlasmaLocked NOTIFY plasmaLockedChanged)
 
 public:
+    bool chengyuSession() const;
     enum Roles {
         PluginNameRole = Qt::UserRole + 1,
         ScreenshotRole,

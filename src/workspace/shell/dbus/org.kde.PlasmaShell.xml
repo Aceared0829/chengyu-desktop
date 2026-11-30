@@ -8,8 +8,6 @@
     </method>
     <method name="toggleDashboard">
     </method>
-    <method name="toggleActivityManager">
-    </method>
     <method name="toggleWidgetExplorer">
     </method>
     <method name="setDashboardShown">

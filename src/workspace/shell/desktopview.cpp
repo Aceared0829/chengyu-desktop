@@ -5,6 +5,7 @@
 */
 
 #include "desktopview.h"
+#include "appletconfigmaterial.h"
 #include "containmentconfigview.h"
 #include "screenpool.h"
 #include "shellcorona.h"
@@ -492,6 +493,7 @@ void DesktopView::showConfigurationInterface(Plasma::Applet *applet)
     } else {
         m_configView = new PlasmaQuick::ConfigView(applet);
     }
+    Chengyu::setupAppletConfigMaterial(m_configView);
     m_configView->init();
     m_configView->setTransientParent(this);
     m_configView->show();

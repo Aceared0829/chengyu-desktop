@@ -650,6 +650,14 @@ void WorkspaceScene::preparePaintSimpleScreen()
         Region opaque;
         if (window->opacity() == 1.0 && !(data.mask & PAINT_WINDOW_TRANSLUCENT)) {
             addOpaqueRegionRecursive(painted_delegate, windowItem, std::nullopt, opaque);
+            // A background effect needs fresh pixels behind the window, including
+            // areas the client marks opaque while changing its surface material.
+            const auto children = windowItem->childItems();
+            for (auto *child : children) {
+                if (qobject_cast<BackgroundEffectItem *>(child) && painted_delegate->shouldRenderItem(child)) {
+                    opaque -= mapToDevice(painted_delegate, child, child->rect());
+                }
+            }
         }
         m_paintContext.phase2Data.append(Phase2Data{
             .item = windowItem,

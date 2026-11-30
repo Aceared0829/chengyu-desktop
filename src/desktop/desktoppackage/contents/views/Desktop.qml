@@ -8,9 +8,7 @@
 import QtQuick
 
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.activityswitcher as ActivitySwitcher
 import org.kde.plasma.plasmoid
-import "../activitymanager"
 import "../explorer"
 import org.kde.kirigami as Kirigami
 
@@ -20,23 +18,6 @@ Item {
     property ContainmentItem containment
 
     property QtObject widgetExplorer
-
-    Connections {
-        target: ActivitySwitcher.Backend
-        function onShouldShowSwitcherChanged(): void {
-            if (ActivitySwitcher.Backend.shouldShowSwitcher) {
-                if (sidePanelStack.state !== "activityManager") {
-                    root.toggleActivityManager();
-                }
-
-            } else {
-                if (sidePanelStack.state === "activityManager") {
-                    root.toggleActivityManager();
-                }
-
-            }
-        }
-    }
 
     function toggleWidgetExplorer(containment) {
 
@@ -50,16 +31,6 @@ Item {
             });
         }
     }
-
-    function toggleActivityManager() {
-        if (sidePanelStack.state === "activityManager") {
-            sidePanelStack.state = "closed";
-        } else {
-            sidePanelStack.state = "activityManager";
-            sidePanelStack.setSource(Qt.resolvedUrl("../activitymanager/ActivityManager.qml"));
-        }
-    }
-
 
     readonly property rect editModeRect: {
         if (!containment) {
@@ -226,7 +197,6 @@ Item {
         onVisibleChanged: {
             if (!visible) {
                 sidePanelStack.state = "closed";
-                ActivitySwitcher.Backend.shouldShowSwitcher = false;
             }
         }
 
@@ -253,24 +223,9 @@ Item {
                         state = "closed";
                     });
 
-                    switch (state) {
-                    case "activityManager":
-                        item.showSwitcherOnly = ActivitySwitcher.Backend.shouldShowSwitcher;
-                        sidePanel.hideOnWindowDeactivate = bindingWithItem(
-                            item => !ActivitySwitcher.Backend.shouldShowSwitcher && !item.showingDialog,
-                            false,
-                        );
-                        item.forceActiveFocus();
-                        break;
-                    case "widgetExplorer":
-                        sidePanel.hideOnWindowDeactivate = bindingWithItem(item => !item.preventWindowHide, false);
-                        sidePanel.opacity = bindingWithItem(item => item.opacity, 1);
-                        sidePanel.outputOnly = bindingWithItem(item => item.outputOnly, false);
-                        break;
-                    default:
-                        sidePanel.hideOnWindowDeactivate = true;
-                        break;
-                    }
+                    sidePanel.hideOnWindowDeactivate = bindingWithItem(item => !item.preventWindowHide, false);
+                    sidePanel.opacity = bindingWithItem(item => item.opacity, 1);
+                    sidePanel.outputOnly = bindingWithItem(item => item.outputOnly, false);
                 }
                 sidePanel.visible = true;
             }

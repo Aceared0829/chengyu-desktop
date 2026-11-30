@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "tileseditoreffectkcm.h"
+#include "../../../../../common/desktopshortcuts.h"
 
 #include "config-kwin.h"
 
@@ -35,7 +36,7 @@ TilesEditorEffectConfig::TilesEditorEffectConfig(QObject *parent, const KPluginM
     QAction *toggleAction = actionCollection->addAction(QStringLiteral("Edit Tiles"));
     toggleAction->setText(i18n("Toggle Tiles Editor"));
     toggleAction->setProperty("isConfigurationAction", true);
-    KGlobalAccel::self()->setGlobalShortcut(toggleAction, QKeySequence(Qt::META | Qt::Key_T));
+    KGlobalAccel::setGlobalShortcut(toggleAction, Chengyu::defaultShortcuts(QStringLiteral("kwin"), toggleAction->objectName(), {QKeySequence(Qt::META | Qt::Key_T)}));
 
     ui.shortcutsEditor->addCollection(actionCollection);
     connect(ui.shortcutsEditor, &KShortcutsEditor::keyChange, this, &KCModule::markAsChanged);

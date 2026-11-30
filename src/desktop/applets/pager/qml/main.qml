@@ -15,7 +15,6 @@ import org.kde.ksvg as KSvg
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.draganddrop as DnD
 import plasma.applet.org.kde.plasma.pager
-import org.kde.plasma.activityswitcher as ActivitySwitcher
 import org.kde.kirigami as Kirigami
 
 import org.kde.kcmutils as KCM
@@ -600,12 +599,6 @@ PlasmoidItem {
 
     Plasmoid.contextualActions: [
         PlasmaCore.Action {
-            text: i18nc("@action:inmenu widget context menu", "Show Activity Manager")
-            icon.name: "activities"
-            visible: root.isActivityPager
-            onTriggered: ActivitySwitcher.Backend.toggleActivityManager()
-        },
-        PlasmaCore.Action {
             text: i18nc("@action:inmenu widget context menu", "Add Virtual Desktop")
             icon.name: "list-add"
             visible: !root.isActivityPager && KConfig.KAuthorized.authorize("kcm_kwin_virtualdesktops")
@@ -617,11 +610,6 @@ PlasmoidItem {
             visible: !root.isActivityPager && KConfig.KAuthorized.authorize("kcm_kwin_virtualdesktops")
             enabled: repeater.count > 1
             onTriggered: pagerModel.removeDesktop()
-        },
-        PlasmaCore.Action {
-            text: i18nc("@action:inmenu widget context menu", "&Configure Activities…")
-            visible: root.isActivityPager && KConfig.KAuthorized.authorize("kcm_activities")
-            onTriggered: KCM.KCMLauncher.openSystemSettings("kcm_activities")
         },
         PlasmaCore.Action {
             text: i18nc("@action:inmenu widget context menu", "Configure Virtual Desktops…")

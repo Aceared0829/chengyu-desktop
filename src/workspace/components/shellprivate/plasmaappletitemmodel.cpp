@@ -358,6 +358,11 @@ void PlasmaAppletItemModel::populateModel()
     auto filter = [this](const KPluginMetaData &plugin) -> bool {
         const QStringList provides = plugin.value(u"X-Plasma-Provides", QStringList());
 
+        // System Plasma packages can still be discovered through XDG_DATA_DIRS.
+        if (provides.contains(u"org.kde.plasma.activities"_s)) {
+            return false;
+        }
+
         if (!m_provides.isEmpty()) {
             const bool providesFulfilled = std::ranges::any_of(m_provides, [&provides](const QString &p) {
                 return provides.contains(p);

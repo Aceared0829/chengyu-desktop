@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${CHENGYU_SESSION:-} == 1 ]]; then
+    export QT_QUICK_CONTROLS_STYLE=Chengyu
+    exec /usr/bin/systemsettings -style ChengyuSettings "$@"
+fi
+exec /usr/bin/systemsettings "$@"

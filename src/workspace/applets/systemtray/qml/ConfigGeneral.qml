@@ -15,6 +15,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import Chengyu as ChengyuControls
 
 import org.kde.kcmutils as KCMUtils
 import org.kde.kirigami as Kirigami
@@ -23,8 +24,21 @@ import org.kde.kquickcontrols as KQC
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
-KCMUtils.ScrollViewKCM {
+KCMUtils.AbstractKCM {
     id: iconsPage
+
+    readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
+
+    // The configuration window already draws the glass behind the entire page.
+    framedView: glass
+    horizontalPadding: 0
+    topPadding: 0
+    bottomPadding: 0
+    forceHeaderSeparator: glass
+    forceFooterSeparator: true
+    background: Rectangle {
+        color: iconsPage.glass ? "transparent" : Kirigami.Theme.backgroundColor
+    }
 
     signal configurationChanged
     property bool unsavedChanges: !(changedVisibility.size === 0 && changedShortcuts.size === 0)
@@ -203,7 +217,7 @@ KCMUtils.ScrollViewKCM {
 
             readonly property int maxComboboxWidth: Math.max(sizeChooser.implicitWidth, spacingChooser.implicitWidth, layoutChooser.implicitWidth)
 
-            QQC2.ComboBox {
+            ChengyuControls.ComboBox {
                 id: sizeChooser
 
                 readonly property string scaleString: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
@@ -231,7 +245,7 @@ KCMUtils.ScrollViewKCM {
                 }
             }
 
-            QQC2.ComboBox {
+            ChengyuControls.ComboBox {
                 id: spacingChooser
 
                 Kirigami.FormData.label: i18nc("@label:listbox The spacing between system tray icons in the Panel", "Spacing:")
@@ -263,7 +277,7 @@ KCMUtils.ScrollViewKCM {
                 }
             }
 
-            QQC2.ComboBox {
+            ChengyuControls.ComboBox {
                 id: layoutChooser
 
                 Kirigami.FormData.label: i18nc("@label:listbox Which direction system tray icons in the Panel emerge from the expander arrow", "Direction:")
@@ -311,25 +325,71 @@ KCMUtils.ScrollViewKCM {
         }
     }
 
-    view: ListView {
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        Loader {
+            Layout.fillWidth: true
+            active: iconsPage.glass
+            visible: active
+            sourceComponent: entriesHeader
+        }
+
+        KCMUtils.ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            framedView: false
+            view: itemsList
+        }
+    }
+
+    property ListView trayList: ListView {
         id: itemsList
 
         property real keySequenceColumnWidth: Kirigami.Units.gridUnit
         readonly property int iconSize: Kirigami.Units.iconSizes.smallMedium
 
         clip: true
-
-        model: KItemModels.KSortFilterProxyModel {
-            id: sortFilterProxyModel
-            filterCaseSensitivity: Qt.CaseInsensitive
-            Component.onCompleted: sourceModel = Plasmoid.configSystemTrayModel // avoid unnecessary binding, it causes loops
-        }
+        model: sortFilterProxyModel
         reuseItems: true
-
         headerPositioning: ListView.OverlayHeader
-        header: Kirigami.InlineViewHeader {
-            width: itemsList.width
+        header: iconsPage.glass ? null : entriesHeader
+
+        section {
+            property: "category"
+            delegate: Kirigami.ListSectionHeader {
+                required property string section
+
+                text: iconsPage.categoryName(section)
+                width: itemsList.width
+            }
+        }
+
+        delegate: TrayItemDelegate {}
+    }
+
+    KItemModels.KSortFilterProxyModel {
+        id: sortFilterProxyModel
+        filterCaseSensitivity: Qt.CaseInsensitive
+        Component.onCompleted: sourceModel = Plasmoid.configSystemTrayModel // avoid unnecessary binding, it causes loops
+    }
+
+    Component {
+        id: entriesHeader
+        Kirigami.InlineViewHeader {
+            width: parent?.width ?? 0
             text: i18nc("@title:column", "Entries")
+            background: Rectangle {
+                Kirigami.Theme.colorSet: Kirigami.Theme.View
+                Kirigami.Theme.inherit: false
+                color: iconsPage.glass ? "transparent" : Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.03))
+                Kirigami.Separator {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                }
+            }
             actions: [
                 Kirigami.Action {
                     id: showAllCheckBox
@@ -358,21 +418,7 @@ KCMUtils.ScrollViewKCM {
             ]
         }
 
-        section {
-            property: "category"
-            delegate: Kirigami.ListSectionHeader {
-                required property string section
-
-                text: iconsPage.categoryName(section)
-                width: itemsList.width
-            }
-        }
-
-        delegate: TrayItemDelegate {}
     }
-
-    // Re-add separator line between footer and list view
-    extraFooterTopPadding: true
 
     /*!
     * Delegate representing each system tray item.
@@ -389,7 +435,7 @@ KCMUtils.ScrollViewKCM {
 
         width: itemsList.width
 
-        Kirigami.Theme.useAlternateBackgroundColor: true
+        Kirigami.Theme.useAlternateBackgroundColor: !iconsPage.glass
 
         // Don't need highlight, hover, or pressed effects
         highlighted: false
@@ -430,7 +476,7 @@ KCMUtils.ScrollViewKCM {
                     }
                 }
 
-                QQC2.ComboBox {
+                ChengyuControls.ComboBox {
                     id: visibilityComboBox
 
                     readonly property string currentVisibility: iconsPage.changedVisibility.has(listItem.itemId) ? iconsPage.changedVisibility.get(listItem.itemId).replace("-sni", "") : originalVisibility

@@ -31,6 +31,17 @@ Item {
 
     property string notificationMessage
 
+    function requestLogin(username, password) {
+        if (sessionButton.requiredSessionFile && sessionButton.currentIndex < 0) {
+            root.notificationMessage = Qt.locale().name.startsWith("zh")
+                ? "澄屿桌面会话不可用"
+                : "The Chengyu Desktop session is unavailable."
+            return
+        }
+        root.notificationMessage = ""
+        sddm.login(username, password, sessionButton.currentIndex)
+    }
+
     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
 
@@ -240,8 +251,7 @@ Item {
                     }]
 
                 onLoginRequest: {
-                    root.notificationMessage = ""
-                    sddm.login(username, password, sessionButton.currentIndex)
+                    root.requestLogin(username, password)
                 }
             }
 
@@ -347,8 +357,7 @@ Item {
                 }
 
                 onLoginRequest: {
-                    root.notificationMessage = ""
-                    sddm.login(username, password, sessionButton.currentIndex)
+                    root.requestLogin(username, password)
                 }
 
                 actionItemsVisible: !inputPanel.keyboardVisible
@@ -508,6 +517,7 @@ Item {
 
             SessionButton {
                 id: sessionButton
+                requiredSessionFile: config.chengyuBranding === "true" ? "chengyu.desktop" : ""
 
                 onSessionChanged: {
                     // Otherwise the password field loses focus and virtual keyboard
