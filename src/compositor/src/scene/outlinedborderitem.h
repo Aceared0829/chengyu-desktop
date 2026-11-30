@@ -17,10 +17,10 @@ class KWIN_EXPORT OutlinedBorderItem : public Item
     Q_OBJECT
 
 public:
-    explicit OutlinedBorderItem(const RectF &innerRect, const BorderOutline &outline, Item *parent = nullptr);
+    explicit OutlinedBorderItem(const RectF &frameRect, const BorderOutline &outline, bool inset, Item *parent = nullptr);
 
-    RectF innerRect() const;
-    void setInnerRect(const RectF &rect);
+    bool isInset() const;
+    void setFrameRect(const RectF &rect);
 
     BorderOutline outline() const;
     void setOutline(const BorderOutline &outline);
@@ -29,8 +29,11 @@ protected:
     WindowQuadList buildQuads(ItemRenderer *renderer) const override;
 
 private:
-    RectF m_innerRect;
+    void updateGeometry();
+
+    RectF m_frameRect;
     BorderOutline m_outline;
+    const bool m_inset;
 };
 
 } // namespace KWin

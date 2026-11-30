@@ -41,6 +41,7 @@ public:
     PlasmaQuick::ConfigModel *wallpaperConfigModel();
     PlasmaQuick::ConfigModel *containmentPluginsConfigModel();
     QString currentWallpaper() const;
+    Q_INVOKABLE void previewWallpaperOptions(const QVariantMap &options);
     void setCurrentWallpaper(const QString &wallpaper);
     QQmlPropertyMap *wallpaperConfiguration() const;
     QString containmentPlugin() const;
@@ -60,6 +61,7 @@ protected:
     void syncWallpaperObjects();
 
 private:
+    QPointer<QObject> m_previewWallpaper;
     Plasma::Containment *m_containment = nullptr;
     PlasmaQuick::ConfigModel *m_wallpaperConfigModel = nullptr;
     PlasmaQuick::ConfigModel *m_containmentActionConfigModel = nullptr;

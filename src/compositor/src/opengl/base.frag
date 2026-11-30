@@ -63,11 +63,18 @@ void main(void)
 #endif
 
 #if TRAIT_BORDER
-    float inner = sdfRoundedBox(position0, box.xy, box.zw, cornerRadius);
-    float outer = sdfRoundedBox(position0, box.xy, box.zw + vec2(thickness), cornerRadius + vec4(thickness));
-    float f = sdfSubtract(outer, inner);
-    float df = fwidth(f);
-    result = geometryColor * (1.0 - clamp(0.5 + f / df, 0.0, 1.0));
+    float distance = sdfRoundedBox(position0, box.xy, box.zw, cornerRadius);
+    if (thickness < 0) {
+        // An inset outline shares the window clip and uses its gradient for both edges.
+        float width = max(fwidth(distance), 0.001);
+        float outside = clamp(0.5 - distance / width, 0.0, 1.0);
+        float inside = clamp(0.5 - (distance - float(thickness)) / width, 0.0, 1.0);
+        result = geometryColor * (outside - inside);
+    } else {
+        float outer = sdfRoundedBox(position0, box.xy, box.zw + vec2(thickness), cornerRadius + vec4(thickness));
+        float f = sdfSubtract(outer, distance);
+        result = geometryColor * (1.0 - clamp(0.5 + f / max(fwidth(f), 0.001), 0.0, 1.0));
+    }
 #endif
 
 #if TRAIT_ROUNDED_CORNERS

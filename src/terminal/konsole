@@ -6,10 +6,7 @@ export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 if [[ ${CHENGYU_SESSION:-} == 1 ]]; then
     theme=$(kreadconfig6 --file plasmarc --group Theme --key name --default chengyu-dark-glass)
     case "$theme" in
-        chengyu-light|chengyu-dark)
-            exec /usr/bin/konsole -p "ColorScheme=$theme" "$@"
-            ;;
-        chengyu-light-glass|chengyu-dark-glass)
+        chengyu-light|chengyu-dark|chengyu-light-glass|chengyu-dark-glass)
             exec /usr/bin/konsole -style ChengyuTerminal -p "ColorScheme=$theme" "$@"
             ;;
     esac

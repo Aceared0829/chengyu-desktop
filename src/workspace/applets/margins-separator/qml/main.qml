@@ -31,12 +31,13 @@ PlasmoidItem {
 
     Loader {
         anchors.centerIn: parent
-        active: Plasmoid.containment.corona.editMode
+        active: Plasmoid.containment.corona.editMode || KSvg.ImageSet.imageSetName.startsWith("chengyu-")
         sourceComponent: KSvg.SvgItem {
-            height: root.isVertical ? 1 : Math.round(root.height / 2)
-            width: root.isVertical ? Math.round(root.width / 2) : 1
+            readonly property real thickness: 1 / Screen.devicePixelRatio
+            height: root.isVertical ? thickness : Math.round(root.height / 2)
+            width: root.isVertical ? Math.round(root.width / 2) : thickness
             imagePath: "widgets/line"
-            elementId: root.isVertical ? "vertical-line" : "horizontal-line"
+            elementId: root.isVertical ? "horizontal-line" : "vertical-line"
         }
     }
 }

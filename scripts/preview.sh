@@ -59,10 +59,10 @@ cat >"$lab/bus.conf" <<EOF
 EOF
 export CHENGYU_PREFIX="$prefix"
 exec env -u DISPLAY -u WAYLAND_SOCKET -u SESSION_MANAGER -u QT_QPA_PLATFORMTHEME -u NOTIFY_SOCKET \
-    HOME="$lab/home" XDG_CONFIG_HOME="$lab/config" XDG_CONFIG_DIRS="$prefix/etc/xdg:$lab/xdg" \
+    HOME="$lab/home" XDG_CONFIG_HOME="$lab/config" XDG_CONFIG_DIRS="$lab/config/kdedefaults:$prefix/share/chengyu/xdg-config:$prefix/etc/xdg:$lab/xdg:/etc/xdg" \
     XDG_CACHE_HOME="$lab/cache" XDG_STATE_HOME="$lab/state" XDG_RUNTIME_DIR="$lab/runtime" \
     PIPEWIRE_RUNTIME_DIR="$runtime" \
-    XDG_DATA_HOME="$lab/data" XDG_DATA_DIRS="$prefix/share:/usr/share" \
-    QT_PLUGIN_PATH="$prefix/lib/plugins" QML2_IMPORT_PATH="$prefix/lib/qml" \
-    PATH="$prefix/bin:$PATH" CHENGYU_SESSION=1 XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland KDE_SESSION_VERSION=6 \
+    XDG_DATA_HOME="$lab/data" XDG_DATA_DIRS="$prefix/share/chengyu/xdg:$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+    QT_PLUGIN_PATH="$prefix/lib/plugins" QML_IMPORT_PATH="$prefix/lib/qml" QML2_IMPORT_PATH="$prefix/lib/qml" \
+    PATH="$prefix/bin:$PATH" CHENGYU_SESSION=1 XDG_CURRENT_DESKTOP=KDE XDG_MENU_PREFIX=plasma- XDG_SESSION_TYPE=wayland KDE_SESSION_VERSION=6 \
     dbus-run-session --config-file="$lab/bus.conf" -- "$0" --session "$lab" "$parent"

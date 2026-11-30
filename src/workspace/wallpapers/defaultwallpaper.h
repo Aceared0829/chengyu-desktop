@@ -7,6 +7,10 @@
 
 namespace DefaultWallpaper
 {
+[[nodiscard]] bool usesCachyOSCatalog();
+[[nodiscard]] QStringList catalogLocations();
+[[nodiscard]] QString cachyOSDefaultImage();
+
 /**
  * @returns the package containing the default wallpaper
  */

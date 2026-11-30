@@ -5,6 +5,7 @@
 */
 
 import QtQuick
+import "ConfigValues.js" as ConfigValues
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtQml
@@ -17,8 +18,6 @@ import org.kde.plasma.configuration
 
 SimpleKCM {
     id: appearanceRoot
-    signal configurationChanged
-
     leftPadding: 0 // let wallpaper config touch the edges in case there's a List/GridView'
     rightPadding: 0
     bottomPadding: 0
@@ -27,6 +26,11 @@ SimpleKCM {
     property string originalWallpaper: ""
     property alias parentLayout: parentLayout
     property bool unsavedChanges: false
+    property bool libraryChanged: false
+
+    function discardPreview() {
+        configDialog.previewWallpaperOptions({})
+    }
 
     function saveConfig() {
         if (main.currentItem.saveConfig) {
@@ -35,28 +39,42 @@ SimpleKCM {
         configDialog.currentWallpaper = wallpaperComboBox.currentValue
         appearanceRoot.originalWallpaper = wallpaperComboBox.currentValue
         configDialog.wallpaperConfiguration.keys().forEach(key => {
-            if (main.currentItem["cfg_"+key] !== undefined) {
-                configDialog.wallpaperConfiguration[key] = main.currentItem["cfg_"+key]
+            if (main.currentItem["cfg_" + key] !== undefined && editsWallpaperKey(main.currentItem, key)) {
+                configDialog.wallpaperConfiguration[key] = main.currentItem["cfg_" + key]
             }
         })
         configDialog.applyWallpaper()
         configDialog.containmentPlugin = pluginComboBox.currentValue
         appearanceRoot.closeContainmentWarning()
+        appearanceRoot.libraryChanged = false
         appearanceRoot.unsavedChanges = false
+    }
+
+    function editsWallpaperKey(page, key) {
+        return key !== "PreviewImage" && !key.endsWith("Default") && (page.editsWallpaperKey?.(key) ?? true)
     }
 
     function checkUnsavedChanges() {
         const wallpaperConfig = configDialog.wallpaperConfiguration
-        appearanceRoot.unsavedChanges = configDialog.currentWallpaper != appearanceRoot.originalWallpaper ||
-                                        configDialog.containmentPlugin != pluginComboBox.currentValue ||
-                                        wallpaperConfig.keys().some(key => {
-            const cfgKey = "cfg_" + key
-            if (!(cfgKey in main.currentItem) || key.startsWith("PreviewImage") || key.endsWith("Default")) {
-                return false
+        const page = main.currentItem
+        const options = {}
+        if (wallpaperConfig && page && configDialog.currentWallpaper === "org.kde.image") {
+            for (const key of ["Image", "FillMode", "Color", "Blur", "ForceImageAnimation"]) {
+                const cfgKey = "cfg_" + key
+                if (cfgKey in page && !ConfigValues.equal(page[cfgKey], wallpaperConfig[key])) {
+                    options[key] = key === "Color" ? String(page[cfgKey]) : page[cfgKey]
+                }
             }
-            return main.currentItem[cfgKey] != wallpaperConfig[key] &&
-                   main.currentItem[cfgKey].toString() != wallpaperConfig[key].toString()
-        })
+        }
+        configDialog.previewWallpaperOptions(options)
+        appearanceRoot.unsavedChanges = libraryChanged
+            || configDialog.currentWallpaper !== appearanceRoot.originalWallpaper
+            || (pluginComboBox.currentIndex >= 0 && configDialog.containmentPlugin !== pluginComboBox.currentValue)
+            || (!!page && wallpaperConfig?.keys().some(key => {
+                const cfgKey = "cfg_" + key
+                return cfgKey in page && editsWallpaperKey(page, key)
+                    && !ConfigValues.equal(page[cfgKey], wallpaperConfig[key])
+            }) === true)
     }
 
     function closeContainmentWarning() {
@@ -151,6 +169,7 @@ SimpleKCM {
                 NewStuff.Button {
                     configFile: "wallpaperplugin.knsrc"
                     text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Get New Plugins…")
+                    visible: typeof chengyuWallpaperCatalog === "undefined" || !chengyuWallpaperCatalog
                     visibleWhenDisabled: true // don't hide on disabled
                     Layout.preferredHeight: wallpaperComboBox.height
                 }
@@ -192,7 +211,7 @@ SimpleKCM {
                     // page in a temp variable first, then use that to figure out which ones we need to
                     // set initially.
                     // TODO Plasma 7: consider whether we can drop this workaround
-                    const temp = Qt.createComponent(Qt.resolvedUrl(sourceFile)).createObject(appearanceRoot, props)
+                    const temp = Qt.createComponent(Qt.resolvedUrl(sourceFile)).createObject(appearanceRoot, Object.assign({"visible": false}, props))
                     wallpaperConfig.keys().forEach(key => {
                         const cfgKey = "cfg_" + key;
                         if (cfgKey in temp) {
@@ -213,9 +232,15 @@ SimpleKCM {
                         }
                     });
 
+                    if (newItem.wallpaperLibraryChanged) {
+                        newItem.wallpaperLibraryChanged.connect(() => {
+                            appearanceRoot.libraryChanged = true
+                            appearanceRoot.checkUnsavedChanges()
+                        })
+                    }
                     const configurationChangedSignal = newItem.configurationChanged
                     if (configurationChangedSignal) {
-                        configurationChangedSignal.connect(appearanceRoot.configurationChanged)
+                        configurationChangedSignal.connect(appearanceRoot.checkUnsavedChanges)
                     }
                 } else {
                     replace(emptyConfig)

@@ -3,6 +3,8 @@
 
 #include <KConfigGroup>
 #include <KConfigPropertyMap>
+#include "../../../common/settings/shellpreview.h"
+
 #include <KQuickConfigModule>
 #include <KSharedConfig>
 #include <PlasmaQuick/ConfigModel>
@@ -30,6 +32,7 @@ class WallpaperModule : public KQuickConfigModule
     Q_PROPERTY(bool allScreens READ allScreens WRITE setAllScreens NOTIFY allScreensChanged)
     Q_PROPERTY(QString wallpaperPluginSource READ wallpaperPluginSource NOTIFY currentWallpaperPluginChanged)
     Q_PROPERTY(PlasmaQuick::ConfigModel *wallpaperConfigModel READ wallpaperConfigModel CONSTANT)
+    Q_PROPERTY(bool cachyOSCatalog READ cachyOSCatalog CONSTANT)
 
     Q_PROPERTY(QScreen *selectedScreen READ selectedScreen NOTIFY selectedScreenChanged)
     Q_PROPERTY(QList<QScreen *> screens READ screens NOTIFY screensChanged)
@@ -38,6 +41,7 @@ public:
     explicit WallpaperModule(QObject *parent, const KPluginMetaData &data);
     ~WallpaperModule();
     PlasmaQuick::ConfigModel *wallpaperConfigModel();
+    bool cachyOSCatalog() const;
 
     QQmlPropertyMap *wallpaperConfiguration() const;
     QString wallpaperPluginSource();
@@ -52,6 +56,9 @@ public:
 
     bool allScreens() const;
     void setAllScreens(const bool allScreens);
+
+    Q_INVOKABLE void updateWallpaperChanges();
+    Q_INVOKABLE void markWallpaperLibraryChanged();
 
     void load() override;
     void save() override;
@@ -79,7 +86,7 @@ private:
     void disconnectFromPlasmaShell();
 
     KSharedConfig::Ptr m_config;
-    KConfigLoader *m_configLoader;
+    KConfigLoader *m_configLoader = nullptr;
     KActivities::Consumer *const m_activityConsumer;
     OutputOrderWatcher *m_outputOrderWatcher = nullptr;
     WallpaperConfigModel *m_wallpaperConfigModel = nullptr;
@@ -92,6 +99,8 @@ private:
     QString m_containmentIdx;
     QString m_defaultWallpaper;
     bool m_allScreens = false;
+    bool m_libraryChanged = false;
+    Chengyu::ShellPreview m_preview{QStringLiteral("previewWallpaperOptions"), {QVariantMap(), uint(0), false}};
 };
 
 #endif // WALLPAPERMODULE_H

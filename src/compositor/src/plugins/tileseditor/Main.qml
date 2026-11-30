@@ -38,6 +38,8 @@ FocusScope {
     required property QtObject targetScreen
 
     property bool active: false
+    readonly property bool glass: KSvg.ImageSet.imageSetName === "chengyu-light-glass"
+        || KSvg.ImageSet.imageSetName === "chengyu-dark-glass"
 
     readonly property QtObject rootTile: KWinComponents.Workspace.rootTile(root.targetScreen, KWinComponents.SceneView.currentDesktop)
 
@@ -92,8 +94,22 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
+        visible: !root.glass
         color: Kirigami.Theme.backgroundColor
         opacity: root.active ? 0.4 : 0
+        Behavior on opacity {
+            OpacityAnimator {
+                duration: effect.animationDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+    KSvg.FrameSvgItem {
+        anchors.fill: parent
+        visible: root.glass
+        imagePath: "widgets/background"
+        enabledBorders: KSvg.FrameSvg.NoBorder
+        opacity: root.active ? 1 : 0
         Behavior on opacity {
             OpacityAnimator {
                 duration: effect.animationDuration

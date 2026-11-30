@@ -182,6 +182,7 @@ ColumnLayout {
         spacing: 0
 
         ColumnLayout {
+            visible: !imageWallpaper.cachyOSCatalog
             spacing: 0
             Layout.maximumWidth: Kirigami.Units.gridUnit * 16
 
@@ -196,7 +197,8 @@ ColumnLayout {
                 background: Rectangle {
                     Kirigami.Theme.inherit: false
                     Kirigami.Theme.colorSet: Kirigami.Theme.View
-                    color: Kirigami.Theme.backgroundColor
+                    color: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
+                        ? "transparent" : Kirigami.Theme.backgroundColor
                 }
 
                 ListView {

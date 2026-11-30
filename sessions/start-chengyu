@@ -13,13 +13,14 @@ if [[ ! -e $config_dir/startkderc ]]; then
 fi
 
 export XDG_CONFIG_HOME="$config_dir"
-export XDG_CONFIG_DIRS="$prefix/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export XDG_CONFIG_DIRS="$prefix/share/chengyu/xdg-config:$prefix/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export CHENGYU_SESSION=1
 export XDG_CURRENT_DESKTOP=KDE
 export XDG_SESSION_DESKTOP=KDE
-export XDG_DATA_DIRS="$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_DATA_DIRS="$prefix/share/chengyu/xdg:$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export PATH="$prefix/bin:$PATH"
 export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export QML_IMPORT_PATH="$prefix/lib/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="$prefix/lib/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
 
 if [[ -r $prefix/etc/xdg/chengyu-shortcutsrc && -x $prefix/libexec/chengyu-shortcuts ]]; then

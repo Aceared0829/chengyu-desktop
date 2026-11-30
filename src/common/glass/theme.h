@@ -30,6 +30,19 @@ inline bool isTheme(QStringView id)
     return false;
 }
 
+inline QStringView plasmaThemeForPreset(QStringView id)
+{
+    constexpr std::array<QStringView, 4> plasmaThemes{
+        u"chengyu-light", u"chengyu-dark", u"chengyu-light-glass", u"chengyu-dark-glass"
+    };
+    for (std::size_t index = 0; index < themes.size(); ++index) {
+        if (themes[index] == id) {
+            return plasmaThemes[index];
+        }
+    }
+    return {};
+}
+
 inline bool isGlass(QStringView plasmaTheme)
 {
     return plasmaTheme == u"chengyu-light-glass" || plasmaTheme == u"chengyu-dark-glass";

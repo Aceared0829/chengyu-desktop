@@ -2,10 +2,31 @@
 // SPDX-FileCopyrightText: 2023 Méven Car <meven@kde.org>
 
 #include "defaultwallpaper.h"
+#include "../../common/glass/theme.h"
 
 #include <KConfigGroup>
 #include <KPackage/PackageLoader>
 #include <Plasma/Theme>
+#include <QStandardPaths>
+
+bool DefaultWallpaper::usesCachyOSCatalog()
+{
+    return Chengyu::isSession();
+}
+
+QStringList DefaultWallpaper::catalogLocations()
+{
+    const auto directory = usesCachyOSCatalog() ? QStringLiteral("wallpapers/cachyos-wallpapers") : QStringLiteral("wallpapers");
+    return QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, directory, QStandardPaths::LocateDirectory);
+}
+
+QString DefaultWallpaper::cachyOSDefaultImage()
+{
+    if (usesCachyOSCatalog()) {
+        return QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("wallpapers/cachyos-wallpapers/CachyOS_GreenSpace.png"));
+    }
+    return {};
+}
 
 KPackage::Package DefaultWallpaper::defaultWallpaperPackage()
 {

@@ -34,7 +34,8 @@ Loader {
             }
             if (added) {
                 root.wallpaperBrowseCompleted();
-                root.configurationChanged();
+                root.wallpaperLibraryChanged();
+                if (!root.externalPreview) root.configurationChanged();
             }
             dialogLoader.destroy();
         }

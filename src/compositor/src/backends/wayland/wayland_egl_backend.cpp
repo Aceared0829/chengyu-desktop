@@ -38,6 +38,24 @@ namespace Wayland
 
 static const bool bufferAgeEnabled = qEnvironmentVariable("KWIN_USE_BUFFER_AGE") != QStringLiteral("0");
 
+static bool requiresSynchronousHandoff(WaylandEglBackend *backend)
+{
+    const auto *device = backend->backend()->drmDevice();
+    return device && device->isNvidia();
+}
+
+static FileDescriptor finishNestedRendering(WaylandEglBackend *backend)
+{
+    // These surfaces are committed without the explicit synchronization protocol.
+    // NVIDIA does not implicitly wait for the producer's rendering to complete.
+    if (requiresSynchronousHandoff(backend)) {
+        glFinish();
+        return {};
+    }
+    glFlush();
+    return EGLNativeFence{backend->eglDisplayObject()}.takeFileDescriptor();
+}
+
 WaylandEglLayer::WaylandEglLayer(WaylandOutput *output, WaylandEglBackend *backend, OutputLayerType type, int zpos)
     : WaylandLayer(output, type, zpos)
     , m_backend(backend)
@@ -121,9 +139,7 @@ bool WaylandEglLayer::endFrame(const Region &renderedDeviceRegion, const Region 
         m_query->end();
         frame->addRenderTimeQuery(std::move(m_query));
     }
-    // Flush rendering commands to the dmabuf.
-    glFlush();
-    EGLNativeFence releaseFence{m_backend->eglDisplayObject()};
+    auto releaseFence = finishNestedRendering(m_backend);
 
     // The damage is where the picture changed, and the picture is composed the way the user
     // sees it. What the host reads is the buffer, which a rotated display fills turned, so
@@ -132,7 +148,7 @@ bool WaylandEglLayer::endFrame(const Region &renderedDeviceRegion, const Region 
     const auto mapping = m_buffer->framebuffer()->colorAttachment()->contentTransform().combine(OutputTransform::FlipY);
     const QSize pictureSize = mapping.map(m_swapchain->size());
     setBuffer(m_buffer->buffer(), mapping.map(damagedDeviceRegion & Rect(QPoint(), pictureSize), pictureSize));
-    m_swapchain->release(m_buffer, releaseFence.takeFileDescriptor());
+    m_swapchain->release(m_buffer, std::move(releaseFence));
 
     m_damageJournal.add(damagedDeviceRegion);
     return true;
@@ -140,6 +156,10 @@ bool WaylandEglLayer::endFrame(const Region &renderedDeviceRegion, const Region 
 
 bool WaylandEglLayer::earlyScanoutChecks()
 {
+    // The host also has no acquire fence for buffers assigned directly from clients.
+    if (requiresSynchronousHandoff(m_backend)) {
+        return false;
+    }
     return test();
 }
 
@@ -226,16 +246,14 @@ bool WaylandEglCursorLayer::endFrame(const Region &renderedDeviceRegion, const R
         m_query->end();
         frame->addRenderTimeQuery(std::move(m_query));
     }
-    // Flush rendering commands to the dmabuf.
-    glFlush();
+    auto releaseFence = finishNestedRendering(m_backend);
 
     wl_buffer *buffer = m_backend->backend()->importBuffer(m_buffer->buffer());
     Q_ASSERT(buffer);
 
     static_cast<WaylandOutput *>(m_output.get())->cursor()->update(buffer, m_buffer->buffer()->size() / m_output->scale(), (hotspot() / m_output->scale()).toPoint());
 
-    EGLNativeFence releaseFence{m_backend->eglDisplayObject()};
-    m_swapchain->release(m_buffer, releaseFence.takeFileDescriptor());
+    m_swapchain->release(m_buffer, std::move(releaseFence));
     return true;
 }
 

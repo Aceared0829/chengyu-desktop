@@ -9,11 +9,14 @@ import QtQuick.Layouts
 import org.kde.kwin as KWinComponents
 import org.kde.kwin.private.effects
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.plasma.components as PlasmaComponents
 
 Item {
     id: delegate
     required property KWinComponents.Tile tile
+    readonly property bool chengyuTheme: KSvg.ImageSet.imageSetName.startsWith("chengyu-")
+    readonly property bool floating: tile.layoutDirection === KWinComponents.Tile.Floating
 
     x: Math.round(tile.absoluteGeometryInScreen.x)
     y: Math.round(tile.absoluteGeometryInScreen.y)
@@ -111,15 +114,21 @@ Item {
             }
             visible: tile.tiles.length === 0
             radius: Kirigami.Units.cornerRadius
-            opacity: tile.layoutDirection === KWinComponents.Tile.Floating ? 0.6 : 0.3
-            color: tile.layoutDirection === KWinComponents.Tile.Floating ? Kirigami.Theme.backgroundColor : "transparent"
-            border.color: Kirigami.Theme.textColor
+            opacity: delegate.chengyuTheme && delegate.floating ? 1 : delegate.floating ? 0.6 : 0.3
+            color: delegate.floating && !delegate.chengyuTheme ? Kirigami.Theme.backgroundColor : "transparent"
+            border.color: delegate.floating && delegate.chengyuTheme ? "transparent" : Kirigami.Theme.textColor
+            KSvg.FrameSvgItem {
+                anchors.fill: parent
+                visible: delegate.floating && delegate.chengyuTheme
+                imagePath: "widgets/background"
+            }
             Rectangle {
                 anchors {
                     fill: parent
                     margins: 1
                 }
                 radius: Kirigami.Units.cornerRadius
+                visible: !delegate.chengyuTheme
                 color: "transparent"
                 border.color: Kirigami.Theme.backgroundColor
             }

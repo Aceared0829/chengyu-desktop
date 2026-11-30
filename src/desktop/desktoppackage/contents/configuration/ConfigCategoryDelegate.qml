@@ -29,6 +29,7 @@ QQC2.ItemDelegate {
     focus: highlighted // need to actually focus highlighted items for the screen reader to see them
 
     property var item
+    readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
 //END properties
 
 //BEGIN connections
@@ -42,6 +43,24 @@ QQC2.ItemDelegate {
 //END connections
 
 //BEGIN UI components
+    Binding on background {
+        when: delegate.glass
+        value: glassSurface
+    }
+
+    Rectangle {
+        id: glassSurface
+
+        parent: null
+        visible: delegate.highlighted || delegate.hovered || delegate.activeFocus
+        radius: Kirigami.Units.cornerRadius
+        color: delegate.highlighted ? Qt.alpha(Kirigami.Theme.highlightColor, delegate.pressed ? 0.42 : 0.28)
+            : Qt.alpha(Kirigami.Theme.textColor, delegate.hovered ? 0.10 : 0.05)
+        border.width: 1 / delegate.Screen.devicePixelRatio
+        border.pixelAligned: false
+        border.color: delegate.activeFocus ? Qt.alpha(Kirigami.Theme.focusColor, 0.8) : Qt.alpha(Kirigami.Theme.textColor, 0.22)
+    }
+
     contentItem: ColumnLayout {
         id: delegateContents
         spacing: Kirigami.Units.smallSpacing
@@ -51,7 +70,7 @@ QQC2.ItemDelegate {
             implicitWidth: Kirigami.Units.iconSizes.medium
             implicitHeight: Kirigami.Units.iconSizes.medium
             source: model.icon
-            selected: Window.active && (delegate.highlighted || delegate.pressed)
+            selected: !delegate.glass && Window.active && (delegate.highlighted || delegate.pressed)
         }
 
         QQC2.Label {
@@ -63,7 +82,7 @@ QQC2.ItemDelegate {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
-            color: Window.active && (delegate.highlighted || delegate.pressed) ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+            color: !delegate.glass && Window.active && (delegate.highlighted || delegate.pressed) ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
             font.bold: delegate.highlighted && delegate.parent.activeFocus
             Accessible.ignored: true
         }

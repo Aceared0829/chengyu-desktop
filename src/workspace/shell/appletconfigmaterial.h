@@ -18,12 +18,15 @@ inline void setupAppletConfigMaterial(PlasmaQuick::ConfigView *view)
     auto format = view->format();
     format.setAlphaBufferSize(8);
     view->setFormat(format);
+    view->rootContext()->setContextProperty(QStringLiteral("chengyuWallpaperCatalog"), true);
 
     const auto update = [view] {
         const auto theme = plasmaTheme();
         const bool glass = isGlass(theme);
         view->rootContext()->setContextProperty(QStringLiteral("chengyuPlasmaTheme"), glass ? theme : QString());
         const auto tint = glass ? glassTint(theme == u"chengyu-light-glass") : QColor(Qt::transparent);
+        const auto surface = glass ? tint : solidTint(theme == u"chengyu-light");
+        view->rootContext()->setContextProperty(QStringLiteral("chengyuSectionDivider"), surfaceEdge(surface, true));
         view->setColor(QColor::fromRgba(qPremultiply(tint.rgba())));
         KWindowEffects::enableBlurBehind(view, glass);
     };

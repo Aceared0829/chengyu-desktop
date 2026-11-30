@@ -5,6 +5,7 @@
 */
 
 #include "imageproxymodel.h"
+#include "defaultwallpaper.h"
 
 #include <QDir>
 
@@ -46,12 +47,14 @@ ImageProxyModel::ImageProxyModel(const QStringList &customPaths,
 
     m_customPaths = customPaths;
     if (customPaths.empty()) {
-        KConfigGroup cfg = KConfigGroup(KSharedConfig::openConfig(QStringLiteral("plasmarc")), QStringLiteral("Wallpapers"));
-        m_customPaths = cfg.readEntry("usersWallpapers", QStringList{});
-        m_imageModel->m_removableWallpapers = m_customPaths;
-        m_packageModel->m_removableWallpapers = m_customPaths;
+        if (!DefaultWallpaper::usesCachyOSCatalog()) {
+            KConfigGroup cfg = KConfigGroup(KSharedConfig::openConfig(QStringLiteral("plasmarc")), QStringLiteral("Wallpapers"));
+            m_customPaths = cfg.readEntry("usersWallpapers", QStringList{});
+            m_imageModel->m_removableWallpapers = m_customPaths;
+            m_packageModel->m_removableWallpapers = m_customPaths;
+        }
 
-        m_customPaths += QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, QStringLiteral("wallpapers/"), QStandardPaths::LocateDirectory);
+        m_customPaths += DefaultWallpaper::catalogLocations();
     }
 
     connect(m_imageModel, &AbstractImageListModel::loaded, this, &ImageProxyModel::slotHandleLoaded);

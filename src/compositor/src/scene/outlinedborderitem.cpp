@@ -9,24 +9,25 @@
 namespace KWin
 {
 
-OutlinedBorderItem::OutlinedBorderItem(const RectF &innerRect, const BorderOutline &outline, Item *parent)
+OutlinedBorderItem::OutlinedBorderItem(const RectF &frameRect, const BorderOutline &outline, bool inset, Item *parent)
     : Item(parent)
-    , m_innerRect(innerRect)
+    , m_frameRect(frameRect)
     , m_outline(outline)
+    , m_inset(inset)
 {
-    setGeometry(m_outline.inflate(m_innerRect));
+    updateGeometry();
 }
 
-RectF OutlinedBorderItem::innerRect() const
+bool OutlinedBorderItem::isInset() const
 {
-    return m_innerRect;
+    return m_inset;
 }
 
-void OutlinedBorderItem::setInnerRect(const RectF &rect)
+void OutlinedBorderItem::setFrameRect(const RectF &rect)
 {
-    if (m_innerRect != rect) {
-        m_innerRect = rect;
-        setGeometry(m_outline.inflate(m_innerRect));
+    if (m_frameRect != rect) {
+        m_frameRect = rect;
+        updateGeometry();
         discardQuads();
     }
 }
@@ -40,15 +41,20 @@ void OutlinedBorderItem::setOutline(const BorderOutline &outline)
 {
     if (m_outline != outline) {
         m_outline = outline;
-        setGeometry(m_outline.inflate(m_innerRect));
+        updateGeometry();
         discardQuads();
         scheduleSceneRepaint(boundingRect());
     }
 }
 
+void OutlinedBorderItem::updateGeometry()
+{
+    setGeometry(m_inset ? m_frameRect : m_outline.inflate(m_frameRect));
+}
+
 WindowQuadList OutlinedBorderItem::buildQuads(ItemRenderer *renderer) const
 {
-    if (m_innerRect.isEmpty()) {
+    if (m_frameRect.isEmpty()) {
         return WindowQuadList();
     }
 

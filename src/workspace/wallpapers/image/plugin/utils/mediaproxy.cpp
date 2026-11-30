@@ -167,6 +167,14 @@ void MediaProxy::useSingleImageDefaults()
 {
     m_source.clear(); // BUG 460692
 
+    if (const auto image = DefaultWallpaper::cachyOSDefaultImage(); !image.isEmpty()) {
+        m_source = QUrl::fromLocalFile(image);
+        Q_EMIT sourceChanged();
+        m_providerType = Provider::Type::Unknown;
+        processSource();
+        return;
+    }
+
     auto package = DefaultWallpaper::defaultWallpaperPackage();
 
     if (!package.isValid()) {

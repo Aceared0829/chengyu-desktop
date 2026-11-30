@@ -16,6 +16,7 @@
 namespace
 {
 using namespace KDecoration3;
+constexpr qreal windowRadius = 10;
 
 class TrafficLight : public DecorationButton
 {
@@ -80,6 +81,7 @@ public:
     ChengyuDecoration(QObject *parent, const QVariantList &args)
         : Decoration(parent, args)
     {
+        setProperty("chengyuInsetOutline", true);
     }
 
     bool init() override
@@ -94,6 +96,8 @@ public:
         setResizeOnlyBorders(QMarginsF(5, 5, 5, 5));
         connect(window(), &DecoratedWindow::sizeChanged, this, &ChengyuDecoration::updateGeometry);
         connect(window(), &DecoratedWindow::adjacentScreenEdgesChanged, this, &ChengyuDecoration::updateGeometry);
+        connect(window(), &DecoratedWindow::scaleChanged, this, &ChengyuDecoration::updateGeometry);
+        connect(window(), &DecoratedWindow::maximizedChanged, this, &ChengyuDecoration::updateGeometry);
         connect(window(), &DecoratedWindow::captionChanged, this, [this] { update(); });
         connect(settings().get(), &DecorationSettings::fontChanged, this, [this] { update(); });
         m_themeWatcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("plasmarc")));
@@ -105,11 +109,11 @@ public:
     void paint(QPainter *painter, const QRectF &repaintArea) override
     {
         const QRectF bar = titleBar();
-        if (window()->adjacentScreenEdges()) {
+        if (window()->adjacentScreenEdges() || window()->isMaximized()) {
             painter->fillRect(repaintArea, m_tint);
         } else {
             QPainterPath shape;
-            shape.addRoundedRect(bar.adjusted(0, 0, 0, 10), 10, 10);
+            shape.addRoundedRect(bar.adjusted(0, 0, 0, windowRadius), windowRadius, windowRadius);
             painter->save();
             painter->setRenderHint(QPainter::Antialiasing);
             painter->setClipRect(bar, Qt::IntersectClip);
@@ -118,7 +122,7 @@ public:
         }
         const QRectF bounds = titleBar().adjusted(m_buttons->geometry().right() + 8, 0, -12, 0);
         if (bounds.width() > 0) {
-            painter->setPen(m_darkInk ? QColor(25, 35, 48) : QColor(237, 245, 251));
+            painter->setPen(m_foreground);
             painter->setFont(settings()->font());
             const QFontMetricsF metrics(painter->font());
             painter->drawText(bounds, Qt::AlignCenter, metrics.elidedText(window()->caption(), Qt::ElideRight, bounds.width()));
@@ -131,18 +135,23 @@ private:
     {
         const auto theme = Chengyu::plasmaTheme();
         m_glass = Chengyu::isGlass(theme);
-        m_darkInk = theme == u"chengyu-light";
+        const bool light = theme == u"chengyu-light";
         m_tint = m_glass ? Chengyu::glassTint(theme == u"chengyu-light-glass")
-                        : m_darkInk ? QColor(236, 241, 246) : QColor(26, 36, 42);
+                        : Chengyu::solidTint(light);
+        m_foreground = light ? QColor(25, 35, 48) : Chengyu::glassForeground();
         updateGeometry();
     }
 
     void updateGeometry()
     {
         const auto edges = window()->adjacentScreenEdges();
-        setState([edges](DecorationState *state) {
+        const BorderRadius radius(edges || window()->isMaximized() ? 0 : windowRadius);
+        const BorderOutline outline = window()->isMaximized() ? BorderOutline()
+            : BorderOutline(1.0 / window()->scale(), Chengyu::surfaceEdge(m_tint), radius);
+        setState([&](DecorationState *state) {
             state->setBorders(QMarginsF(0, 30, 0, 0));
-            state->setBorderRadius(BorderRadius(edges ? 0 : 10));
+            state->setBorderRadius(radius);
+            state->setBorderOutline(outline);
         });
         const QRectF bar(0, 0, window()->size().width(), 30);
         setTitleBar(bar);
@@ -153,8 +162,8 @@ private:
     DecorationButtonGroup *m_buttons = nullptr;
     KConfigWatcher::Ptr m_themeWatcher;
     QColor m_tint;
+    QColor m_foreground;
     bool m_glass = false;
-    bool m_darkInk = false;
 };
 }
 

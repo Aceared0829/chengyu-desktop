@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3" viewBox="0 0 3 3">
+  <g fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@">
+    <rect id="horizontal-line" x="0" y="0" width="3" height="1"/>
+    <rect id="vertical-line" x="0" y="0" width="1" height="3"/>
+  </g>
+</svg>

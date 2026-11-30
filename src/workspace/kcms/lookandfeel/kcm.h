@@ -13,6 +13,7 @@
 
 #include "klookandfeel.h"
 #include "klookandfeelmanager.h"
+#include "../../../common/settings/shellpreview.h"
 
 #include <KNSCore/Entry>
 #include <KPackage/Package>
@@ -161,10 +162,11 @@ public:
      */
     Q_INVOKABLE bool removeRow(const QString &pluginId, bool removeDependencies = false);
 
+    Q_INVOKABLE void previewChengyuTheme(const QString &id);
     Q_INVOKABLE void knsEntryChanged(const KNSCore::Entry &entry);
     Q_INVOKABLE void reloadConfig()
     {
-        KQuickManagedConfigModule::load();
+        load();
     }
 
     KLookAndFeelManager *lookAndFeel() const
@@ -184,6 +186,8 @@ public:
     bool isPlasmaLocked() const;
 
 public Q_SLOTS:
+    void load() override;
+    void save() override;
     void defaults() override;
     void apply();
     void saveCurrentTheme(const QString &name, const QUrl &preview);
@@ -200,6 +204,7 @@ private:
     void loadModel();
     int pluginIndex(const QString &pluginName) const;
 
+    Chengyu::ShellPreview m_themePreview{QStringLiteral("previewChengyuTheme"), {QString()}};
     LookAndFeelData *const m_data;
     KLookAndFeelManager *const m_lnf;
 

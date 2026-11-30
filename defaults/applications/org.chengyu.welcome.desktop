@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Chengyu Welcome
+Name[zh_CN]=澄屿欢迎中心
+GenericName=Welcome Center
+GenericName[zh_CN]=欢迎中心
+Comment=Get started with Chengyu Desktop
+Comment[zh_CN]=开始使用澄屿桌面
+Exec=chengyu-welcome
+Icon=chengyu-launcher
+Categories=System;
+Terminal=false

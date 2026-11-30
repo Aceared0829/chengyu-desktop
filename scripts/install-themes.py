@@ -19,6 +19,24 @@ PRESETS = (
 
 SETTINGS_SURFACES = {"Colors:Window", "Colors:View", "Colors:Header",
                      "Colors:Header][Inactive", "Colors:Complementary"}
+GLASS_FOREGROUNDS = {
+    "ForegroundInactive": "226,232,238",
+    "ForegroundActive": "186,253,240",
+    "ForegroundLink": "197,236,253",
+    "ForegroundNegative": "255,221,227",
+    "ForegroundNeutral": "255,231,188",
+    "ForegroundPositive": "178,255,225",
+    "ForegroundVisited": "239,224,253",
+}
+TERMINAL_LIGHT_COLORS = (
+    "42,56,72", "150,34,46", "17,101,65", "111,75,12",
+    "26,81,154", "116,58,143", "17,98,106", "55,68,82",
+)
+TERMINAL_DARK_COLORS = (
+    GLASS_FOREGROUNDS["ForegroundInactive"], GLASS_FOREGROUNDS["ForegroundNegative"], GLASS_FOREGROUNDS["ForegroundPositive"],
+    GLASS_FOREGROUNDS["ForegroundNeutral"], GLASS_FOREGROUNDS["ForegroundLink"],
+    GLASS_FOREGROUNDS["ForegroundVisited"], "183,246,251",
+)
 
 
 def remove_obsolete_resources(prefix):
@@ -60,14 +78,21 @@ def install_text(path, text):
     path.write_text(text, encoding="utf-8")
 
 
-def transparent_settings_colors(colors):
+def glass_colors(colors, foreground, *, transparent=False):
     lines = []
-    surface = False
+    section = ""
     for line in colors.splitlines():
         if line.startswith("["):
-            surface = line[1:-1] in SETTINGS_SURFACES
-        if surface and line.startswith(("BackgroundNormal=", "BackgroundAlternate=")):
-            line += ",0"
+            section = line[1:-1]
+        key, separator, value = line.partition("=")
+        if separator and section.startswith("Colors:") and section != "Colors:Selection":
+            if key == "ForegroundNormal":
+                value = foreground
+            else:
+                value = GLASS_FOREGROUNDS.get(key, value)
+            if transparent and section in SETTINGS_SURFACES and key in ("BackgroundNormal", "BackgroundAlternate"):
+                value += ",0"
+            line = key + separator + value
         lines.append(line)
     return "\n".join(lines) + "\n"
 
@@ -78,10 +103,15 @@ def main(prefix):
                     (DEFAULTS / "appearance/glass.ini").read_text().splitlines()
                     if "=" in line)
     frame = (DEFAULTS / "appearance/glass-background.svg.in").read_text()
+    line = (DEFAULTS / "appearance/line.svg.in").read_text()
+    heading = (DEFAULTS / "appearance/plasmoidheading.svg.in").read_text()
     terminal = (DEFAULTS / "konsole/ChengyuGlass.colorscheme.in").read_text()
     base_defaults = (BASE / "contents/defaults").read_text()
+    dark_colors = (BASE / "contents/colors").read_text()
+    glass_foreground = ",".join(str(int(material["Foreground"][index:index + 2], 16)) for index in (0, 2, 4))
+    plasma_glass_colors = glass_colors(dark_colors, glass_foreground)
     install_text(share / "chengyu/appearance/settings-glass.colors",
-                 transparent_settings_colors((BASE / "contents/colors").read_text()))
+                 glass_colors(dark_colors, glass_foreground, transparent=True))
     for variant, name, chinese, dark, glass in PRESETS:
         package_id = "org.chengyu.desktop" if variant == "dark-glass" else f"org.chengyu.{variant}"
         plasma_id = f"chengyu-{variant}"
@@ -110,21 +140,32 @@ def main(prefix):
             "KPlugin": {"Id": plasma_id, "Name": f"Chengyu {name}", "Name[zh_CN]": f"澄屿{chinese}", "Version": "1"},
             "X-Plasma-API": "5.0",
         }, ensure_ascii=False, indent=4) + "\n")
-        install_text(theme / "colors", (BASE / "contents/colors").read_text() if glass else colors)
+        install_text(theme / "colors", plasma_glass_colors if glass else colors)
         install_text(theme / "plasmarc", "[Settings]\nFallbackTheme=default\n"
-                     "[ContrastEffect]\nenabled=false\n[AdaptiveTransparency]\nenabled=false\n")
-        surface = frame.replace("@GLASS_TINT@", tint).replace("@GLASS_OPACITY@", opacity)
-        for target in ("widgets/panel-background.svg", "solid/widgets/panel-background.svg",
-                       "widgets/background.svg", "widgets/translucentbackground.svg", "widgets/tooltip.svg",
-                       "dialogs/background.svg", "solid/dialogs/background.svg"):
-            install_text(theme / target, surface)
+                     f"[ContrastEffect]\nenabled=false\n[AdaptiveTransparency]\nenabled={'true' if glass else 'false'}\n")
+        # Both glass presets use dark tints, including the lighter glass.
+        edge = material["EdgeOnDark" if dark or glass else "EdgeOnLight"]
+        surface = (frame.replace("@GLASS_TINT@", tint).replace("@EDGE_COLOR@", edge)
+                   .replace("@EDGE_OPACITY@", material["EdgeOpacity"]))
+        for target in ("widgets/panel-background.svg", "widgets/background.svg", "widgets/tooltip.svg",
+                       "dialogs/background.svg"):
+            for variant_dir in ("", "solid", "translucent"):
+                surface_opacity = "1" if variant_dir == "solid" and target == "widgets/panel-background.svg" else opacity
+                install_text(theme / variant_dir / target, surface.replace("@GLASS_OPACITY@", surface_opacity))
+        install_text(theme / "widgets/translucentbackground.svg", surface.replace("@GLASS_OPACITY@", opacity))
+        for target, template in (("widgets/line.svg", line), ("widgets/plasmoidheading.svg", heading)):
+            install_text(theme / target, template.replace("@EDGE_COLOR@", edge)
+                         .replace("@EDGE_OPACITY@", material["DividerOpacity"]))
 
         terminal_scheme = terminal.replace("@GLASS_TINT@", tint).replace("@GLASS_OPACITY@", opacity)
         terminal_scheme = terminal_scheme.replace("Description=Chengyu Glass", f"Description=Chengyu {name}")
         if not glass:
             terminal_scheme = terminal_scheme.replace("Blur=true", "Blur=false")
-        if not dark and not glass:
-            terminal_scheme = terminal_scheme.replace("Color=237,245,251", "Color=25,35,48")
+        terminal_foreground = "25,35,48" if not (dark or glass) else glass_foreground
+        terminal_scheme = terminal_scheme.replace("@FOREGROUND@", terminal_foreground)
+        terminal_colors = (*TERMINAL_DARK_COLORS, glass_foreground) if dark or glass else TERMINAL_LIGHT_COLORS
+        for index, color in enumerate(terminal_colors):
+            terminal_scheme += f"\n[Color{index}]\nColor={color}\n\n[Color{index}Intense]\nColor={color}\n"
         install_text(share / "konsole" / f"{plasma_id}.colorscheme", terminal_scheme)
         if variant == "dark-glass":
             install_text(share / "konsole/ChengyuGlass.colorscheme", terminal_scheme)
@@ -133,7 +174,8 @@ def main(prefix):
     install_text(config / "plasmarc", "[Theme]\nname=chengyu-dark-glass\n")
     install_text(config / "kwinrc", "[org.kde.kdecoration2]\nlibrary=org.chengyu.decoration\n"
                  "theme=Chengyu\nButtonsOnLeft=XIA\nButtonsOnRight=\n\n"
-                 "[Desktops]\nRows=1\n\n[Plugins]\nchengyu-dynamic-workspacesEnabled=true\n")
+                 "[Desktops]\nRows=1\n\n[Plugins]\nchengyu-dynamic-workspacesEnabled=true\n"
+                 "kwin4_effect_shapecornersEnabled=false\n")
     install_text(config / "kcminputrc", "[Mouse]\ncursorTheme=WhiteSur-cursors\n")
 
 

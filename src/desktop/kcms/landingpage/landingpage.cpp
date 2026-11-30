@@ -10,12 +10,14 @@
 #include "lookandfeelmetadata.h"
 #include "lookandfeelmodel.h"
 #include "splititem.h"
+#include "../../../common/glass/material.h"
 
 #include <KAuthorized>
 #include <KLocalizedString>
 #include <KPackage/PackageLoader>
 #include <KPluginFactory>
 #include <KService>
+#include <klookandfeelmanager.h>
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -172,6 +174,9 @@ KCMLandingPage::KCMLandingPage(QObject *parent, const KPluginMetaData &metaData)
     qmlRegisterType<LookAndFeelMetaData>("org.kde.plasma.landingpage.kcm", 1, 0, "LookAndFeelMetaData");
 
     setButtons(Apply);
+    if (chengyuSession()) {
+        return;
+    }
 
     m_mostUsedModel = new MostUsedModel(this);
     m_mostUsedModel->setResultModel(new ResultModel(AllResources | Agent(QStringLiteral("org.kde.systemsettings")) | HighScoredFirst | Limit(12), this));
@@ -194,8 +199,29 @@ LandingPageGlobalsSettings *KCMLandingPage::globalsSettings() const
     return m_data->settings();
 }
 
+void KCMLandingPage::load()
+{
+    m_themePreview.reset();
+    KQuickManagedConfigModule::load();
+}
+
 void KCMLandingPage::save()
 {
+    if (chengyuSession()) {
+        const auto id = globalsSettings()->lookAndFeelPackage();
+        auto package = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/LookAndFeel"), id);
+        if (!globalsSettings()->isSaveNeeded() || !Chengyu::isTheme(id) || package.metadata().pluginId() != id) {
+            return;
+        }
+        KQuickManagedConfigModule::save();
+        KLookAndFeelManager manager;
+        manager.save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
+                     | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
+                     | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
+        m_themePreview.reset();
+        return;
+    }
+
     const auto lookAndFeelPackageItem = globalsSettings()->findItem(QStringLiteral("lookAndFeelPackage"));
     const auto automaticLookAndFeelItem = globalsSettings()->findItem(QStringLiteral("automaticLookAndFeel"));
     const bool automaticLookAndFeel = automaticLookAndFeelItem->property().toBool();
@@ -218,6 +244,52 @@ void KCMLandingPage::save()
 QString KCMLandingPage::defaultLookAndFeelPackage() const
 {
     return m_data->settings()->defaultLookAndFeelPackageValue();
+}
+
+bool KCMLandingPage::chengyuSession() const
+{
+    return Chengyu::isSession();
+}
+
+QVariantList KCMLandingPage::chengyuThemes() const
+{
+    QVariantList themes;
+    auto package = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/LookAndFeel"));
+    for (const auto id : Chengyu::themes) {
+        package.setPath(id.toString());
+        if (package.metadata().pluginId() == id) {
+            const bool glass = id == u"org.chengyu.light-glass" || id == u"org.chengyu.desktop";
+            const bool light = id == u"org.chengyu.light" || id == u"org.chengyu.light-glass";
+            const auto surface = glass ? Chengyu::glassTint(light) : Chengyu::solidTint(light);
+            themes.append(QVariantMap{
+                {QStringLiteral("id"), id.toString()},
+                {QStringLiteral("name"), package.metadata().name()},
+                {QStringLiteral("light"), light},
+                {QStringLiteral("surface"), surface},
+                {QStringLiteral("edge"), Chengyu::surfaceEdge(surface)},
+            });
+        }
+    }
+    return themes;
+}
+
+void KCMLandingPage::previewChengyuTheme(const QString &id)
+{
+    if (!chengyuSession() || !Chengyu::isTheme(id)) {
+        return;
+    }
+    auto package = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/LookAndFeel"));
+    package.setPath(id);
+    if (package.metadata().pluginId() != id) {
+        return;
+    }
+    globalsSettings()->setAutomaticLookAndFeel(false);
+    globalsSettings()->setLookAndFeelPackage(id);
+    if (globalsSettings()->isSaveNeeded()) {
+        m_themePreview.update({Chengyu::plasmaThemeForPreset(id).toString()});
+    } else {
+        m_themePreview.reset();
+    }
 }
 
 Q_INVOKABLE void KCMLandingPage::openKCM(const QString &kcm)

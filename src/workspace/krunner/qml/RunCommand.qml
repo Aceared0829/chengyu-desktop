@@ -11,6 +11,7 @@ import QtQuick.Window
 
 import org.kde.config // KAuthorized
 import org.kde.kcmutils // KCMLauncher
+import org.kde.ksvg as KSvg
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.milou as Milou
@@ -338,6 +339,15 @@ ColumnLayout {
                 text: i18n("Keep Open")
             }
         }
+    }
+
+    KSvg.SvgItem {
+        visible: KSvg.ImageSet.imageSetName.startsWith("chengyu-") && (results.count > 0 || historyScrollView.visible)
+        Layout.fillWidth: true
+        Layout.preferredHeight: 1 / Screen.devicePixelRatio
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        imagePath: "widgets/line"
+        elementId: "horizontal-line"
     }
 
     PlasmaComponents3.ScrollView {

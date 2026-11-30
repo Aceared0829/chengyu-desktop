@@ -30,12 +30,20 @@ bool belongsToShell(const QMenu *menu)
 
 void DesktopMenuStyle::polish(QWidget *widget)
 {
+    if (!qobject_cast<QMenu *>(widget)) {
+        QProxyStyle::polish(widget);
+        return;
+    }
     // The desktop menu defines its own blur region, so bypass the base style's blur registration.
     widget->setAttribute(Qt::WA_TranslucentBackground);
 }
 
 void DesktopMenuStyle::unpolish(QWidget *widget)
 {
+    if (!qobject_cast<QMenu *>(widget)) {
+        QProxyStyle::unpolish(widget);
+        return;
+    }
     if (auto *window = widget->windowHandle()) {
         KWindowEffects::enableBlurBehind(window, false);
     }
@@ -57,11 +65,8 @@ void DesktopMenuStyle::drawPrimitive(PrimitiveElement element, const QStyleOptio
         return;
     }
 
-    if (Chengyu::glassEnabled()) {
-        Chengyu::drawGlassPopup(*painter, option->rect, QColor(237, 245, 251));
-    } else {
-        Chengyu::drawPopupSurface(*painter, option->rect, option->palette.color(QPalette::Window), option->palette.color(QPalette::WindowText));
-    }
+    const auto surface = Chengyu::glassEnabled() ? Chengyu::glassWidgetTint() : option->palette.color(QPalette::Window);
+    Chengyu::drawPopupSurface(*painter, option->rect, surface);
 }
 
 void DesktopMenuStyle::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
@@ -69,9 +74,10 @@ void DesktopMenuStyle::drawControl(ControlElement element, const QStyleOption *o
     if (element == CE_MenuItem && Chengyu::glassEnabled()) {
         if (const auto *menu = qstyleoption_cast<const QStyleOptionMenuItem *>(option)) {
             auto item = *menu;
+            const auto foreground = Chengyu::glassForeground();
             for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
-                item.palette.setColor(QPalette::Active, role, QColor(237, 245, 251));
-                item.palette.setColor(QPalette::Inactive, role, QColor(237, 245, 251));
+                item.palette.setColor(QPalette::Active, role, foreground);
+                item.palette.setColor(QPalette::Inactive, role, foreground);
             }
             QProxyStyle::drawControl(element, &item, painter, widget);
             return;
