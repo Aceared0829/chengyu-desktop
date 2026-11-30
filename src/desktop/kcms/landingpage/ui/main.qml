@@ -25,32 +25,94 @@ KCMUtils.SimpleKCM {
     implicitWidth: Kirigami.Units.gridUnit * 44
     implicitHeight: Kirigami.Units.gridUnit * 33
 
-    Kirigami.Form {
+    Item {
+        id: chengyuPage
+        width: parent.width
+        implicitHeight: appearance.implicitHeight + 2 * Kirigami.Units.largeSpacing
         visible: kcm.chengyuSession
 
-        Kirigami.FormGroup {
-            Kirigami.FormEntry {
-                title: i18nc("@title:group for light/dark quick switch", "Theme:")
-                contentItem: ColumnLayout {
-                    QQC2.ButtonGroup { id: chengyuThemeGroup }
+        ColumnLayout {
+            id: appearance
+            anchors.top: parent.top
+            anchors.topMargin: Kirigami.Units.largeSpacing
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.max(0, Math.min(chengyuPage.width - 4 * Kirigami.Units.largeSpacing, 34 * Kirigami.Units.gridUnit))
+            spacing: Kirigami.Units.largeSpacing
 
-                    Repeater {
-                        model: kcm.chengyuThemes
-                        QQC2.RadioButton {
-                            required property var modelData
-                            text: modelData.name
-                            checked: !kcm.globalsSettings.automaticLookAndFeel && kcm.globalsSettings.lookAndFeelPackage === modelData.id
-                            QQC2.ButtonGroup.group: chengyuThemeGroup
-                            onClicked: kcm.applyChengyuTheme(modelData.id)
+            GridLayout {
+                Layout.fillWidth: true
+                columns: appearance.width >= 21 * Kirigami.Units.gridUnit ? 2 : 1
+                uniformCellWidths: true
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.largeSpacing
+
+                QQC2.ButtonGroup { id: chengyuThemeGroup }
+
+                Repeater {
+                    model: chengyuPage.visible ? kcm.chengyuThemes : []
+
+                    ChengyuThemeCard {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        text: modelData.name
+                        light: modelData.light
+                        surface: modelData.surface
+                        edge: modelData.edge
+                        checked: !kcm.globalsSettings.automaticLookAndFeel && kcm.globalsSettings.lookAndFeelPackage === modelData.id
+                        QQC2.ButtonGroup.group: chengyuThemeGroup
+                        onClicked: {
+                            if (kcm.globalsSettings.automaticLookAndFeel || kcm.globalsSettings.lookAndFeelPackage !== modelData.id) {
+                                kcm.applyChengyuTheme(modelData.id);
+                            }
                         }
                     }
                 }
             }
 
-            MostUsedIcon {
+            QQC2.Button {
+                id: wallpaperLink
+                readonly property PlasmaCore.Action wallpaperAction: chengyuPage.visible ? kcm.kcmAction("kcm_wallpaper") : null
+                readonly property color foreground: Kirigami.Theme.textColor
                 Layout.fillWidth: true
-                kcmId: "kcm_wallpaper"
-                visible: kcmAction !== null
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                visible: wallpaperAction !== null
+                text: wallpaperAction?.text ?? ""
+                onClicked: wallpaperAction?.trigger()
+                padding: 2 * Kirigami.Units.smallSpacing + Kirigami.Units.largeSpacing
+
+                contentItem: RowLayout {
+                    spacing: Kirigami.Units.largeSpacing
+
+                    Kirigami.Icon {
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                        source: wallpaperLink.wallpaperAction?.icon ?? ""
+                    }
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        text: wallpaperLink.text
+                        color: wallpaperLink.foreground
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                    }
+
+                    Kirigami.Icon {
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        source: Qt.application.layoutDirection === Qt.RightToLeft ? "go-previous-symbolic" : "go-next-symbolic"
+                        color: wallpaperLink.foreground
+                        isMask: true
+                    }
+                }
+
+                background: Rectangle {
+                    radius: Kirigami.Units.cornerRadius
+                    color: Qt.alpha(wallpaperLink.foreground, wallpaperLink.down ? 0.16 : wallpaperLink.hovered ? 0.11 : 0.065)
+                    border.color: wallpaperLink.visualFocus ? Kirigami.Theme.highlightColor : Qt.alpha(wallpaperLink.foreground, 0.24)
+                    border.width: 1 / Screen.devicePixelRatio
+                    border.pixelAligned: false
+                }
             }
         }
     }

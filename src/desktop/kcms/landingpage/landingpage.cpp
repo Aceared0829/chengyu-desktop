@@ -10,7 +10,7 @@
 #include "lookandfeelmetadata.h"
 #include "lookandfeelmodel.h"
 #include "splititem.h"
-#include "../../../common/glass/theme.h"
+#include "../../../common/glass/material.h"
 
 #include <KAuthorized>
 #include <KLocalizedString>
@@ -238,7 +238,16 @@ QVariantList KCMLandingPage::chengyuThemes() const
     for (const auto id : Chengyu::themes) {
         package.setPath(id.toString());
         if (package.metadata().pluginId() == id) {
-            themes.append(QVariantMap{{QStringLiteral("id"), id.toString()}, {QStringLiteral("name"), package.metadata().name()}});
+            const bool glass = id == u"org.chengyu.light-glass" || id == u"org.chengyu.desktop";
+            const bool light = id == u"org.chengyu.light" || id == u"org.chengyu.light-glass";
+            const auto surface = glass ? Chengyu::glassTint(light) : Chengyu::solidTint(light);
+            themes.append(QVariantMap{
+                {QStringLiteral("id"), id.toString()},
+                {QStringLiteral("name"), package.metadata().name()},
+                {QStringLiteral("light"), light},
+                {QStringLiteral("surface"), surface},
+                {QStringLiteral("edge"), Chengyu::surfaceEdge(surface)},
+            });
         }
     }
     return themes;
