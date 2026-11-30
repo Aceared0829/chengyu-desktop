@@ -81,10 +81,9 @@ Kicker.DashboardWindow {
         searchField.forceActiveFocus(Qt.OtherFocusReason)
         globalFavoritesGrid.currentIndex = -1;
         systemFavoritesGrid.currentIndex = -1;
-        filterList.currentIndex = 0;
+        filterList.currentIndex = filterList.initialIndex();
         filterList.applyFilter();
         mainGrid.currentIndex = -1;
-        filterList.model = rootModel;
         hoverBlock.reset();
     }
 
@@ -224,14 +223,10 @@ Kicker.DashboardWindow {
                     return;
                 }
 
-                for (var i = 0; i < root.rootModel.count; ++i) {
-                    var model = root.rootModel.modelForRow(i);
-
-                    if (model.description === "KICKER_ALL_MODEL") {
-                        allAppsGrid.model = model;
-                        done = true;
-                        break;
-                    }
+                const index = filterList.allApplicationsIndex();
+                if (index >= 0) {
+                    allAppsGrid.model = root.rootModel.modelForRow(index);
+                    done = true;
                 }
             }
 
@@ -257,7 +252,7 @@ Kicker.DashboardWindow {
             }
 
             y: (middleRow.anchors.topMargin / 2) - (root.smallScreen ? (height/10) : 0)
-            width: Kirigami.Units.gridUnit * 24
+            width: Math.min(Kirigami.Units.gridUnit * 24, parent.width - 2 * Kirigami.Units.gridUnit)
             font.pointSize: dummyHeading.font.pointSize * 1.5
             focus: true
 
@@ -399,9 +394,9 @@ Kicker.DashboardWindow {
                 horizontalCenter: parent.horizontalCenter
             }
 
-            width: (root.columns * root.cellSize) + (2 * spacing)
+            width: Math.min(parent.width - 2 * Kirigami.Units.gridUnit, root.columns * root.cellSize + 2 * spacing)
 
-            spacing: Kirigami.Units.gridUnit * 2
+            spacing: Kirigami.Units.gridUnit * (root.smallScreen ? 1 : 2)
 
             Item {
                 id: favoritesColumn
@@ -413,7 +408,10 @@ Kicker.DashboardWindow {
 
                 width: (columns * root.cellSize) + Kirigami.Units.gridUnit
 
-                property int columns: Plasmoid.configuration.favoritesColumns
+                readonly property int maxColumns: Math.max(1, Math.floor(
+                    (middleRow.width - filterListColumn.width - splitter.width - 3 * middleRow.spacing
+                        - 3 * Kirigami.Units.gridUnit) / root.cellSize) - 1)
+                readonly property int columns: Math.min(Plasmoid.configuration.favoritesColumns, maxColumns)
 
                 Kirigami.Heading {
                     id: favoritesColumnLabel
@@ -465,7 +463,7 @@ Kicker.DashboardWindow {
                         topMargin: Kirigami.Units.gridUnit
                     }
 
-                    readonly property int rows: (Math.floor((parent.height - favoritesColumnLabel.height
+                    readonly property int rows: Math.max(0, Math.floor((parent.height - favoritesColumnLabel.height
                         - favoritesColumnLabelUnderline.height - Kirigami.Units.gridUnit) / root.cellSize)
                         - systemFavoritesGrid.rows)
 
@@ -599,10 +597,10 @@ Kicker.DashboardWindow {
 
                 anchors.top: parent.top
 
-                width: (columns * root.cellSize) + Kirigami.Units.gridUnit
+                width: Math.max(0, middleRow.width - favoritesColumn.width - splitter.width - filterListColumn.width - 3 * middleRow.spacing)
                 height: Math.floor(parent.height / root.cellSize) * root.cellSize + mainGridContainer.headerHeight
 
-                readonly property int columns: root.columns - favoritesColumn.columns - filterListColumn.columns
+                readonly property int columns: Math.max(1, Math.floor((width - 2 * Kirigami.Units.gridUnit) / root.cellSize))
                 property Item visibleGrid: mainGrid
 
                 function tryActivate(row, col) {
@@ -843,9 +841,9 @@ Kicker.DashboardWindow {
                     bottom: parent.bottom
                 }
 
-                width: columns * root.cellSize
+                width: Math.min(preferredWidth, middleRow.width / 3)
 
-                property int columns: 3
+                property real preferredWidth: root.cellSize * 2
 
                 PlasmaComponents.ScrollView {
                     id: filterListScrollArea
@@ -985,19 +983,45 @@ Kicker.DashboardWindow {
                                 }
                             }
 
-                            filterListColumn.columns = Math.ceil(width / root.cellSize);
-                            filterListScrollArea.width = width + hItemMargins + (Kirigami.Units.gridUnit * 2);
+                            filterListColumn.preferredWidth = width + hItemMargins + (Kirigami.Units.gridUnit * 2);
+
+                            if (root.visible && !root.searching && currentIndex < 0) {
+                                currentIndex = initialIndex();
+                                applyFilter();
+                            }
+                        }
+
+                        function allApplicationsIndex(): int {
+                            for (let i = 0; i < root.rootModel.count; ++i) {
+                                if (root.rootModel.modelForRow(i)?.description === "KICKER_ALL_MODEL") {
+                                    return i;
+                                }
+                            }
+                            return -1;
+                        }
+
+                        function initialIndex(): int {
+                            if (count === 0) {
+                                return -1;
+                            }
+                            if (root.chengyuTheme) {
+                                const index = allApplicationsIndex();
+                                if (index >= 0) {
+                                    return index;
+                                }
+                            }
+                            return 0;
                         }
 
                         function applyFilter() {
-                            if (!root.searching && currentIndex >= 0) {
+                            if (!root.searching && currentIndex >= 0 && currentIndex < root.rootModel.count) {
                                 if (preloadAllAppsTimer.running) {
                                     preloadAllAppsTimer.stop();
                                 }
 
                                 const model = root.rootModel.modelForRow(currentIndex);
 
-                                if (model.description === "KICKER_ALL_MODEL") {
+                                if (model?.description === "KICKER_ALL_MODEL") {
                                     allAppsGrid.model = model;
                                     allApps = true;
                                     funnelModel.sourceModel = null;

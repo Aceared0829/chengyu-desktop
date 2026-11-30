@@ -135,7 +135,7 @@ PlasmaComponents.ScrollView {
                         wrapMode: Text.NoWrap
                         opacity: 1.0
 
-                        color: "white" // FIXME TODO: Respect theming?
+                        color: Kirigami.Theme.textColor
 
                         level: 1
 
@@ -167,7 +167,7 @@ PlasmaComponents.ScrollView {
                         }
 
                         width: parent.width
-                        height: Math.ceil(count / Math.floor(width / itemMultiGrid.cellSize)) * itemMultiGrid.cellSize
+                        height: Math.ceil(count / Math.max(1, Math.floor(width / itemMultiGrid.cellSize))) * itemMultiGrid.cellSize
 
                         cellWidth: itemMultiGrid.cellSize
                         cellHeight: itemMultiGrid.cellSize
