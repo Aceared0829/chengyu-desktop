@@ -50,10 +50,13 @@ public:
         , m_application(application)
     {
         if (followsTheme()) {
+            readMaterial();
             m_watcher = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("plasmarc")));
             m_materialRefresh.setSingleShot(true);
-            connect(m_watcher.get(), &KConfigWatcher::configChanged, this, [this] {
-                m_materialRefresh.start(0);
+            connect(m_watcher.get(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
+                if (group.name() == u"Theme") {
+                    m_materialRefresh.start(0);
+                }
             });
             connect(&m_materialRefresh, &QTimer::timeout, this, &GlassStyle::refreshMaterial);
             qApp->installEventFilter(this);
@@ -84,7 +87,7 @@ public:
         }
         if (m_application == Application::Settings) {
             if (auto *quick = qobject_cast<QQuickWidget *>(widget)) {
-                updateQuickSurface(quick, m_glass);
+                updateQuickSurface(quick);
             }
         }
         if (!isGlassWindow(widget)) {
@@ -106,7 +109,7 @@ public:
     void unpolish(QWidget *widget) override
     {
         widget->removeEventFilter(this);
-        if (isGlassWindow(widget) && !qobject_cast<QMainWindow *>(widget)) {
+        if (isGlassWindow(widget) && (followsTheme() || !qobject_cast<QMainWindow *>(widget))) {
             if (auto *window = widget->windowHandle()) {
                 KWindowEffects::enableBlurBehind(window, false);
             }
@@ -158,12 +161,12 @@ public:
             painter->save();
             painter->setRenderHint(QPainter::Antialiasing);
             painter->setCompositionMode(QPainter::CompositionMode_Source);
-            painter->fillPath(Chengyu::glassPopupOutline(QRectF(option->rect)), Chengyu::glassWidgetTint());
+            painter->fillPath(Chengyu::glassPopupOutline(QRectF(option->rect)), widgetTint());
             painter->restore();
         }
         if (element == PE_PanelMenu || element == PE_PanelTipLabel || (element == PE_Widget && isGlassWindow(widget))) {
             if (element != PE_Widget || isPopup(widget)) {
-                Chengyu::drawGlassPopup(*painter, option->rect, option->palette.color(QPalette::WindowText));
+                Chengyu::drawPopupSurface(*painter, option->rect, widgetTint(), option->palette.color(QPalette::WindowText));
             } else {
                 painter->save();
                 painter->setCompositionMode(QPainter::CompositionMode_Source);
@@ -178,7 +181,7 @@ public:
                     painter->fillRect(option->rect, Qt::transparent);
                     painter->setClipRegion(background, Qt::IntersectClip);
                 }
-                painter->fillRect(option->rect, Chengyu::glassWidgetTint());
+                painter->fillRect(option->rect, widgetTint());
                 painter->restore();
             }
             return;
@@ -242,11 +245,10 @@ private:
         }
         if (m_application == Application::Dolphin) {
             // The file manager can keep its previous palette while KDE reloads the system scheme.
-            const QString theme = Chengyu::plasmaTheme();
-            if (theme == u"chengyu-light" || theme == u"chengyu-dark") {
+            if (m_plasmaTheme == u"chengyu-light" || m_plasmaTheme == u"chengyu-dark") {
                 return QStandardPaths::locate(QStandardPaths::GenericDataLocation,
-                                              theme == u"chengyu-light" ? QStringLiteral("color-schemes/ChengyuLight.colors")
-                                                                        : QStringLiteral("color-schemes/ChengyuDark.colors"));
+                                              m_plasmaTheme == u"chengyu-light" ? QStringLiteral("color-schemes/ChengyuLight.colors")
+                                                                               : QStringLiteral("color-schemes/ChengyuDark.colors"));
             }
         }
         return {};
@@ -271,23 +273,37 @@ private:
         }
     }
 
-    void updateQuickSurface(QQuickWidget *quick, bool glass)
+    void updateQuickSurface(QQuickWidget *quick)
     {
         auto *context = quick->rootContext();
         const QString propertyName = QStringLiteral("chengyuPlasmaTheme");
-        const QString theme = Chengyu::plasmaTheme();
-        if (context->contextProperty(propertyName).toString() != theme) {
-            context->setContextProperty(propertyName, theme);
+        if (context->contextProperty(propertyName).toString() != m_plasmaTheme) {
+            context->setContextProperty(propertyName, m_plasmaTheme);
         }
         // The scene graph clears the texture directly and blends it as premultiplied alpha.
-        const QColor tint = QColor::fromRgba(qPremultiply(Chengyu::glassWidgetTint().rgba()));
-        quick->setClearColor(glass ? tint : QApplication::palette().color(QPalette::Window));
+        const QColor tint = QColor::fromRgba(qPremultiply(widgetTint().rgba()));
+        quick->setClearColor(m_glass ? tint : QApplication::palette().color(QPalette::Window));
+    }
+
+    void readMaterial()
+    {
+        m_plasmaTheme = Chengyu::plasmaTheme();
+        const bool session = Chengyu::isSession();
+        m_glass = !session || Chengyu::isGlass(m_plasmaTheme);
+        if (session) {
+            m_sessionTint = Chengyu::glassTint(m_plasmaTheme == u"chengyu-light-glass");
+        }
+    }
+
+    QColor widgetTint() const
+    {
+        return m_sessionTint.isValid() ? m_sessionTint : Chengyu::glassWidgetTint();
     }
 
     void refreshMaterial()
     {
         QScopedValueRollback refreshing(m_refreshingMaterial, true);
-        m_glass = Chengyu::glassEnabled();
+        readMaterial();
         const QString path = colorSchemePath();
         auto config = KSharedConfig::openConfig(path.isEmpty() ? QStringLiteral("kdeglobals") : path);
         qApp->setProperty("KDE_COLOR_SCHEME_PATH", path);
@@ -303,7 +319,7 @@ private:
     {
         if (m_application == Application::Settings && !isPopup(window)) {
             for (auto *quick : window->findChildren<QQuickWidget *>()) {
-                updateQuickSurface(quick, m_glass);
+                updateQuickSurface(quick);
             }
         }
         if (auto *handle = window->windowHandle()) {
@@ -314,7 +330,9 @@ private:
     }
 
     const Application m_application;
-    bool m_glass = Chengyu::glassEnabled();
+    QString m_plasmaTheme;
+    QColor m_sessionTint;
+    bool m_glass = true;
     bool m_refreshingMaterial = false;
     KConfigWatcher::Ptr m_watcher;
     QTimer m_materialRefresh;
