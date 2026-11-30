@@ -5,7 +5,7 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 prefix=${1:?请指定澄屿安装目录}
 defaults="$root/defaults"
 
-python3 "$root/scripts/install-themes.py" "$prefix"
+python3 "$root/scripts/install-themes.py" "$prefix" "${@:2}"
 shortcut_profile="$defaults/xdg/chengyu-shortcutsrc"
 install -Dm644 "$shortcut_profile" "$prefix/etc/xdg/chengyu-shortcutsrc"
 install -Dm755 "$root/scripts/desktop-shortcuts.py" "$prefix/libexec/chengyu-shortcuts"

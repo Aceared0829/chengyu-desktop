@@ -23,6 +23,6 @@ for component in common/appearance compositor workspace desktop; do
     env -u DESTDIR cmake --install "$component_build"
 done
 
-bash "$root/scripts/install-defaults.sh" "$prefix"
+bash "$root/scripts/install-defaults.sh" "$prefix" --prune-legacy
 install -Dm755 "$root/sessions/start-chengyu" "$prefix/bin/start-chengyu"
 install -Dm644 "$root/sessions/chengyu.desktop" "$prefix/share/wayland-sessions/chengyu.desktop"

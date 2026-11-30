@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Install the four coordinated Chengyu appearance presets."""
 
+import argparse
 import json
 from pathlib import Path
 import shutil
-import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,8 +135,13 @@ def main(prefix):
                  "theme=Chengyu\nButtonsOnLeft=XIA\nButtonsOnRight=\n\n"
                  "[Desktops]\nRows=1\n\n[Plugins]\nchengyu-dynamic-workspacesEnabled=true\n")
     install_text(config / "kcminputrc", "[Mouse]\ncursorTheme=WhiteSur-cursors\n")
-    remove_obsolete_resources(prefix)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("prefix", type=Path)
+    parser.add_argument("--prune-legacy", action="store_true", help="Remove old files after a full component install")
+    args = parser.parse_args()
+    main(args.prefix)
+    if args.prune_legacy:
+        remove_obsolete_resources(args.prefix)

@@ -33,6 +33,10 @@ class DefaultResourcesTest(unittest.TestCase):
             custom.write_text("Local theme", encoding="utf-8")
 
             subprocess.run(install, check=True)
+            for relative_path in legacy:
+                self.assertTrue((prefix / relative_path).exists(), relative_path)
+
+            subprocess.run([*install, "--prune-legacy"], check=True)
             self.assertEqual(custom.read_text(encoding="utf-8"), "Local theme")
             for relative_path in legacy:
                 self.assertFalse((prefix / relative_path).exists(), relative_path)
