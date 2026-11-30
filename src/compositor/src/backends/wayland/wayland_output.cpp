@@ -68,7 +68,7 @@ void WaylandCursor::setPointer(KWayland::Client::Pointer *pointer)
         return;
     }
     m_pointer = pointer;
-    if (m_pointer) {
+    if (m_pointer && m_pointer->isValid()) {
         m_pointer->setCursor(m_surface.get(), m_hotspot);
     }
 }
@@ -104,7 +104,7 @@ void WaylandCursor::sync()
         m_surface->commit(KWayland::Client::Surface::CommitFlag::None);
     }
 
-    if (m_pointer) {
+    if (m_pointer && m_pointer->isValid()) {
         m_pointer->setCursor(m_surface.get(), m_hotspot);
     }
 }

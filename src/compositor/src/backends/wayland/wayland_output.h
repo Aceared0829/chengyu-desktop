@@ -12,6 +12,7 @@
 
 #include <KWayland/Client/xdgshell.h>
 #include <QObject>
+#include <QPointer>
 #include <QSize>
 #include <QTimer>
 #include <deque>
@@ -71,7 +72,8 @@ public:
 private:
     void sync();
 
-    KWayland::Client::Pointer *m_pointer = nullptr;
+    // The host can remove the seat's pointer without a leave event.
+    QPointer<KWayland::Client::Pointer> m_pointer;
     std::unique_ptr<KWayland::Client::Surface> m_surface;
     wl_buffer *m_buffer = nullptr;
     std::unique_ptr<WaylandClient::Viewport> m_viewport;
