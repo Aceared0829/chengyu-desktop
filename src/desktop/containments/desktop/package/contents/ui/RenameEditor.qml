@@ -12,6 +12,7 @@ import QtQuick.Controls as QQC2
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 
 
 PlasmaComponents.ScrollView {
@@ -47,11 +48,8 @@ PlasmaComponents.ScrollView {
 
         color: Kirigami.Theme.textColor
 
-        background: Rectangle {
-            color: Kirigami.Theme.backgroundColor
-            radius: Kirigami.Units.cornerRadius
-            border.color: Kirigami.Theme.highlightColor
-            border.width: 1
+        background: KSvg.FrameSvgItem {
+            imagePath: "dialogs/background"
         }
 
         property FolderItemDelegate targetItem: null

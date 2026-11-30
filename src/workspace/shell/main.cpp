@@ -11,6 +11,7 @@
 #include "desktopmenustyle.h"
 #include "shellcorona.h"
 #include "softwarerendernotifier.h"
+#include "../../common/glass/theme.h"
 #ifdef WITH_KUSERFEEDBACKCORE
 #include "userfeedback.h"
 #endif
@@ -105,6 +106,11 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_DisableShaderDiskCache);
 
     QApplication app(argc, argv);
+    if (!Chengyu::isSession() || !app.setStyle(QStringLiteral("ChengyuShell"))) {
+        auto *desktopMenuStyle = new DesktopMenuStyle(app.style()->name());
+        desktopMenuStyle->setParent(&app);
+        app.installEventFilter(desktopMenuStyle);
+    }
 
     qunsetenv("QT_WAYLAND_DISABLE_FIXED_POSITIONS");
     qputenv("QT_WAYLAND_RECONNECT", "1");
@@ -130,9 +136,6 @@ int main(int argc, char *argv[])
     KCrash::initialize();
 
     app.setQuitOnLastWindowClosed(false);
-
-    DesktopMenuStyle desktopMenuStyle(app.style()->name());
-    app.installEventFilter(&desktopMenuStyle);
 
     bool replace = false;
 
@@ -220,6 +223,16 @@ int main(int argc, char *argv[])
 
     KDBusService service(KDBusService::Unique | KDBusService::StartupOption(replace ? KDBusService::Replace : 0));
 
+    if (Chengyu::isSession()) {
+        QObject::connect(&corona, &ShellCorona::startupCompleted, &app, [] {
+            const auto config = KSharedConfig::openConfig(QStringLiteral("chengyu-welcomerc"), KConfig::SimpleConfig);
+            auto group = config->group(QStringLiteral("General"));
+            if (!group.readEntry("Shown", false) && QProcess::startDetached(QStringLiteral("chengyu-welcome"), {})) {
+                group.writeEntry("Shown", true);
+                group.sync();
+            }
+        }, Qt::SingleShotConnection);
+    }
     corona.init();
     SoftwareRendererNotifier::notifyIfRelevant();
 

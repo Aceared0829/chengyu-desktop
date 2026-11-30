@@ -12,6 +12,7 @@ import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PC
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 
 import org.kde.kcmutils as KCM
 
@@ -21,6 +22,8 @@ Item {
     property real centerY: Math.round(editModeUi.y + editModeUi.height/2)
     property real roundedRootWidth: Math.round(root.width)
     property real roundedRootHeight: Math.round(root.height)
+    readonly property bool chengyuTheme: KSvg.ImageSet.imageSetName.startsWith("chengyu-")
+    readonly property bool glass: chengyuTheme && KSvg.ImageSet.imageSetName.endsWith("-glass")
 
     property bool open: false
     Component.onCompleted: {
@@ -37,8 +40,15 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
+        visible: !editModeItem.glass
         color: Kirigami.Theme.backgroundColor
         opacity: 0.7
+    }
+    KSvg.FrameSvgItem {
+        anchors.fill: parent
+        visible: editModeItem.glass
+        imagePath: "widgets/background"
+        enabledBorders: KSvg.FrameSvg.NoBorder
     }
 
     Item {
@@ -52,11 +62,17 @@ Item {
         property real zoomedHeight: Math.round(root.height * containmentParent.scaleFactor)
 
         Kirigami.ShadowedRectangle {
-            color: Kirigami.Theme.backgroundColor
+            color: editModeItem.chengyuTheme ? "transparent" : Kirigami.Theme.backgroundColor
             width: Math.round(parent.width)
             height: Math.round(parent.height + toolBar.height + Kirigami.Units.largeSpacing)
             y: - toolBar.height - Kirigami.Units.largeSpacing
-            
+
+            KSvg.FrameSvgItem {
+                anchors.fill: parent
+                visible: editModeItem.chengyuTheme
+                imagePath: "widgets/background"
+            }
+
             // Needed especially for toolbar since containmentParent MouseArea is not covering it. 
             // Do not fill the parent or it will prevent widget interaction
             MouseArea {

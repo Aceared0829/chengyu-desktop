@@ -26,6 +26,8 @@ Item {
 
     property bool floatingPrefix: floatingPanelSvg.usedPrefix === "floating"
     readonly property bool verticalPanel: containment?.plasmoid?.formFactor === PlasmaCore.Types.Vertical
+    readonly property bool chengyuGlass: KSvg.ImageSet.imageSetName === "chengyu-light-glass"
+        || KSvg.ImageSet.imageSetName === "chengyu-dark-glass"
 
     readonly property real spacingAtMinSize: Math.floor(Math.max(1, panel.thickness - Kirigami.Units.iconSizes.smallMedium)/2)
     KSvg.FrameSvgItem {
@@ -71,7 +73,9 @@ Item {
     property real rightShadowMargin: -(width - floatingTranslucentItem.width - floatingTranslucentItem.x)
     property real bottomShadowMargin: -(height - floatingTranslucentItem.height - floatingTranslucentItem.y)
 
-    property var panelMask: floatingness === 0 ? (panelOpacity === 1 ? opaqueItem.mask : translucentItem.mask) : (panelOpacity === 1 ? floatingOpaqueItem.mask : floatingTranslucentItem.mask)
+    property var panelMask: chengyuGlass ? floatingTranslucentItem.mask
+        : floatingness === 0 ? (panelOpacity === 1 ? opaqueItem.mask : translucentItem.mask)
+        : (panelOpacity === 1 ? floatingOpaqueItem.mask : floatingTranslucentItem.mask)
 
     // The point is read from panelview.cpp and is used as an offset for the mask
     readonly property point floatingTranslucentItemOffset: Qt.point(floatingTranslucentItem.x, floatingTranslucentItem.y)
@@ -149,31 +153,35 @@ Item {
 
     KSvg.FrameSvgItem {
         id: translucentItem
-        visible: root.floatingness === 0 && root.panelOpacity !== 1
+        visible: !root.chengyuGlass && root.floatingness === 0 && root.panelOpacity !== 1
         enabledBorders: panel.enabledBorders
         anchors.fill: floatingTranslucentItem
         imagePath: root.containment?.plasmoid?.backgroundHints === PlasmaCore.Types.NoBackground ? "" : "widgets/panel-background"
     }
     KSvg.FrameSvgItem {
         id: floatingTranslucentItem
-        visible: root.floatingness !== 0 && root.panelOpacity !== 1
+        // A glass panel keeps one frame and mask while its position animates.
+        // Blending two translucent frames would briefly increase the tint opacity.
+        visible: root.chengyuGlass || (root.floatingness !== 0 && root.panelOpacity !== 1)
+        enabledBorders: root.chengyuGlass ? panel.enabledBorders : KSvg.FrameSvg.AllBorders
         x: root.rightEdge ? root.fixedLeftFloatingPadding + root.fixedRightFloatingPadding * (1 - root.floatingness) : root.leftFloatingPadding
         y: root.bottomEdge ? root.fixedTopFloatingPadding + root.fixedBottomFloatingPadding * (1 - root.floatingness) : root.topFloatingPadding
         width: root.verticalPanel ? panel.thickness : parent.width - root.leftFloatingPadding - root.rightFloatingPadding
         height: root.verticalPanel ? parent.height - root.topFloatingPadding - root.bottomFloatingPadding : panel.thickness
 
-        imagePath: root.containment?.plasmoid?.backgroundHints === PlasmaCore.Types.NoBackground ? "" : "widgets/panel-background"
+        imagePath: root.containment?.plasmoid?.backgroundHints === PlasmaCore.Types.NoBackground ? ""
+            : root.chengyuGlass && root.isOpaque ? "solid/widgets/panel-background" : "widgets/panel-background"
     }
     KSvg.FrameSvgItem {
         id: floatingOpaqueItem
-        visible: root.floatingness !== 0 && root.panelOpacity !== 0
+        visible: !root.chengyuGlass && root.floatingness !== 0 && root.panelOpacity !== 0
         opacity: root.panelOpacity
         anchors.fill: floatingTranslucentItem
         imagePath: root.containment?.plasmoid?.backgroundHints === PlasmaCore.Types.NoBackground ? "" : "solid/widgets/panel-background"
     }
     KSvg.FrameSvgItem {
         id: opaqueItem
-        visible: root.panelOpacity !== 0 && root.floatingness === 0
+        visible: !root.chengyuGlass && root.panelOpacity !== 0 && root.floatingness === 0
         opacity: root.panelOpacity
         enabledBorders: panel.enabledBorders
         anchors.fill: floatingTranslucentItem
@@ -188,7 +196,7 @@ Item {
     property bool isTransparent: panel.opacityMode === Panel.Translucent
     property bool isAdaptive: panel.opacityMode === Panel.Adaptive
     property bool floating: panel.floating
-    property var stateTriggers: [floating, touchingWindowOrKeyboard, isOpaque, isAdaptive, isTransparent, containment, panel.floatingApplets]
+    property var stateTriggers: [floating, touchingWindowOrKeyboard, isOpaque, isAdaptive, isTransparent, chengyuGlass, containment, panel.floatingApplets]
     onStateTriggersChanged: {
         let opaqueApplets = false
         let floatingApplets = false
@@ -223,7 +231,7 @@ Item {
         // Not using panelOpacity to check as it has a NumberAnimation, and it will thus
         // be still read as the initial value here, before the animation starts.
         if (containment) {
-            if (opaqueApplets) {
+            if (opaqueApplets && (!chengyuGlass || isOpaque)) {
                 containment.plasmoid.containmentDisplayHints |= PlasmaCore.Types.ContainmentPrefersOpaqueBackground
             } else {
                 containment.plasmoid.containmentDisplayHints &= ~PlasmaCore.Types.ContainmentPrefersOpaqueBackground

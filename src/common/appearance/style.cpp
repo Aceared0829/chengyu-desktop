@@ -6,17 +6,22 @@
 #include <KColorScheme>
 #include <KConfigWatcher>
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QDialog>
 #include <QEvent>
+#include <QHeaderView>
+#include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
 #include <QProxyStyle>
 #include <QQuickWidget>
+#include <QQuickWindow>
 #include <QQmlContext>
 #include <QScopedValueRollback>
 #include <QStyleOption>
 #include <QStylePlugin>
+#include <QTabBar>
 #include <QTimer>
 #include <QWindow>
 
@@ -43,7 +48,7 @@ const QString &glassColorScheme()
 class GlassStyle : public QProxyStyle
 {
 public:
-    enum class Application { Terminal, Settings, Dolphin };
+    enum class Application { Terminal, Settings, Dolphin, Shell };
 
     explicit GlassStyle(Application application)
         : QProxyStyle(QStringLiteral("Breeze"))
@@ -71,6 +76,7 @@ public:
             // Use the selected material before any queued refresh can run.
             const QString path = colorSchemePath();
             if (!path.isEmpty()) {
+                qApp->setProperty("KDE_COLOR_SCHEME_PATH", path);
                 palette = KColorScheme::createApplicationPalette(KSharedConfig::openConfig(path));
             }
         }
@@ -83,10 +89,23 @@ public:
             QProxyStyle::polish(widget);
         }
         if (m_application == Application::Dolphin && widget->inherits("KItemListContainerViewport")) {
-            updateFileViewMaterial(widget);
+            updateViewportBackground(widget);
+        }
+        if (isFileDialogContent(widget)) {
+            if (auto *view = qobject_cast<QAbstractItemView *>(widget)) {
+                updateViewportBackground(view->viewport());
+            }
         }
         if (m_application == Application::Settings) {
+            if (auto *header = qobject_cast<QHeaderView *>(widget)) {
+                updateViewportBackground(header->viewport());
+            }
             if (auto *quick = qobject_cast<QQuickWidget *>(widget)) {
+                auto format = quick->format();
+                if (format.alphaBufferSize() < 8 && !quick->quickWindow()->isSceneGraphInitialized()) {
+                    format.setAlphaBufferSize(8);
+                    quick->setFormat(format);
+                }
                 updateQuickSurface(quick);
             }
         }
@@ -109,7 +128,7 @@ public:
     void unpolish(QWidget *widget) override
     {
         widget->removeEventFilter(this);
-        if (isGlassWindow(widget) && (followsTheme() || !qobject_cast<QMainWindow *>(widget))) {
+        if (isGlassWindow(widget) && !usesProfileBlur(widget)) {
             if (auto *window = widget->windowHandle()) {
                 KWindowEffects::enableBlurBehind(window, false);
             }
@@ -127,6 +146,83 @@ public:
 
     void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
+        if (glassControls() && isFileDialogContent(widget) && (element == CE_TabBarTab || element == CE_TabBarTabShape)) {
+            if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(option)) {
+                auto face = *tab;
+                face.state.setFlag(State_On, tab->state.testFlag(State_Selected));
+                Chengyu::drawGlassControl(*painter, face, widgetTint());
+                if (element == CE_TabBarTab) {
+                    QProxyStyle::drawControl(CE_TabBarTabLabel, tab, painter, widget);
+                }
+                return;
+            }
+        }
+        if (glassControls() && (element == CE_PushButton || element == CE_PushButtonBevel)) {
+            if (const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option)) {
+                if (!(button->features & QStyleOptionButton::Flat) || button->state & (State_MouseOver | State_Sunken | State_On | State_HasFocus)) {
+                    Chengyu::drawGlassControl(*painter, *button, widgetTint());
+                }
+                if (element == CE_PushButton) {
+                    auto label = *button;
+                    label.rect = subElementRect(SE_PushButtonContents, button, widget);
+                    QProxyStyle::drawControl(CE_PushButtonLabel, &label, painter, widget);
+                }
+                return;
+            }
+        }
+        if (Chengyu::isSession() && element == CE_Splitter) {
+            const QRect rect = option->rect;
+            const bool vertical = option->state & State_Horizontal;
+            drawDivider(*painter, vertical ? rect.topLeft() + QPoint(rect.width() / 2, 0) : rect.topLeft() + QPoint(0, rect.height() / 2),
+                        vertical ? rect.height() : rect.width(), vertical, surface(option));
+            return;
+        }
+        if (Chengyu::isSession() && element == CE_ToolBar) {
+            if (const auto *toolbar = qstyleoption_cast<const QStyleOptionToolBar *>(option)) {
+                if (!glassActive()) {
+                    QProxyStyle::drawControl(element, option, painter, widget);
+                }
+                const QRect rect = toolbar->rect;
+                const QColor background = surface(toolbar);
+                switch (toolbar->toolBarArea) {
+                case Qt::TopToolBarArea:
+                    drawDivider(*painter, rect.bottomLeft(), rect.width(), false, background);
+                    break;
+                case Qt::BottomToolBarArea:
+                    drawDivider(*painter, rect.topLeft(), rect.width(), false, background);
+                    break;
+                case Qt::LeftToolBarArea:
+                    drawDivider(*painter, rect.topRight(), rect.height(), true, background);
+                    break;
+                case Qt::RightToolBarArea:
+                    drawDivider(*painter, rect.topLeft(), rect.height(), true, background);
+                    break;
+                default:
+                    break;
+                }
+                return;
+            }
+        }
+        if (settingsGlass() && (element == CE_Header || element == CE_HeaderSection || element == CE_HeaderEmptyArea)) {
+            const QRect rect = option->rect;
+            drawDivider(*painter, rect.bottomLeft(), rect.width(), false, widgetTint());
+            if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(option)) {
+                if (header->position != QStyleOptionHeader::End && header->position != QStyleOptionHeader::OnlyOneSection) {
+                    const QPoint edge = option->direction == Qt::RightToLeft ? rect.topLeft() : rect.topRight();
+                    drawDivider(*painter, edge, rect.height() - 1, true, widgetTint());
+                }
+                if (element == CE_Header) {
+                    auto part = *header;
+                    part.rect = subElementRect(SE_HeaderLabel, header, widget);
+                    QProxyStyle::drawControl(CE_HeaderLabel, &part, painter, widget);
+                    if (header->sortIndicator != QStyleOptionHeader::None) {
+                        part.rect = subElementRect(SE_HeaderArrow, header, widget);
+                        QProxyStyle::drawPrimitive(PE_IndicatorHeaderArrow, &part, painter, widget);
+                    }
+                }
+            }
+            return;
+        }
         if (m_application == Application::Dolphin && m_glass && (element == CE_Header || element == CE_HeaderSection)) {
             if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(option)) {
                 auto glassHeader = *header;
@@ -138,52 +234,126 @@ public:
         QProxyStyle::drawControl(element, option, painter, widget);
     }
 
+    void drawComplexControl(ComplexControl control, const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const override
+    {
+        if (glassControls() && control == CC_ComboBox) {
+            if (const auto *combo = qstyleoption_cast<const QStyleOptionComboBox *>(option); combo && !combo->editable) {
+                if (combo->subControls & SC_ComboBoxFrame) {
+                    Chengyu::drawGlassControl(*painter, *combo, widgetTint());
+                }
+                if (combo->subControls & SC_ComboBoxArrow) {
+                    QStyleOption arrow = *combo;
+                    arrow.rect = subControlRect(CC_ComboBox, combo, SC_ComboBoxArrow, widget);
+                    QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
+                }
+                return;
+            }
+        }
+        if (glassControls() && control == CC_ToolButton) {
+            if (const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option)) {
+                auto label = *button;
+                if (button->state & (State_MouseOver | State_Sunken | State_On | State_HasFocus) || !(button->state & State_AutoRaise)) {
+                    Chengyu::drawGlassControl(*painter, *button, widgetTint());
+                }
+                label.rect = subControlRect(CC_ToolButton, button, SC_ToolButton, widget);
+                if (button->features & QStyleOptionToolButton::MenuButtonPopup) {
+                    QStyleOption arrow = *button;
+                    arrow.rect = subControlRect(CC_ToolButton, button, SC_ToolButtonMenu, widget);
+                    const bool rtl = button->direction == Qt::RightToLeft;
+                    drawDivider(*painter, rtl ? arrow.rect.topRight() : arrow.rect.topLeft(), arrow.rect.height(), true, widgetTint());
+                    QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
+                } else if (button->features & QStyleOptionToolButton::HasMenu) {
+                    QStyleOption arrow = *button;
+                    const int size = pixelMetric(PM_MenuButtonIndicator, button, widget);
+                    arrow.rect = alignedRect(button->direction, Qt::AlignRight | Qt::AlignBottom, QSize(size, size), label.rect);
+                    QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
+                }
+                QProxyStyle::drawControl(CE_ToolButtonLabel, &label, painter, widget);
+                return;
+            }
+        }
+        QProxyStyle::drawComplexControl(control, option, painter, widget);
+    }
+
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
-        if (followsTheme() && !m_glass) {
-            if (element == PE_FrameMenu) {
-                return;
-            }
-            if (element == PE_PanelMenu || element == PE_PanelTipLabel) {
-                Chengyu::drawPopupSurface(*painter, option->rect,
-                                          option->palette.color(QPalette::Window),
-                                          option->palette.color(QPalette::WindowText));
-                return;
-            }
-            QProxyStyle::drawPrimitive(element, option, painter, widget);
-            return;
-        }
         if (element == PE_FrameMenu) {
             return;
+        }
+        if (glassControls() && element == PE_PanelLineEdit && qobject_cast<const QLineEdit *>(widget)) {
+            Chengyu::drawGlassControl(*painter, *option, widgetTint());
+            return;
+        }
+        if (glassControls() && element == PE_Frame && isFileDialogContent(widget) && qobject_cast<const QAbstractItemView *>(widget)) {
+            if (const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(option)) {
+                // Breeze paints the frame's interior separately from the scrolling viewport.
+                auto glassFrame = *frame;
+                glassFrame.palette.setColor(QPalette::Base, Qt::transparent);
+                QProxyStyle::drawPrimitive(element, &glassFrame, painter, widget);
+                return;
+            }
+        }
+        if (element == PE_FrameTabBarBase && ((m_application == Application::Terminal && Chengyu::isSession())
+                                           || (glassControls() && isFileDialogContent(widget)))) {
+            if (const auto *tabs = qstyleoption_cast<const QStyleOptionTabBarBase *>(option)) {
+                const QRect rect = tabs->rect;
+                switch (tabs->shape) {
+                case QTabBar::RoundedNorth:
+                case QTabBar::TriangularNorth:
+                    drawDivider(*painter, rect.bottomLeft(), rect.width(), false, surface(tabs));
+                    break;
+                case QTabBar::RoundedSouth:
+                case QTabBar::TriangularSouth:
+                    drawDivider(*painter, rect.topLeft(), rect.width(), false, surface(tabs));
+                    break;
+                case QTabBar::RoundedWest:
+                case QTabBar::TriangularWest:
+                    drawDivider(*painter, rect.topRight(), rect.height(), true, surface(tabs));
+                    break;
+                case QTabBar::RoundedEast:
+                case QTabBar::TriangularEast:
+                    drawDivider(*painter, rect.topLeft(), rect.height(), true, surface(tabs));
+                    break;
+                }
+                return;
+            }
         }
         if (element == PE_Frame && m_application == Application::Dolphin && widget && widget->inherits("DolphinStatusBar")) {
             // The floating status pill is drawn over the item view in the same backing store.
             painter->save();
-            painter->setRenderHint(QPainter::Antialiasing);
             painter->setCompositionMode(QPainter::CompositionMode_Source);
-            painter->fillPath(Chengyu::glassPopupOutline(QRectF(option->rect)), widgetTint());
+            Chengyu::drawPopupSurface(*painter, option->rect, surface(option));
             painter->restore();
+            return;
         }
-        if (element == PE_PanelMenu || element == PE_PanelTipLabel || (element == PE_Widget && isGlassWindow(widget))) {
-            if (element != PE_Widget || isPopup(widget)) {
-                Chengyu::drawPopupSurface(*painter, option->rect, widgetTint(), option->palette.color(QPalette::WindowText));
-            } else {
-                painter->save();
-                painter->setCompositionMode(QPainter::CompositionMode_Source);
-                if (m_application == Application::Settings) {
-                    // Quick widgets supply their own tint when composing into the window.
-                    QRegion background(option->rect);
-                    for (const auto *quick : widget->findChildren<QQuickWidget *>()) {
-                        if (quick->isVisible()) {
-                            background -= QRect(quick->mapTo(widget, QPoint()), quick->size());
-                        }
-                    }
-                    painter->fillRect(option->rect, Qt::transparent);
-                    painter->setClipRegion(background, Qt::IntersectClip);
-                }
-                painter->fillRect(option->rect, widgetTint());
-                painter->restore();
+        if (element == PE_PanelMenu || element == PE_PanelTipLabel) {
+            Chengyu::drawPopupSurface(*painter, option->rect, surface(option));
+            return;
+        }
+        if (element == PE_Widget && isGlassWindow(widget)) {
+            if (isPopup(widget)) {
+                Chengyu::drawPopupSurface(*painter, option->rect, surface(option));
+                return;
             }
+            if (!glassActive()) {
+                painter->fillRect(option->rect, QApplication::palette().color(QPalette::Window));
+                return;
+            }
+            painter->save();
+            painter->setCompositionMode(QPainter::CompositionMode_Source);
+            if (m_application == Application::Settings) {
+                // Quick widgets supply their own tint when composing into the window.
+                QRegion background(option->rect);
+                for (const auto *quick : widget->findChildren<QQuickWidget *>()) {
+                    if (quick->isVisible() && quick->window() == widget) {
+                        background -= quick->visibleRegion().translated(quick->mapTo(widget, QPoint()));
+                    }
+                }
+                painter->fillRect(option->rect, Qt::transparent);
+                painter->setClipRegion(background, Qt::IntersectClip);
+            }
+            painter->fillRect(option->rect, widgetTint());
+            painter->restore();
             return;
         }
 
@@ -196,7 +366,7 @@ protected:
         if (followsTheme() && object == qApp && event->type() == QEvent::ApplicationPaletteChange && !m_refreshingMaterial) {
             m_materialRefresh.start(0);
         }
-        if (m_application == Application::Dolphin && event->type() == QEvent::Create) {
+        if (m_application != Application::Terminal && event->type() == QEvent::Create) {
             auto *widget = qobject_cast<QWidget *>(object);
             if (widget && (widget->windowType() == Qt::Window || widget->windowType() == Qt::Dialog)) {
                 // The native surface can be created before QWidget style polish.
@@ -205,27 +375,39 @@ protected:
                 widget->setAttribute(Qt::WA_NoSystemBackground, false);
             }
         }
-        if (m_application == Application::Dolphin && event->type() == QEvent::PaletteChange) {
-            auto *widget = qobject_cast<QWidget *>(object);
-            if (widget && widget->inherits("KItemListContainerViewport")) {
-                updateFileViewMaterial(widget);
+        if (settingsGlass() && (event->type() == QEvent::Show || event->type() == QEvent::Hide
+                               || event->type() == QEvent::Move || event->type() == QEvent::Resize)) {
+            if (auto *quick = qobject_cast<QQuickWidget *>(object)) {
+                quick->window()->update();
+            }
+        }
+        if (event->type() == QEvent::PaletteChange) {
+            if (auto *view = qobject_cast<QAbstractItemView *>(object); isFileDialogContent(view)) {
+                updateViewportBackground(view->viewport());
+            }
+            if (m_application == Application::Dolphin) {
+                auto *widget = qobject_cast<QWidget *>(object);
+                if (widget && widget->inherits("KItemListContainerViewport")) {
+                    updateViewportBackground(widget);
+                }
+            } else if (m_application == Application::Settings) {
+                if (auto *header = qobject_cast<QHeaderView *>(object)) {
+                    updateViewportBackground(header->viewport());
+                }
             }
         }
         if (event->type() != QEvent::Show && event->type() != QEvent::Resize) {
             return false;
         }
         auto *window = qobject_cast<QWidget *>(object);
-        if (!isGlassWindow(window) || window->rect().isEmpty() || (!followsTheme() && qobject_cast<QMainWindow *>(window))) {
+        if (!isGlassWindow(window) || window->rect().isEmpty() || usesProfileBlur(window)) {
             return false;
         }
-        auto *handle = window->windowHandle();
-        if (!handle) {
-            return false;
+        // The whole-window blur follows the surface size. Only rounded popup
+        // regions need to be recalculated on a resize.
+        if (event->type() == QEvent::Show || isPopup(window)) {
+            updateBlur(window);
         }
-
-        // Konsole's profile already drives blur on the main window.
-        const auto region = isPopup(window) ? Chengyu::glassPopupRegion(window->rect()) : QRegion();
-        KWindowEffects::enableBlurBehind(handle, !followsTheme() || m_glass, region);
         if (m_application == Application::Settings && event->type() == QEvent::Resize) {
             window->update();
         }
@@ -233,39 +415,92 @@ protected:
     }
 
 private:
+    bool isFileDialogContent(const QWidget *widget) const
+    {
+        return (m_application == Application::Shell || m_application == Application::Dolphin)
+            && widget && qobject_cast<const QDialog *>(widget->window());
+    }
+
+    bool glassControls() const
+    {
+        return m_application != Application::Terminal && glassActive();
+    }
+
+    bool settingsGlass() const
+    {
+        return m_application == Application::Settings && glassActive();
+    }
+
+    void updateBlur(QWidget *window)
+    {
+        auto *handle = window->windowHandle();
+        if (!handle || !handle->handle() || usesProfileBlur(window)) {
+            return;
+        }
+        const bool enabled = glassActive();
+        const QRegion region = enabled && isPopup(window) ? Chengyu::glassPopupRegion(window->rect()) : QRegion();
+        KWindowEffects::enableBlurBehind(handle, enabled, region);
+    }
+
+    bool glassActive() const
+    {
+        return followsTheme() ? m_glass : Chengyu::glassEnabled();
+    }
+
+    QColor surface(const QStyleOption *option) const
+    {
+        return glassActive() ? widgetTint() : option->palette.color(QPalette::Window);
+    }
+
+    static void drawDivider(QPainter &painter, const QPoint &start, int length, bool vertical, const QColor &surface)
+    {
+        const qreal thickness = 1 / painter.device()->devicePixelRatioF();
+        const QSizeF size(vertical ? thickness : length, vertical ? length : thickness);
+        painter.fillRect(QRectF(start, size), Chengyu::surfaceEdge(surface, true));
+    }
+
     bool followsTheme() const
     {
-        return m_application != Application::Terminal;
+        return m_application != Application::Terminal || Chengyu::isSession();
+    }
+
+    bool usesProfileBlur(const QWidget *window) const
+    {
+        // Konsole's profile drives blur for the terminal scene.
+        return m_application == Application::Terminal && qobject_cast<const QMainWindow *>(window);
     }
 
     QString colorSchemePath() const
     {
+        if (m_application == Application::Shell) {
+            if (!m_plasmaTheme.startsWith(u"chengyu-")) {
+                return {};
+            }
+            return QStandardPaths::locate(QStandardPaths::GenericDataLocation,
+                                          QStringLiteral("plasma/desktoptheme/") + m_plasmaTheme + QStringLiteral("/colors"));
+        }
         if (m_glass) {
             return glassColorScheme();
         }
-        if (m_application == Application::Dolphin) {
-            // The file manager can keep its previous palette while KDE reloads the system scheme.
-            if (m_plasmaTheme == u"chengyu-light" || m_plasmaTheme == u"chengyu-dark") {
-                return QStandardPaths::locate(QStandardPaths::GenericDataLocation,
-                                              m_plasmaTheme == u"chengyu-light" ? QStringLiteral("color-schemes/ChengyuLight.colors")
-                                                                               : QStringLiteral("color-schemes/ChengyuDark.colors"));
-            }
+        if (m_plasmaTheme == u"chengyu-light" || m_plasmaTheme == u"chengyu-dark") {
+            // The application can keep its previous palette while KDE reloads the system scheme.
+            return QStandardPaths::locate(QStandardPaths::GenericDataLocation,
+                                          m_plasmaTheme == u"chengyu-light" ? QStringLiteral("color-schemes/ChengyuLight.colors")
+                                                                           : QStringLiteral("color-schemes/ChengyuDark.colors"));
         }
         return {};
     }
 
-    void updateFileViewMaterial(QWidget *viewport)
+    void updateViewportBackground(QWidget *viewport)
     {
-        if (!m_glass) {
-            return;
-        }
-
-        // Dolphin gives the inactive split pane its own translucent background.
+        // Table headers and file views fill their viewports separately from the frame.
         const auto role = viewport->backgroundRole();
         QPalette palette = viewport->palette();
         for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
-            QColor background = palette.color(group, role);
-            background.setAlpha(0);
+            QColor background = QApplication::palette().color(group, role);
+            if (m_glass) {
+                background.setAlpha(0);
+            }
             palette.setColor(group, role, background);
         }
         if (palette != viewport->palette()) {
@@ -282,7 +517,10 @@ private:
         }
         // The scene graph clears the texture directly and blends it as premultiplied alpha.
         const QColor tint = QColor::fromRgba(qPremultiply(widgetTint().rgba()));
-        quick->setClearColor(m_glass ? tint : QApplication::palette().color(QPalette::Window));
+        const auto color = m_glass ? tint : QApplication::palette().color(QPalette::Window);
+        if (quick->quickWindow()->color() != color) {
+            quick->setClearColor(color);
+        }
     }
 
     void readMaterial()
@@ -306,8 +544,13 @@ private:
         readMaterial();
         const QString path = colorSchemePath();
         auto config = KSharedConfig::openConfig(path.isEmpty() ? QStringLiteral("kdeglobals") : path);
-        qApp->setProperty("KDE_COLOR_SCHEME_PATH", path);
-        QApplication::setPalette(KColorScheme::createApplicationPalette(config));
+        if (qApp->property("KDE_COLOR_SCHEME_PATH").toString() != path) {
+            qApp->setProperty("KDE_COLOR_SCHEME_PATH", path);
+        }
+        const auto palette = KColorScheme::createApplicationPalette(config);
+        if (palette != QApplication::palette()) {
+            QApplication::setPalette(palette);
+        }
         for (auto *window : QApplication::topLevelWidgets()) {
             if (isGlassWindow(window)) {
                 updateWindowMaterial(window);
@@ -322,10 +565,7 @@ private:
                 updateQuickSurface(quick);
             }
         }
-        if (auto *handle = window->windowHandle()) {
-            const auto region = isPopup(window) ? Chengyu::glassPopupRegion(window->rect()) : QRegion();
-            KWindowEffects::enableBlurBehind(handle, m_glass, region);
-        }
+        updateBlur(window);
         window->update();
     }
 
@@ -355,6 +595,9 @@ public:
         }
         if (key.compare(QStringLiteral("ChengyuDolphin"), Qt::CaseInsensitive) == 0) {
             return new GlassStyle(GlassStyle::Application::Dolphin);
+        }
+        if (key.compare(QStringLiteral("ChengyuShell"), Qt::CaseInsensitive) == 0) {
+            return new GlassStyle(GlassStyle::Application::Shell);
         }
         return nullptr;
     }

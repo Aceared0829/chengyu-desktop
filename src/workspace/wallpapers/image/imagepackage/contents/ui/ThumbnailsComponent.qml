@@ -21,7 +21,7 @@ Item {
     property alias view: wallpapersGrid.view
     property var screenSize: Qt.size(Screen.width, Screen.height)
 
-
+    readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
     readonly property QtObject imageModel: (configDialog.currentWallpaper === "org.kde.image") ? sortedWallpaperModel : imageWallpaper.slideFilterModel
 
     KItemModels.KSortFilterProxyModel  {
@@ -84,8 +84,15 @@ Item {
         // FIXME: can't make it a header of the grid view due to the lack of a
         // headerPositioning: property; see https://bugreports.qt.io/browse/QTBUG-117035.
         Kirigami.InlineViewHeader {
+            id: galleryHeader
             Layout.fillWidth: true
             text: i18nd("plasma_wallpaper_org.kde.image", "Images")
+            Binding {
+                target: galleryHeader.background
+                property: "color"
+                when: thumbnailsComponent.glass
+                value: Qt.alpha(Kirigami.Theme.textColor, 0.04)
+            }
             actions: [
                 Kirigami.Action {
                     icon.name: "list-add-symbolic"
@@ -128,7 +135,7 @@ Item {
 
             Kirigami.Theme.inherit: false
             Kirigami.Theme.colorSet: Kirigami.Theme.View
-            color: Kirigami.Theme.backgroundColor
+            color: thumbnailsComponent.glass ? "transparent" : Kirigami.Theme.backgroundColor
 
             KCM.GridView {
                 id: wallpapersGrid

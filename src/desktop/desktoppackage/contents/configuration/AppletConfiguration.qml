@@ -32,6 +32,15 @@ Rectangle {
     readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
     color: glass ? "transparent" : Kirigami.Theme.backgroundColor
 
+    component SectionSeparator: Kirigami.Separator {
+        implicitWidth: 1 / Screen.devicePixelRatio
+        implicitHeight: implicitWidth
+        Binding on color {
+            when: typeof chengyuSectionDivider !== "undefined"
+            value: when ? chengyuSectionDivider : "transparent"
+        }
+    }
+
     property bool isContainment: false
 
     property ConfigModel globalConfigModel:  globalAppletConfigModel
@@ -345,7 +354,7 @@ Rectangle {
         }
     }
 
-    Kirigami.Separator {
+    SectionSeparator {
         anchors {
             left: parent.left
             right: parent.right
@@ -353,7 +362,7 @@ Rectangle {
         }
         z: 1
     }
-    Kirigami.Separator {
+    SectionSeparator {
         id: verticalSeparator
         anchors {
             top: parent.top
@@ -451,7 +460,7 @@ Rectangle {
                 }
             }
             background: Item {
-                Kirigami.Separator {
+                SectionSeparator {
                     id: bottomSeparator
                     visible: (app.pageStack.currentItem
                         && app.pageStack.currentItem.flickable

@@ -41,32 +41,36 @@ Item {
         name: "GlassPopup"
         when: windowShown
 
-        function test_popupAndSubmenu() {
-            box.popup.open();
-            tryVerify(() => box.popup.opened);
-            const backdrop = box.popup.background;
-            compare(backdrop.canBlur, page.GraphicsInfo.shaderType === GraphicsInfo.RhiShader);
+        function verifyTint(backdrop, tint) {
             const point = backdrop.mapToItem(null, backdrop.width - 15, backdrop.height - 12);
             const image = grabImage(page.Window.window.contentItem);
             const x = Math.round(point.x);
             const y = Math.round(point.y);
-            if (backdrop.canBlur) {
-                verify(Math.abs(image.red(x, y) - 95) < 18, "The RHI shader must draw the tinted backdrop");
-            } else {
-                verify(Math.abs(image.blue(x, y) - 31) > 30, "The fallback must cover the orange page");
-            }
-            box.popup.close();
-            tryVerify(() => !box.popup.visible);
+            const expectedRed = tint.r * 255 * tint.a + 235 * (1 - tint.a);
+            verify(Math.abs(image.red(x, y) - expectedRed) < 8, "The menu must keep the same tint over the page");
+        }
 
+        function test_popupAndSubmenu_data() {
+            return [
+                { tag: "dark glass", theme: "chengyu-dark-glass", tint: Chengyu.Material.darkPopupTint },
+                { tag: "light glass", theme: "chengyu-light-glass", tint: Chengyu.Material.lightPopupTint }
+            ];
+        }
+
+        function test_popupAndSubmenu(data) {
+            page.chengyuPlasmaTheme = data.theme;
+            for (let attempt = 0; attempt < 3; ++attempt) {
+                box.popup.open();
+                tryVerify(() => box.popup.opened);
+                verifyTint(box.popup.background, data.tint);
+                box.popup.close();
+                tryVerify(() => !box.popup.visible);
+            }
             menu.open();
             tryVerify(() => menu.opened);
             submenu.open();
             tryVerify(() => submenu.opened);
-            const source = submenu.background.page;
-            verify(source !== null);
-            for (let item = submenu.background; item; item = item.parent) {
-                verify(item !== source, "A submenu cannot capture itself");
-            }
+            compare(submenu.background.color, data.tint);
             submenu.close();
             menu.close();
         }

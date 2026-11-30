@@ -8,9 +8,5 @@ Desktop.Menu {
 
     popupType: Controls.Popup.Item
 
-    background: GlassBackdrop {
-        anchorItem: control.parent
-        popupVisible: control.visible
-        popupPosition: Qt.point(control.x, control.y)
-    }
+    background: GlassBackdrop {}
 }

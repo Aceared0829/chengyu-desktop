@@ -322,7 +322,8 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
             const BorderOutline outline = borderItem->outline();
             const int thickness = std::round(outline.thickness() * context->renderTargetScale);
             const RectF outerRect = borderItem->rect().scaled(context->renderTargetScale).rounded();
-            const RectF innerRect = outerRect.adjusted(thickness, thickness, -thickness, -thickness);
+            const bool inset = borderItem->isInset();
+            const RectF clipRect = inset ? outerRect : outerRect.adjusted(thickness, thickness, -thickness, -thickness);
             context->renderNodes.append(RenderNode{
                 .traits = ShaderTrait::Border,
                 .geometry = std::move(geometry),
@@ -331,12 +332,12 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
                 .hasAlpha = true,
                 .colorDescription = borderItem->colorDescription(),
                 .renderingIntent = borderItem->renderingIntent(),
-                .box = QVector4D(innerRect.x() + innerRect.width() * 0.5,
-                                 innerRect.y() + innerRect.height() * 0.5,
-                                 innerRect.width() * 0.5,
-                                 innerRect.height() * 0.5),
+                .box = QVector4D(clipRect.x() + clipRect.width() * 0.5,
+                                 clipRect.y() + clipRect.height() * 0.5,
+                                 clipRect.width() * 0.5,
+                                 clipRect.height() * 0.5),
                 .borderRadius = outline.radius().scaled(context->renderTargetScale).rounded().toVector(),
-                .borderThickness = thickness,
+                .borderThickness = inset ? -thickness : thickness,
                 .borderColor = outline.color(),
                 .paintHole = hole,
             });

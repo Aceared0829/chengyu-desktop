@@ -7,15 +7,16 @@
 #include <KWindowEffects>
 #include <QPainter>
 #include <QPainterPath>
+#include <QStyleOption>
 
 namespace Chengyu
 {
 
-inline QPainterPath glassPopupOutline(const QRectF &bounds)
+inline QPainterPath glassPopupOutline(const QRectF &bounds, qreal inset = 0)
 {
-    constexpr qreal radius = 10;
+    const qreal radius = 10 - inset;
     QPainterPath shape;
-    shape.addRoundedRect(bounds, radius, radius);
+    shape.addRoundedRect(bounds.adjusted(inset, inset, -inset, -inset), radius, radius);
     return shape;
 }
 
@@ -38,26 +39,42 @@ inline QColor glassWidgetTint()
     return tint;
 }
 
-inline void drawPopupSurface(QPainter &painter, const QRect &rect, const QColor &surface, QColor edgeColor)
+inline void drawGlassControl(QPainter &painter, const QStyleOption &option, const QColor &surface)
 {
-    const QRectF bounds = QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5);
-    const auto shape = glassPopupOutline(bounds);
-    QLinearGradient edge(bounds.topLeft(), bounds.bottomLeft());
-    edgeColor.setAlphaF(0.30);
-    edge.setColorAt(0, edgeColor);
-    edgeColor.setAlphaF(0.12);
-    edge.setColorAt(1, edgeColor);
+    const bool pressed = option.state & (QStyle::State_Sunken | QStyle::State_On);
+    const bool hovered = option.state & QStyle::State_MouseOver;
+    const bool enabled = option.state & QStyle::State_Enabled;
+    const bool focused = option.state & QStyle::State_HasFocus;
+    QColor sheen = pressed ? option.palette.color(QPalette::Highlight) : glassForeground();
+    sheen.setAlphaF(pressed ? 0.31 : !enabled ? 0.07 : hovered ? 0.19 : 0.13);
+    QColor edge = focused ? option.palette.color(QPalette::Highlight) : surfaceEdge(surface, true);
+
+    const qreal inset = 0.5 / painter.device()->devicePixelRatioF();
+    const auto rect = QRectF(option.rect).adjusted(inset, inset, -inset, -inset);
+    QLinearGradient fill(rect.topLeft(), rect.bottomLeft());
+    fill.setColorAt(0, sheen);
+    sheen.setAlphaF(sheen.alphaF() * 0.5);
+    fill.setColorAt(1, sheen);
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setBrush(fill);
+    painter.setPen(QPen(edge, 0));
+    painter.drawRoundedRect(rect, 5, 5);
+    painter.restore();
+}
+
+inline void drawPopupSurface(QPainter &painter, const QRect &rect, const QColor &surface)
+{
+    const auto shape = glassPopupOutline(rect);
+    const qreal inset = 0.5 / painter.device()->devicePixelRatioF();
+    const auto outline = glassPopupOutline(rect, inset);
 
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
     painter.fillPath(shape, surface);
-    painter.strokePath(shape, QPen(edge, 1));
+    painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+    painter.strokePath(outline, QPen(surfaceEdge(surface), 0));
     painter.restore();
-}
-
-inline void drawGlassPopup(QPainter &painter, const QRect &rect, const QColor &edgeColor)
-{
-    drawPopupSurface(painter, rect, glassWidgetTint(), edgeColor);
 }
 
 }

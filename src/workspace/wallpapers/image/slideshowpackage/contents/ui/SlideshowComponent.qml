@@ -196,7 +196,8 @@ ColumnLayout {
                 background: Rectangle {
                     Kirigami.Theme.inherit: false
                     Kirigami.Theme.colorSet: Kirigami.Theme.View
-                    color: Kirigami.Theme.backgroundColor
+                    color: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
+                        ? "transparent" : Kirigami.Theme.backgroundColor
                 }
 
                 ListView {

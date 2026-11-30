@@ -31,7 +31,7 @@ docs/             源码基线与开发文档
 - 四套预设的窗口左上角都使用红色关闭、黄色最小化和绿色最大化或还原按钮。鼠标使用 WhiteSur-cursors 指针，安装澄屿的设备需要同时安装这套指针。
 - Konsole 随澄屿预设启动。两套玻璃主题使用同一个不透明度，玻璃底色有轻微差异。应用内容使用预设提供的亮色或暗色配色。
 
-两套玻璃主题使用 65% 的底色不透明度和轻模糊。玻璃底色和不透明度定义在 [glass.ini](defaults/appearance/glass.ini)，安装时从同一份配置生成桌面表面和 Konsole 配色。
+两套玻璃主题使用 76% 的底色不透明度和轻模糊，控制亮背景透过玻璃后的亮度。玻璃底色、文字和边线定义在 [glass.ini](defaults/appearance/glass.ini)，安装时从同一份配置生成桌面表面和 Konsole 配色。
 
 [默认主题包](defaults/org.chengyu.desktop)保存首次登录布局和外观。
 

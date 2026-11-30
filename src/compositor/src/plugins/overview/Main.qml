@@ -10,6 +10,7 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.kwin as KWinComponents
 import org.kde.kwin.private.effects
 import org.kde.milou as Milou
@@ -23,6 +24,8 @@ FocusScope {
 
     readonly property KWinComponents.QuickSceneEffect effect: KWinComponents.SceneView.effect
     readonly property KWinComponents.Output targetScreen: KWinComponents.SceneView.screen
+    readonly property bool chengyuTheme: KSvg.ImageSet.imageSetName.startsWith("chengyu-")
+    readonly property bool glass: chengyuTheme && KSvg.ImageSet.imageSetName.endsWith("-glass")
 
     readonly property bool lightBackground: Math.max(Kirigami.Theme.backgroundColor.r,
                                                      Kirigami.Theme.backgroundColor.g,
@@ -310,14 +313,22 @@ FocusScope {
     }
 
     Rectangle {
-        id: underlay
         anchors.fill: parent
+        visible: !container.glass
         opacity: 0.7
         color: Kirigami.Theme.backgroundColor
+    }
 
-        TapHandler {
-            onTapped: effect.deactivate();
-        }
+    KSvg.FrameSvgItem {
+        anchors.fill: parent
+        visible: container.glass
+        imagePath: "widgets/background"
+        enabledBorders: KSvg.FrameSvg.NoBorder
+    }
+
+    Item {
+        anchors.fill: parent
+        TapHandler { onTapped: effect.deactivate() }
     }
 
     Item {
@@ -340,6 +351,16 @@ FocusScope {
         anchors.bottom: container.verticalDesktopBar ? parent.bottom : undefined
         height: bar.implicitHeight + 2 * Kirigami.Units.smallSpacing
         width: bar.implicitWidth + 2 * Kirigami.Units.smallSpacing
+
+        KSvg.SvgItem {
+            visible: container.chengyuTheme
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            width: container.verticalDesktopBar ? 1 / Screen.devicePixelRatio : parent.width
+            height: container.verticalDesktopBar ? parent.height : 1 / Screen.devicePixelRatio
+            imagePath: "widgets/line"
+            elementId: container.verticalDesktopBar ? "vertical-line" : "horizontal-line"
+        }
 
         DesktopBar {
             id: bar

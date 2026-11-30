@@ -8,9 +8,5 @@ Desktop.ComboBox {
 
     popup.popupType: Controls.Popup.Item
 
-    popup.background: GlassBackdrop {
-        anchorItem: control
-        popupVisible: control.popup.visible
-        popupPosition: Qt.point(control.popup.x, control.popup.y)
-    }
+    popup.background: GlassBackdrop {}
 }

@@ -248,27 +248,30 @@ ExpoCell {
             anchors.verticalCenter: thumbSource.bottom
             anchors.verticalCenterOffset: -Math.round(height / 4) * scale
             visible: !thumb.activeHidden && !activeDragHandler.active && !returnAnimation.running
-            PC3.Label {
-                id: caption
-                visible: thumb.window.caption.length > 0 && thumb.windowTitleVisible
-                width: thumb.width
-                maximumLineCount: 1
-                anchors.top: parent.bottom
-                anchors.topMargin: Kirigami.Units.smallSpacing
-                anchors.horizontalCenter: parent.horizontalCenter
-                elide: Text.ElideRight
-                text: thumb.window.caption
-                color: Kirigami.Theme.textColor
-                textFormat: Text.PlainText
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                background: Rectangle {
-                    anchors.centerIn: parent
-                    height: parent.contentHeight + Kirigami.Units.smallSpacing
-                    width: parent.contentWidth + Kirigami.Units.smallSpacing
-                    color: Kirigami.Theme.backgroundColor
-                    radius: Kirigami.Units.cornerRadius
-                }
+        }
+
+        PC3.Label {
+            id: caption
+            visible: icon.visible && thumb.window.caption.length > 0 && thumb.windowTitleVisible
+            opacity: icon.opacity
+            width: thumb.width
+            maximumLineCount: 1
+            anchors.top: thumbSource.bottom
+            anchors.topMargin: Math.round(icon.height * icon.scale / 4) + Kirigami.Units.smallSpacing
+            anchors.horizontalCenter: icon.horizontalCenter
+            elide: Text.ElideRight
+            text: thumb.window.caption
+            color: Kirigami.Theme.textColor
+            font.weight: Font.DemiBold
+            textFormat: Text.PlainText
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            background: Rectangle {
+                anchors.centerIn: parent
+                height: parent.contentHeight + Kirigami.Units.smallSpacing
+                width: parent.contentWidth + Kirigami.Units.smallSpacing
+                color: Kirigami.Theme.backgroundColor
+                radius: Kirigami.Units.cornerRadius
             }
         }
 

@@ -1,21 +1,79 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from configparser import ConfigParser
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from xml.etree import ElementTree
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class DefaultResourcesTest(unittest.TestCase):
+    def test_text_on_glass_and_light_selection(self):
+        def rgb(value):
+            return tuple(map(int, value.split(",")[:3]))
+
+        def luminance(color):
+            channels = (channel / 255 for channel in color)
+            linear = (channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+                      for channel in channels)
+            return sum(weight * channel for weight, channel in zip((0.2126, 0.7152, 0.0722), linear))
+
+        def contrast(first, second):
+            dark, light = sorted((luminance(first), luminance(second)))
+            return (light + 0.05) / (dark + 0.05)
+
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory)
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
+            material = ConfigParser()
+            material.read(prefix / "share/chengyu/appearance/glass.ini")
+            opacity = material.getfloat("Glass", "Opacity")
+            themes = prefix / "share/plasma/desktoptheme"
+            for variant, tint_key in (("light-glass", "LightTint"), ("dark-glass", "Tint")):
+                tint = rgb(material["Glass"][tint_key])
+                glass_over_white = tuple(channel * opacity + 255 * (1 - opacity) for channel in tint)
+                palette = ConfigParser()
+                palette.read(themes / f"chengyu-{variant}/colors")
+                for role in ("ForegroundNormal", "ForegroundInactive", "ForegroundLink", "ForegroundNegative"):
+                    with self.subTest(variant=variant, role=role):
+                        self.assertGreaterEqual(contrast(rgb(palette["Colors:Window"][role]), glass_over_white), 4.5)
+                terminal = ConfigParser()
+                terminal.read(prefix / f"share/konsole/chengyu-{variant}.colorscheme")
+                self.assertGreaterEqual(contrast(rgb(terminal["Foreground"]["Color"]), glass_over_white), 4.5)
+
+            light = ConfigParser()
+            light.read(themes / "chengyu-light/colors")
+            selection = light["Colors:Selection"]
+            for role in ("ForegroundNormal", "ForegroundInactive", "ForegroundLink", "ForegroundNegative"):
+                with self.subTest(selection_role=role):
+                    self.assertGreaterEqual(contrast(rgb(selection[role]), rgb(selection["BackgroundNormal"])), 4.5)
+
     def test_install_and_upgrade(self):
         with tempfile.TemporaryDirectory() as directory:
             prefix = Path(directory)
             install = ["bash", ROOT / "scripts/install-defaults.sh", prefix]
             subprocess.run(install, check=True)
+
+            launcher = ConfigParser()
+            launcher.read(prefix / "share/chengyu/xdg/applications/org.kde.plasma-welcome.desktop", encoding="utf-8")
+            self.assertEqual(launcher["Desktop Entry"]["Exec"], "chengyu-welcome")
+            self.assertTrue(launcher["Desktop Entry"].getboolean("Hidden"))
+            services = ConfigParser()
+            services.read(prefix / "etc/xdg/kded5rc")
+            self.assertFalse(services["Module-kded_plasma_welcome"].getboolean("autoload"))
+            compositor = ConfigParser()
+            compositor.read(prefix / "etc/xdg/kwinrc")
+            self.assertFalse(compositor["Plugins"].getboolean("kwin4_effect_shapecornersEnabled"))
+            glass_theme = prefix / "share/plasma/desktoptheme/chengyu-dark-glass"
+            translucent_panel = ElementTree.parse(glass_theme / "widgets/panel-background.svg").getroot()
+            opaque_panel = ElementTree.parse(glass_theme / "solid/widgets/panel-background.svg").getroot()
+            self.assertLess(float(translucent_panel[0].get("fill-opacity")), 1.0)
+            self.assertEqual(float(opaque_panel[0].get("fill-opacity")), 1.0)
 
             legacy = [
                 "share/plasma/desktoptheme/MacTahoe-Glass/metadata.json",

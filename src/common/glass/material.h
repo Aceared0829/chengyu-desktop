@@ -30,7 +30,7 @@ inline QColor glassTint(bool light = false)
 {
     const auto readTint = [](bool lighter) {
         const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
-        const int alpha = 166;
+        const int alpha = 194;
         const QColor fallback = lighter ? QColor(43, 54, 70, alpha) : QColor(19, 29, 46, alpha);
         if (path.isEmpty()) {
             return fallback;
@@ -58,6 +58,61 @@ inline QColor glassTint(bool light = false)
     static const QColor darkTint = readTint(false);
     static const QColor lightTint = readTint(true);
     return light ? lightTint : darkTint;
+}
+
+inline QColor glassForeground()
+{
+    static const QColor foreground = [] {
+        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
+        const QColor fallback(248, 250, 252);
+        if (path.isEmpty()) {
+            return fallback;
+        }
+        const QSettings material(path, QSettings::IniFormat);
+        const auto color = QColor::fromString(u'#' + material.value(QStringLiteral("Glass/Foreground")).toString());
+        return color.isValid() ? color : fallback;
+    }();
+    return foreground;
+}
+
+inline QColor surfaceEdge(const QColor &surface, bool divider = false)
+{
+    struct Edges {
+        QColor onDark;
+        QColor onLight;
+        qreal outlineOpacity;
+        qreal dividerOpacity;
+    };
+    static const auto edges = [] {
+        Edges colors{QColor(216, 216, 216), QColor(48, 48, 48), 0.38, 0.24};
+        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
+        if (path.isEmpty()) {
+            return colors;
+        }
+        const QSettings material(path, QSettings::IniFormat);
+        const auto readColor = [&material](const QString &key, const QColor &fallback) {
+            const auto color = QColor::fromString(u'#' + material.value(key).toString());
+            return color.isValid() ? color : fallback;
+        };
+        const auto readOpacity = [&material](const QString &key, qreal fallback) {
+            bool ok = false;
+            const qreal opacity = material.value(key).toDouble(&ok);
+            return ok && opacity >= 0 && opacity <= 1 ? opacity : fallback;
+        };
+        colors.onDark = readColor(QStringLiteral("Glass/EdgeOnDark"), colors.onDark);
+        colors.onLight = readColor(QStringLiteral("Glass/EdgeOnLight"), colors.onLight);
+        colors.outlineOpacity = readOpacity(QStringLiteral("Glass/EdgeOpacity"), colors.outlineOpacity);
+        colors.dividerOpacity = readOpacity(QStringLiteral("Glass/DividerOpacity"), colors.dividerOpacity);
+        return colors;
+    }();
+    QColor edge = surface.lightnessF() > 0.5 ? edges.onLight : edges.onDark;
+    edge.setAlphaF(divider ? edges.dividerOpacity : edges.outlineOpacity);
+    return edge;
+}
+
+inline QColor solidTint(bool light)
+{
+    return light ? QColor(236, 241, 246) : QColor(26, 36, 42);
 }
 
 }

@@ -24,6 +24,8 @@ inline void setupAppletConfigMaterial(PlasmaQuick::ConfigView *view)
         const bool glass = isGlass(theme);
         view->rootContext()->setContextProperty(QStringLiteral("chengyuPlasmaTheme"), glass ? theme : QString());
         const auto tint = glass ? glassTint(theme == u"chengyu-light-glass") : QColor(Qt::transparent);
+        const auto surface = glass ? tint : solidTint(theme == u"chengyu-light");
+        view->rootContext()->setContextProperty(QStringLiteral("chengyuSectionDivider"), surfaceEdge(surface, true));
         view->setColor(QColor::fromRgba(qPremultiply(tint.rgba())));
         KWindowEffects::enableBlurBehind(view, glass);
     };

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3" viewBox="0 0 3 3">
+  <!-- The popup already draws the material and outline. Headings add one divider. -->
+  <g fill-opacity="0">
+    <rect id="header-topleft" x="0" y="0" width="1" height="1"/>
+    <rect id="header-top" x="1" y="0" width="1" height="1"/>
+    <rect id="header-topright" x="2" y="0" width="1" height="1"/>
+    <rect id="header-left" x="0" y="1" width="1" height="1"/>
+    <rect id="header-center" x="1" y="1" width="1" height="1"/>
+    <rect id="header-right" x="2" y="1" width="1" height="1"/>
+    <rect id="footer-left" x="0" y="1" width="1" height="1"/>
+    <rect id="footer-center" x="1" y="1" width="1" height="1"/>
+    <rect id="footer-right" x="2" y="1" width="1" height="1"/>
+    <rect id="footer-bottomleft" x="0" y="2" width="1" height="1"/>
+    <rect id="footer-bottom" x="1" y="2" width="1" height="1"/>
+    <rect id="footer-bottomright" x="2" y="2" width="1" height="1"/>
+  </g>
+  <g fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@">
+    <rect id="header-bottomleft" x="0" y="2" width="1" height="1"/>
+    <rect id="header-bottom" x="1" y="2" width="1" height="1"/>
+    <rect id="header-bottomright" x="2" y="2" width="1" height="1"/>
+    <rect id="footer-topleft" x="0" y="0" width="1" height="1"/>
+    <rect id="footer-top" x="1" y="0" width="1" height="1"/>
+    <rect id="footer-topright" x="2" y="0" width="1" height="1"/>
+  </g>
+</svg>

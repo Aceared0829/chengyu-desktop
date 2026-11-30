@@ -260,7 +260,12 @@ void DecorationItem::updateOutline()
     } else {
         const auto outline = BorderOutline::from(m_decoration->borderOutline());
         if (!m_outlineItem) {
-            m_outlineItem = std::make_unique<OutlinedBorderItem>(rect(), outline, this);
+            const bool inset = m_decoration->property("chengyuInsetOutline").toBool();
+            m_outlineItem = std::make_unique<OutlinedBorderItem>(rect(), outline, inset, inset ? parentItem() : this);
+            if (inset) {
+                // The inset stroke covers the edge of the client surface as well as the title bar.
+                m_outlineItem->setZ(1);
+            }
         } else {
             m_outlineItem->setOutline(outline);
         }
@@ -273,7 +278,7 @@ void DecorationItem::handleDecorationGeometryChanged()
     discardQuads();
 
     if (m_outlineItem) {
-        m_outlineItem->setInnerRect(rect());
+        m_outlineItem->setFrameRect(rect());
     }
 }
 
