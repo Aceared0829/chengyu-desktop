@@ -39,6 +39,10 @@ ContainmentItem {
     property ConfigOverlay configOverlay
 
     property bool isHorizontal: Plasmoid.formFactor !== PlasmaCore.Types.Vertical
+    // The panel window forwards edge clicks into these actual layout margins.
+    readonly property point appletSideMargins: isHorizontal
+        ? Qt.point(dropArea.x, width - dropArea.x - dropArea.width)
+        : Qt.point(dropArea.y, height - dropArea.y - dropArea.height)
     property int fixedWidth: 0
     property int fixedHeight: 0
     property bool hasSpacer

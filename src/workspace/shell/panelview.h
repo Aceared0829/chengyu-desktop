@@ -319,6 +319,7 @@ private:
     void positionAndResizePanel();
     void integrateScreen();
     void updateEditModeLabel();
+    QRectF containmentInputRect() const;
     bool containmentContainsPosition(const QPointF &point) const;
     QPointF positionAdjustedForContainment(const QPointF &point) const;
     bool edgeActivated() const;

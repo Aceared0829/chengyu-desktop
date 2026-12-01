@@ -117,6 +117,16 @@ class DefaultResourcesTest(unittest.TestCase):
             opaque_panel = ElementTree.parse(glass_theme / "solid/widgets/panel-background.svg").getroot()
             self.assertLess(float(translucent_panel[0].get("fill-opacity")), 1.0)
             self.assertEqual(float(opaque_panel[0].get("fill-opacity")), 1.0)
+            for variant in ("", "solid", "translucent"):
+                panel = ElementTree.parse(glass_theme / variant / "widgets/panel-background.svg").getroot()
+                elements = {node.get("id"): node for node in panel.iter() if node.get("id")}
+                for prefix_id, radius in (("", "14"), ("north-", "8")):
+                    with self.subTest(variant=variant, prefix=prefix_id):
+                        corner = elements[f"{prefix_id}topleft"][0]
+                        mask = elements[f"mask-{prefix_id}topleft"]
+                        self.assertEqual(corner.get("d"), mask.get("d"))
+                        self.assertIn(f"A {radius},{radius} 0 0 0", mask.get("d"))
+                        self.assertEqual(elements[f"{prefix_id}top"][1].get("height"), "0.75")
 
             legacy = [
                 "share/plasma/desktoptheme/MacTahoe-Glass/metadata.json",

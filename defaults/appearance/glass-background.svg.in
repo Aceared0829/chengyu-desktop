@@ -1,49 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+<svg xmlns="http://www.w3.org/2000/svg" width="@SIZE@" height="@SIZE@" viewBox="0 0 @SIZE@ @SIZE@">
   <g fill="rgb(@GLASS_TINT@)" fill-opacity="@GLASS_OPACITY@">
-    <rect id="center" x="10" y="10" width="2" height="2"/>
-    <g id="top">
-      <rect x="10" y="0" width="2" height="10"/>
-      <rect x="10" y="0" width="2" height="1" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <rect id="@PREFIX@center" x="@RADIUS@" y="@RADIUS@" width="2" height="2"/>
+    <g id="@PREFIX@top">
+      <rect x="@RADIUS@" y="0" width="2" height="@RADIUS@"/>
+      <rect x="@RADIUS@" y="0" width="2" height="@EDGE@" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
-    <g id="bottom">
-      <rect x="10" y="12" width="2" height="10"/>
-      <rect x="10" y="21" width="2" height="1" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <g id="@PREFIX@bottom">
+      <rect x="@RADIUS@" y="@MID_END@" width="2" height="@RADIUS@"/>
+      <rect x="@RADIUS@" y="@FAR_EDGE@" width="2" height="@EDGE@" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
-    <g id="left">
-      <rect x="0" y="10" width="10" height="2"/>
-      <rect x="0" y="10" width="1" height="2" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <g id="@PREFIX@left">
+      <rect x="0" y="@RADIUS@" width="@RADIUS@" height="2"/>
+      <rect x="0" y="@RADIUS@" width="@EDGE@" height="2" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
-    <g id="right">
-      <rect x="12" y="10" width="10" height="2"/>
-      <rect x="21" y="10" width="1" height="2" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <g id="@PREFIX@right">
+      <rect x="@MID_END@" y="@RADIUS@" width="@RADIUS@" height="2"/>
+      <rect x="@FAR_EDGE@" y="@RADIUS@" width="@EDGE@" height="2" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
-    <g id="topleft">
-      <path d="M 10,0 A 10,10 0 0 0 0,10 H 10 Z"/>
-      <path d="M 10,0 A 10,10 0 0 0 0,10 H 1 A 9,9 0 0 1 10,1 Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <g id="@PREFIX@topleft">
+      <path d="M @RADIUS@,0 A @RADIUS@,@RADIUS@ 0 0 0 0,@RADIUS@ H @RADIUS@ Z"/>
+      <path d="M @RADIUS@,0 A @RADIUS@,@RADIUS@ 0 0 0 0,@RADIUS@ H @EDGE@ A @INNER_RADIUS@,@INNER_RADIUS@ 0 0 1 @RADIUS@,@EDGE@ Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
-    <g id="topright">
-      <path d="M 12,0 A 10,10 0 0 1 22,10 H 12 Z"/>
-      <path d="M 12,0 A 10,10 0 0 1 22,10 H 21 A 9,9 0 0 0 12,1 Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <g id="@PREFIX@topright">
+      <path d="M @MID_END@,0 A @RADIUS@,@RADIUS@ 0 0 1 @SIZE@,@RADIUS@ H @MID_END@ Z"/>
+      <path d="M @MID_END@,0 A @RADIUS@,@RADIUS@ 0 0 1 @SIZE@,@RADIUS@ H @FAR_EDGE@ A @INNER_RADIUS@,@INNER_RADIUS@ 0 0 0 @MID_END@,@EDGE@ Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
-    <g id="bottomleft">
-      <path d="M 0,12 A 10,10 0 0 0 10,22 V 12 Z"/>
-      <path d="M 0,12 A 10,10 0 0 0 10,22 V 21 A 9,9 0 0 1 1,12 Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <g id="@PREFIX@bottomleft">
+      <path d="M 0,@MID_END@ A @RADIUS@,@RADIUS@ 0 0 0 @RADIUS@,@SIZE@ V @MID_END@ Z"/>
+      <path d="M 0,@MID_END@ A @RADIUS@,@RADIUS@ 0 0 0 @RADIUS@,@SIZE@ V @FAR_EDGE@ A @INNER_RADIUS@,@INNER_RADIUS@ 0 0 1 @EDGE@,@MID_END@ Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
-    <g id="bottomright">
-      <path d="M 22,12 A 10,10 0 0 1 12,22 V 12 Z"/>
-      <path d="M 22,12 A 10,10 0 0 1 12,22 V 21 A 9,9 0 0 0 21,12 Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
+    <g id="@PREFIX@bottomright">
+      <path d="M @SIZE@,@MID_END@ A @RADIUS@,@RADIUS@ 0 0 1 @MID_END@,@SIZE@ V @MID_END@ Z"/>
+      <path d="M @SIZE@,@MID_END@ A @RADIUS@,@RADIUS@ 0 0 1 @MID_END@,@SIZE@ V @FAR_EDGE@ A @INNER_RADIUS@,@INNER_RADIUS@ 0 0 0 @FAR_EDGE@,@MID_END@ Z" fill="#@EDGE_COLOR@" fill-opacity="@EDGE_OPACITY@"/>
     </g>
   </g>
   <!-- FrameSvg uses this opaque shape for input and blur at any fill opacity. -->
   <g fill="#ffffff">
-    <rect id="mask-center" x="10" y="10" width="2" height="2"/>
-    <rect id="mask-top" x="10" y="0" width="2" height="10"/>
-    <rect id="mask-bottom" x="10" y="12" width="2" height="10"/>
-    <rect id="mask-left" x="0" y="10" width="10" height="2"/>
-    <rect id="mask-right" x="12" y="10" width="10" height="2"/>
-    <path id="mask-topleft" d="M 10,0 A 10,10 0 0 0 0,10 H 10 Z"/>
-    <path id="mask-topright" d="M 12,0 A 10,10 0 0 1 22,10 H 12 Z"/>
-    <path id="mask-bottomleft" d="M 0,12 A 10,10 0 0 0 10,22 V 12 Z"/>
-    <path id="mask-bottomright" d="M 22,12 A 10,10 0 0 1 12,22 V 12 Z"/>
+    <rect id="mask-@PREFIX@center" x="@RADIUS@" y="@RADIUS@" width="2" height="2"/>
+    <rect id="mask-@PREFIX@top" x="@RADIUS@" y="0" width="2" height="@RADIUS@"/>
+    <rect id="mask-@PREFIX@bottom" x="@RADIUS@" y="@MID_END@" width="2" height="@RADIUS@"/>
+    <rect id="mask-@PREFIX@left" x="0" y="@RADIUS@" width="@RADIUS@" height="2"/>
+    <rect id="mask-@PREFIX@right" x="@MID_END@" y="@RADIUS@" width="@RADIUS@" height="2"/>
+    <path id="mask-@PREFIX@topleft" d="M @RADIUS@,0 A @RADIUS@,@RADIUS@ 0 0 0 0,@RADIUS@ H @RADIUS@ Z"/>
+    <path id="mask-@PREFIX@topright" d="M @MID_END@,0 A @RADIUS@,@RADIUS@ 0 0 1 @SIZE@,@RADIUS@ H @MID_END@ Z"/>
+    <path id="mask-@PREFIX@bottomleft" d="M 0,@MID_END@ A @RADIUS@,@RADIUS@ 0 0 0 @RADIUS@,@SIZE@ V @MID_END@ Z"/>
+    <path id="mask-@PREFIX@bottomright" d="M @SIZE@,@MID_END@ A @RADIUS@,@RADIUS@ 0 0 1 @MID_END@,@SIZE@ V @MID_END@ Z"/>
   </g>
 </svg>

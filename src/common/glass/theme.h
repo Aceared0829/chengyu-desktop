@@ -47,4 +47,9 @@ inline bool isGlass(QStringView plasmaTheme)
 {
     return plasmaTheme == u"chengyu-light-glass" || plasmaTheme == u"chengyu-dark-glass";
 }
+
+inline bool isPanelTheme(QStringView plasmaTheme)
+{
+    return plasmaTheme == u"chengyu-light" || plasmaTheme == u"chengyu-dark" || isGlass(plasmaTheme);
+}
 }
