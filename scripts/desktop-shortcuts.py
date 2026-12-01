@@ -76,11 +76,12 @@ def migrate_registered_defaults(profile, config):
         else:
             action, equals, value = line.partition("=")
             if equals and (
-                (group == "plasmashell" and action in REMOVED_SHELL_ACTIONS)
+                (group == "kwin" and action == "Edit Tiles")
+                or (group == "plasmashell" and action in REMOVED_SHELL_ACTIONS)
                 or (group == "ActivityManager" and action.startswith("switch-to-activity-"))
             ):
                 continue
-            if equals and group in ("kwin", "plasmashell") and action in profile[group]:
+            if equals and group in profile and action in profile[group]:
                 fields = value.split(",", 2)
                 if len(fields) == 3:
                     active = key_set(fields[0], r"\t")

@@ -46,7 +46,7 @@ class DefaultResourcesTest(unittest.TestCase):
                 "startkderc": "[General]\nsystemdBoot=force\n",
                 "kcminputrc": "[Mouse]\ncursorTheme=Breeze\n",
                 "kwinrc": "[org.kde.kdecoration2]\nButtonsOnLeft=\nButtonsOnRight=IAX\n",
-                "kglobalshortcutsrc": "[plasmashell]\nmanage activities=Meta+Y,none,Manage Activities\n",
+                "kglobalshortcutsrc": "[kwin]\nWalk Through Windows=Meta+Y,Alt+Tab,Walk Through Windows\n",
             }
             for name, content in preferences.items():
                 (user_config / name).write_text(content, encoding="utf-8")
@@ -54,6 +54,43 @@ class DefaultResourcesTest(unittest.TestCase):
             saved = subprocess.check_output(["bash", launcher], env=env, text=True)
             self.assertEqual(saved.splitlines(), ["custom-preset", "custom-plasma-theme", "force", "2", "true"])
             self.assertEqual({path.name: path.read_text(encoding="utf-8") for path in user_config.iterdir()}, preferences)
+
+    def test_session_migrates_factory_shortcuts_before_start(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix = root / "install"
+            config_home = root / "config"
+            legacy = config_home / "chengyu-desktop"
+            legacy.mkdir(parents=True)
+            shared = config_home / "kglobalshortcutsrc"
+            shared.write_text("[kwin]\nOverview=Meta+O,Meta+O,Shared binding\n", encoding="utf-8")
+            config = legacy / "kglobalshortcutsrc"
+            config.write_text(
+                "[kwin]\n"
+                r"Walk Through Windows=Alt+Tab\tMeta+R,Alt+Tab\tMeta+R,Window switcher" "\n"
+                "Walk Through Windows (Reverse)=none,Alt+Shift+Tab,Disabled by the user\n"
+                "Edit Tiles=Ctrl+Shift+T,Ctrl+Shift+T,Retired action\n"
+                "[services][org.kde.krunner.desktop]\n"
+                r"_launch=Alt+Space\tAlt+F2\tSearch,Alt+Space\tAlt+F2\tSearch,KRunner" "\n"
+                "RunClipboard=Meta+C,none,Custom binding\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
+            launcher = prefix / "bin/start-chengyu"
+            shutil.copy2(ROOT / "sessions/start-chengyu", launcher)
+            session = prefix / "bin/startplasma-wayland"
+            session.write_text('#!/bin/bash\ncat "$XDG_CONFIG_HOME/kglobalshortcutsrc"\n', encoding="utf-8")
+            session.chmod(0o755)
+            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(config_home), DBUS_SESSION_BUS_ADDRESS="test:address")
+            expected = (
+                "[kwin]\n"
+                "Walk Through Windows (Reverse)=none,Alt+Shift+Tab,Disabled by the user\n"
+                "[services][org.kde.krunner.desktop]\n"
+                "RunClipboard=Meta+C,none,Custom binding\n"
+            )
+            for _ in range(2):
+                self.assertEqual(subprocess.check_output(["bash", launcher], env=env, text=True), expected)
+            self.assertEqual(shared.read_text(encoding="utf-8"), "[kwin]\nOverview=Meta+O,Meta+O,Shared binding\n")
 
     @unittest.skipUnless(shutil.which("kreadconfig6"), "requires KDE configuration tooling")
     def test_session_inherits_input_configuration(self):
@@ -196,6 +233,9 @@ class DefaultResourcesTest(unittest.TestCase):
                 "share/plasma/desktoptheme/MacTahoe-Glass/metadata.json",
                 "share/plasma/shells/org.kde.plasma.desktop/contents/activitymanager/ActivityManager.qml",
                 "share/chengyu/notifications/background.svg",
+                "share/kwin/builtin-effects/tileseditor.json",
+                "lib/qt6/qml/org/kde/kwin/tileseditor/qmldir",
+                "lib/qt6/plugins/kwin/effects/configs/kwin_tileseditor_config.so",
                 "lib/qt6/plugins/plasma/kcms/systemsettings/kcm_activities.so",
                 "lib/plugins/plasma/containmentactions/org.kde.paste.so",
                 "lib/plugins/styles/libchengyuterminalstyle.so",

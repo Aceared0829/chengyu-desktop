@@ -895,21 +895,21 @@ void Workspace::initShortcuts()
     KGlobalAccel::setInverseShortcutActions(windowGrowVerticalAction, windowShrinkVerticalAction);
 
     initShortcut("Window Quick Tile Left", i18n("Quick Tile Window to the Left"),
-                 Qt::META | Qt::Key_Left, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Left), true);
+                 Qt::META | Qt::Key_Left, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Left), false);
     initShortcut("Window Quick Tile Right", i18n("Quick Tile Window to the Right"),
-                 Qt::META | Qt::Key_Right, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Right), true);
+                 Qt::META | Qt::Key_Right, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Right), false);
     initShortcut("Window Quick Tile Top", i18n("Quick Tile Window to the Top"),
-                 Qt::META | Qt::Key_Up, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Top), true);
+                 Qt::META | Qt::Key_Up, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Top), false);
     initShortcut("Window Quick Tile Bottom", i18n("Quick Tile Window to the Bottom"),
-                 Qt::META | Qt::Key_Down, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Bottom), true);
+                 Qt::META | Qt::Key_Down, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Bottom), false);
     initShortcut("Window Quick Tile Top Left", i18n("Quick Tile Window to the Top Left"),
-                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Top | QuickTileFlag::Left), true);
+                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Top | QuickTileFlag::Left), false);
     initShortcut("Window Quick Tile Bottom Left", i18n("Quick Tile Window to the Bottom Left"),
-                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Bottom | QuickTileFlag::Left), true);
+                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Bottom | QuickTileFlag::Left), false);
     initShortcut("Window Quick Tile Top Right", i18n("Quick Tile Window to the Top Right"),
-                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Top | QuickTileFlag::Right), true);
+                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Top | QuickTileFlag::Right), false);
     initShortcut("Window Quick Tile Bottom Right", i18n("Quick Tile Window to the Bottom Right"),
-                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Bottom | QuickTileFlag::Right), true);
+                 0, std::bind(&Workspace::quickTileWindow, this, QuickTileFlag::Bottom | QuickTileFlag::Right), false);
     QAction *switchWindowUpAction = initShortcut("Switch Window Up", i18n("Switch to Window Above"),
                                                  Qt::META | Qt::ALT | Qt::Key_Up, std::bind(static_cast<void (Workspace::*)(Direction)>(&Workspace::switchWindow), this, DirectionNorth), true);
     QAction *switchWindowDownAction = initShortcut("Switch Window Down", i18n("Switch to Window Below"),

@@ -3668,7 +3668,6 @@ static QuickTileMode combineQuickTileMode(QuickTileMode mode, QuickTileMode othe
 
 void Window::handleQuickTileShortcut(QuickTileMode mode)
 {
-    QPointF tileAtPoint = moveResizeGeometry().center();
     if (mode != QuickTileFlag::None) {
         const QuickTileMode oldMode = requestedQuickTileMode();
         if (oldMode == QuickTileMode(QuickTileFlag::None) && requestedMaximizeMode() == MaximizeMode::MaximizeRestore) {
@@ -3689,45 +3688,11 @@ void Window::handleQuickTileShortcut(QuickTileMode mode)
                 combined = mode;
             }
 
-            // If trying to tile to the side that the window is already tiled to, move the window to the next
-            // screen in that direction if it exists and swap the tile side.
-            if (combined == oldMode) {
-                LogicalOutput *currentOutput = moveResizeOutput();
-                LogicalOutput *nextOutput = currentOutput;
-                LogicalOutput *candidateOutput = currentOutput;
-                if ((mode & QuickTileFlag::Horizontal) == QuickTileMode(QuickTileFlag::Left)) {
-                    candidateOutput = workspace()->findOutput(nextOutput, Workspace::DirectionWest);
-                } else if ((mode & QuickTileFlag::Horizontal) == QuickTileMode(QuickTileFlag::Right)) {
-                    candidateOutput = workspace()->findOutput(nextOutput, Workspace::DirectionEast);
-                }
-                bool shiftHorizontal = candidateOutput != nextOutput;
-                nextOutput = candidateOutput;
-                if ((mode & QuickTileFlag::Vertical) == QuickTileMode(QuickTileFlag::Top)) {
-                    candidateOutput = workspace()->findOutput(nextOutput, Workspace::DirectionNorth);
-                } else if ((mode & QuickTileFlag::Vertical) == QuickTileMode(QuickTileFlag::Bottom)) {
-                    candidateOutput = workspace()->findOutput(nextOutput, Workspace::DirectionSouth);
-                }
-                bool shiftVertical = candidateOutput != nextOutput;
-                nextOutput = candidateOutput;
-
-                if (nextOutput != currentOutput) {
-                    // Move to other screen
-                    tileAtPoint = nextOutput->geometry().center();
-
-                    // Swap sides
-                    if (shiftHorizontal) {
-                        combined = (~combined & QuickTileFlag::Horizontal) | (combined & QuickTileFlag::Vertical);
-                    }
-                    if (shiftVertical) {
-                        combined = (~combined & QuickTileFlag::Vertical) | (combined & QuickTileFlag::Horizontal);
-                    }
-                }
-            }
-
-            mode = combined;
+            // Pressing the same edge shortcut again restores the floating geometry.
+            mode = combined == oldMode ? QuickTileMode(QuickTileFlag::None) : combined;
         }
     }
-    setQuickTileMode(mode, tileAtPoint);
+    setQuickTileModeAtCurrentPosition(mode);
 }
 
 void Window::handleCustomQuickTileShortcut(QuickTileMode mode)

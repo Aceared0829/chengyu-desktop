@@ -154,7 +154,6 @@ OverviewEffect::OverviewEffect()
     overviewAction->setAutoRepeat(false);
     const QList<QKeySequence> overviewShortcuts{
         QKeySequence(Qt::Key_Meta),
-        QKeySequence(Qt::META | Qt::Key_W),
         QKeySequence(Qt::META | Qt::Key_Tab),
     };
     KGlobalAccel::setGlobalShortcut(overviewAction, Chengyu::defaultShortcuts(QStringLiteral("kwin"), overviewAction->objectName(), overviewShortcuts));

@@ -223,7 +223,8 @@ void EffectsModel::loadBuiltInEffects(const KConfigGroup &kwinConfig)
         it.next();
 
         const KPluginMetaData metaData = KPluginMetaData::fromJsonFile(it.filePath());
-        if (!metaData.isValid()) {
+        // Older installs may still provide metadata for the removed tiling editor.
+        if (!metaData.isValid() || metaData.pluginId() == QStringLiteral("tileseditor")) {
             continue;
         }
 
