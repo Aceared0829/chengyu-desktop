@@ -58,6 +58,7 @@ def remove_obsolete_resources(prefix):
             "qml/org/kde/plasma/activityswitcher",
             "plugins/plasma/applets/org.kde.plasma.showActivityManager.so",
             "plugins/plasma/applets/org.kde.plasma.activitybar.so",
+            "plugins/plasma/containmentactions/org.kde.paste.so",
             "plugins/plasma/containmentactions/switchactivity.so",
             "plugins/plasma/kcms/systemsettings/kcm_activities.so",
             "plugins/styles/libchengyuterminalstyle.so",
@@ -176,7 +177,7 @@ def main(prefix):
                  "theme=Chengyu\nButtonsOnLeft=XIA\nButtonsOnRight=\n\n"
                  "[Desktops]\nRows=1\n\n[Plugins]\nchengyu-dynamic-workspacesEnabled=true\n"
                  "kwin4_effect_shapecornersEnabled=false\n")
-    install_text(config / "kcminputrc", "[Mouse]\ncursorTheme=WhiteSur-cursors\n")
+    install_text(config / "kcminputrc", (DEFAULTS / "xdg/kcminputrc").read_text())
 
 
 if __name__ == "__main__":

@@ -781,6 +781,17 @@ void ShellCorona::load()
     // TODO: a kconf_update script is needed
     QString configFileName(u"plasma-" + m_shell + u"-appletsrc");
 
+    KConfigGroup actionPlugins(KSharedConfig::openConfig(configFileName), QStringLiteral("ActionPlugins"));
+    for (const auto &containmentType : actionPlugins.groupList()) {
+        auto actions = actionPlugins.group(containmentType);
+        for (const auto &trigger : actions.keyList()) {
+            if (actions.readEntry(trigger, QString()) == u"org.kde.paste") {
+                actions.deleteEntry(trigger);
+            }
+        }
+        actions.sync();
+    }
+
     // Make sure all containments have screen numbers starting from 0 and are sequential
     sanitizeScreenLayout(configFileName);
 

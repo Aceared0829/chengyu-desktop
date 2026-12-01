@@ -16,4 +16,7 @@ export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QML_IMPORT_PATH="$prefix/lib/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="$prefix/lib/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
 
-exec /usr/lib/plasma-dbus-run-session-if-needed "$prefix/bin/startplasma-wayland"
+if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+    exec dbus-run-session -- "$prefix/bin/startplasma-wayland"
+fi
+exec "$prefix/bin/startplasma-wayland"

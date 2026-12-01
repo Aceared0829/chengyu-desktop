@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DefaultResourcesTest(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("kreadconfig6") and Path("/usr/lib/plasma-dbus-run-session-if-needed").is_file(),
+    @unittest.skipUnless(shutil.which("kreadconfig6") and shutil.which("dbus-run-session"),
                          "requires KDE Plasma session tooling")
     def test_session_start_preserves_user_preferences(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -30,11 +30,13 @@ class DefaultResourcesTest(unittest.TestCase):
             session.write_text("#!/bin/sh\nset -e\n"
                                "kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage\n"
                                "kreadconfig6 --file plasmarc --group Theme --key name\n"
-                               "kreadconfig6 --file startkderc --group General --key systemdBoot\n", encoding="utf-8")
+                               "kreadconfig6 --file startkderc --group General --key systemdBoot\n"
+                               "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key ClickMethod\n"
+                               "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key NaturalScroll\n", encoding="utf-8")
             session.chmod(0o755)
             env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config.parent))
             defaults = subprocess.check_output(["bash", launcher], env=env, text=True)
-            self.assertEqual(defaults.splitlines(), ["org.chengyu.desktop", "chengyu-dark-glass", "false"])
+            self.assertEqual(defaults.splitlines(), ["org.chengyu.desktop", "chengyu-dark-glass", "false", "2", "true"])
             self.assertEqual(list(user_config.iterdir()), [])
 
             preferences = {
@@ -49,7 +51,7 @@ class DefaultResourcesTest(unittest.TestCase):
                 (user_config / name).write_text(content, encoding="utf-8")
             subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True, env=env)
             saved = subprocess.check_output(["bash", launcher], env=env, text=True)
-            self.assertEqual(saved.splitlines(), ["custom-preset", "custom-plasma-theme", "force"])
+            self.assertEqual(saved.splitlines(), ["custom-preset", "custom-plasma-theme", "force", "2", "true"])
             self.assertEqual({path.name: path.read_text(encoding="utf-8") for path in user_config.iterdir()}, preferences)
 
     def test_text_on_glass_and_light_selection(self):
@@ -119,6 +121,7 @@ class DefaultResourcesTest(unittest.TestCase):
                 "share/plasma/shells/org.kde.plasma.desktop/contents/activitymanager/ActivityManager.qml",
                 "share/chengyu/notifications/background.svg",
                 "lib/qt6/plugins/plasma/kcms/systemsettings/kcm_activities.so",
+                "lib/plugins/plasma/containmentactions/org.kde.paste.so",
                 "lib/plugins/styles/libchengyuterminalstyle.so",
             ]
             for relative_path in legacy:
