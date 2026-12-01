@@ -73,6 +73,10 @@ scripts/build.sh
 
 已准备源码验收虚拟磁盘的机器，可以用 `scripts/start-vm.sh --source-defaults` 打开该虚拟机。它使用 `~/.local/share/chengyu-source-vm` 下的磁盘和启动文件，与默认的验收虚拟机使用不同的用户服务和 VNC 端口。
 
+电源管理依赖系统的 `systemsettings` 和 `powerdevil`。切换电源模式还需要 `power-profiles-daemon` 或提供 `org.freedesktop.UPower.PowerProfiles` 的兼容后端，可选档位由后端和硬件决定。构建完成后会检查默认会话的自启动项和运行时依赖，也可以在目标系统运行 `bash scripts/check-power-management.sh` 重新检查。
+
+请在正式澄屿会话或源码验收虚拟机里验证电源管理。嵌套预览的私有会话没有 PowerDevil，设置页会显示电源管理服务不可用。预览终端的 `powerprofilesctl` 仍会连接宿主机的系统总线，请在验收环境执行读写命令。
+
 ## 原生扩展
 
 澄屿的控制中心作为 Plasma QML 小组件接入，沿用现有系统服务。澄屿的视觉主题使用 Plasma 自己的主题机制，并在固定的 KWin 版本上验证菜单轮廓、模糊和可选折射。完成核心构建后，再将澄屿版本登记为单独的登录会话，验证输出、锁屏和门户。

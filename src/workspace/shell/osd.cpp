@@ -222,6 +222,8 @@ void Osd::powerProfileChanged(const QString &profile)
     } else if (profile == u"performance") {
         icon = QStringLiteral("battery-profile-performance");
         name = i18nc("Power profile was changed to performance mode, keep short", "Performance Mode");
+    } else {
+        return;
     }
     showText(icon, name);
 }
