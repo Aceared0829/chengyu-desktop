@@ -1,6 +1,6 @@
 pkgname=chengyu-desktop
-pkgver=1.0.0beta
-pkgrel=5
+pkgver=1.0.0
+pkgrel=1
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')
 url='https://github.com/ChengYuLinux/chengyu-desktop'
@@ -82,6 +82,8 @@ package() {
     local target="$pkgdir$_chengyu_prefix"
     local session="$pkgdir/usr/share/wayland-sessions/chengyu.desktop"
     local proxy_plugin=plasma/kcms/systemsettings_qwidgets/kcm_proxy.so
+    local brightness_applet=plasma/applets/org.kde.plasma.brightness.so
+    local brightness_qml=org/kde/plasma/private/brightnesscontrolplugin
     local component shortcut
     cp -a "$srcdir/stage/." "$pkgdir/"
     # Expose one desktop session while still providing the upstream ABI to service packages.
@@ -97,6 +99,10 @@ package() {
     install -d "$target/lib/plugins/${proxy_plugin%/*}"
     mv "$pkgdir/usr/lib/qt6/plugins/$proxy_plugin" "$target/lib/plugins/$proxy_plugin"
     mv "$pkgdir/usr/share/applications/kcm_proxy.desktop" "$target/share/applications/"
+    # PowerDevil installs its own applet at the same Qt paths.
+    install -d "$target/lib/plugins/${brightness_applet%/*}" "$target/lib/qml/${brightness_qml%/*}"
+    mv "$pkgdir/usr/lib/qt6/plugins/$brightness_applet" "$target/lib/plugins/$brightness_applet"
+    mv "$pkgdir/usr/lib/qt6/qml/$brightness_qml" "$target/lib/qml/$brightness_qml"
     install -Dm755 "$_project/sessions/start-chengyu" "$target/bin/start-chengyu"
     ln -s /usr/bin/startplasma-wayland "$target/bin/startplasma-wayland"
     install -Dm644 "$_project/sessions/chengyu.desktop" "$session"
