@@ -21,6 +21,8 @@ if [[ ! -x /usr/lib/org_kde_powerdevil || -z $autostart_entry ]]; then
     printf '%s\n' '电源管理：未找到 PowerDevil 或其会话自启动项，请检查 powerdevil 软件包。' >&2
 elif kreadconfig6 --file "$autostart_entry" --group 'Desktop Entry' --key Hidden --type bool --default false; then
     printf '电源管理：默认会话的 PowerDevil 自启动已被 %s 禁用。\n' "$autostart_entry" >&2
+elif [[ -z $(kreadconfig6 --file "$autostart_entry" --group 'Desktop Entry' --key Exec) ]]; then
+    printf '电源管理：PowerDevil 自启动项 %s 缺少启动命令。\n' "$autostart_entry" >&2
 fi
 
 if [[ ! -x /usr/bin/systemsettings ]] ||
