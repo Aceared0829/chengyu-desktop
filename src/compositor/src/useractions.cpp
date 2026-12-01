@@ -389,7 +389,7 @@ void UserActionsMenu::showHideActivityMenu()
     }
     const QStringList &openActivities_ = Workspace::self()->activities()->all();
     qCDebug(KWIN_CORE) << "activities:" << openActivities_.size();
-    if (openActivities_.size() < 2) {
+    if (!KAuthorized::authorizeControlModule(QStringLiteral("kcm_activities")) || openActivities_.size() < 2) {
         delete m_activityMenu;
         m_activityMenu = nullptr;
     } else {

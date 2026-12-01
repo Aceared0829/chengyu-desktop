@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import org.kde.config as KConfig
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
@@ -18,6 +19,8 @@ import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
     id: root
+
+    readonly property bool activitiesEnabled: KConfig.KAuthorized.authorizeControlModule("kcm_activities")
 
     property string lastActiveTaskName: ""
     property /*QIcon*/ var lastActiveTaskIcon: ""
@@ -67,12 +70,13 @@ PlasmoidItem {
         screenGeometry: Plasmoid.containment.screenGeometry
         activity: activityInfo.currentActivity
 
-        sortMode: Plasmoid.configuration.sortingStrategy
+        sortMode: !root.activitiesEnabled && Plasmoid.configuration.sortingStrategy === TaskManager.TasksModel.SortActivity
+            ? TaskManager.TasksModel.SortAlpha : Plasmoid.configuration.sortingStrategy
         groupMode: TaskManager.TasksModel.GroupDisabled
 
         filterByCurrentVirtualDesktop: Plasmoid.configuration.showOnlyCurrentDesktop
         filterByScreen: Plasmoid.configuration.showOnlyCurrentScreen
-        filterByActivity: Plasmoid.configuration.showOnlyCurrentActivity
+        filterByActivity: root.activitiesEnabled && Plasmoid.configuration.showOnlyCurrentActivity
         filterNotMinimized: Plasmoid.configuration.showOnlyMinimized
     }
 

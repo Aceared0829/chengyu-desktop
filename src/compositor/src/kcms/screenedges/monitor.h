@@ -45,7 +45,7 @@ public:
     void setEdgeHidden(int edge, bool set);
     bool edgeHidden(int edge) const;
     void clear();
-    void addEdgeItem(int edge, const QString &item);
+    void addEdgeItem(int edge, const QString &item, bool visible);
     void setEdgeItemEnabled(int edge, int index, bool enabled);
     bool edgeItemEnabled(int edge, int index) const;
     void selectEdgeItem(int edge, int index);

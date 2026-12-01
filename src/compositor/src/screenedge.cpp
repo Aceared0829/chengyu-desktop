@@ -38,6 +38,7 @@
 #include "screenlocker_interface.h"
 #endif
 // frameworks
+#include <KAuthorized>
 #include <KConfigGroup>
 // Qt
 #include <QAbstractEventDispatcher>
@@ -785,7 +786,7 @@ static ElectricBorderAction electricBorderAction(const QString &name)
     } else if (lowerName == QLatin1StringView("krunner")) {
         return ElectricActionKRunner;
     } else if (lowerName == QLatin1StringView("activitymanager")) {
-        return ElectricActionActivityManager;
+        return KAuthorized::authorizeControlModule(QStringLiteral("kcm_activities")) ? ElectricActionActivityManager : ElectricActionNone;
     } else if (lowerName == QLatin1StringView("applicationlauncher")) {
         return ElectricActionApplicationLauncher;
     }
