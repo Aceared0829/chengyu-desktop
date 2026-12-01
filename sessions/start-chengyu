@@ -2,15 +2,34 @@
 set -euo pipefail
 
 prefix=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/chengyu-desktop"
-mkdir -p "$config_dir"
+user_config="${XDG_CONFIG_HOME:-$HOME/.config}"
+legacy_config="$user_config/chengyu-desktop"
+config_dirs="$prefix/share/chengyu/xdg-config:$prefix/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 
-export XDG_CONFIG_HOME="$config_dir"
-export XDG_CONFIG_DIRS="$prefix/share/chengyu/xdg-config:$prefix/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+# Keep existing Chengyu profiles writable and let them read shared preferences.
+if [[ -d $legacy_config ]]; then
+    export XDG_CONFIG_HOME="$legacy_config"
+    config_dirs="$user_config:$config_dirs"
+    if [[ ! -v FCITX_CONFIG_HOME && ! -e $legacy_config/fcitx5 && ! -L $legacy_config/fcitx5 && -d $user_config/fcitx5 ]]; then
+        export FCITX_CONFIG_HOME="$user_config/fcitx5"
+    fi
+fi
+
 export CHENGYU_SESSION=1
 export XDG_CURRENT_DESKTOP=KDE
 export XDG_SESSION_DESKTOP=KDE
 export XDG_DATA_DIRS="$prefix/share/chengyu/xdg:$prefix/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+# Offer the WowType profile only where the engine is already installed.
+IFS=: read -r -a data_dirs <<< "$XDG_DATA_DIRS"
+for data_dir in "${XDG_DATA_HOME:-$HOME/.local/share}" "${data_dirs[@]}"; do
+    if [[ $data_dir == /* && -f $data_dir/fcitx5/inputmethod/wowtype.conf ]]; then
+        config_dirs+=":$prefix/share/chengyu/input-defaults"
+        break
+    fi
+done
+export XDG_CONFIG_DIRS="$config_dirs"
+
 export PATH="$prefix/bin:$PATH"
 export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QML_IMPORT_PATH="$prefix/lib/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"

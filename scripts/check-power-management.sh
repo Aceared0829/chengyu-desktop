@@ -8,7 +8,11 @@ if [[ -n $prefix ]]; then
 fi
 
 # Follow the default Chengyu session's XDG autostart precedence.
-config_home="${XDG_CONFIG_HOME:-$HOME/.config}/chengyu-desktop"
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [[ -d $config_home/chengyu-desktop ]]; then
+    config_dirs="$config_home:$config_dirs"
+    config_home+=/chengyu-desktop
+fi
 IFS=: read -r -a config_paths <<< "$config_dirs"
 autostart_entry=
 for config_path in "$config_home" "${config_paths[@]}"; do

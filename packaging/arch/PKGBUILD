@@ -1,6 +1,6 @@
 pkgname=chengyu-desktop
 pkgver=1.0.0beta
-pkgrel=2
+pkgrel=4
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')
 url='https://github.com/ChengYuLinux/chengyu-desktop'
@@ -82,11 +82,17 @@ package() {
     local target="$pkgdir$_chengyu_prefix"
     local session="$pkgdir/usr/share/wayland-sessions/chengyu.desktop"
     local proxy_plugin=plasma/kcms/systemsettings_qwidgets/kcm_proxy.so
-    local component
+    local component shortcut
     cp -a "$srcdir/stage/." "$pkgdir/"
     # Expose one desktop session while still providing the upstream ABI to service packages.
     rm -f "$pkgdir/usr/share/wayland-sessions/plasma.desktop"
     bash "$_project/scripts/install-defaults.sh" "$target"
+    # Keep the shortcut paths used by sessions started with earlier Beta packages.
+    install -d "$target/share/kglobalaccel"
+    for shortcut in org.kde.{krunner,plasma.emojier,screenreader,touchpadshortcuts}.desktop; do
+        test -f "$pkgdir/usr/share/kglobalaccel/$shortcut" || return 1
+        ln -s "/usr/share/kglobalaccel/$shortcut" "$target/share/kglobalaccel/$shortcut"
+    done
     # The distribution's kio-extras owns these paths. Give Chengyu's version priority only inside its session.
     install -d "$target/lib/plugins/${proxy_plugin%/*}"
     mv "$pkgdir/usr/lib/qt6/plugins/$proxy_plugin" "$target/lib/plugins/$proxy_plugin"
