@@ -9,7 +9,7 @@ depends=(
     'plasma-workspace=6.8.3' 'plasma-desktop=6.8.3' 'kwin=6.8.3'
     'qt6-base=6.12.1' 'qt6-declarative=6.12.1' 'qt6-wayland=6.12.1'
     'dolphin' 'konsole' 'systemsettings' 'powerdevil' 'xdg-desktop-portal-kde'
-    'python'
+    'flatpak' 'networkmanager-qt' 'python'
 )
 makedepends=(
     'cmake' 'ninja' 'pkgconf' 'extra-cmake-modules' 'qt6-tools' 'qcoro'
@@ -19,6 +19,10 @@ optdepends=(
     'power-profiles-daemon: energy profiles on supported hardware'
     'cachyos-wallpapers: CachyOS desktop wallpapers'
     'whitesur-cursor-theme-git: WhiteSur pointer appearance'
+    'plasma-pa: audio tray controls'
+    'plasma-nm: network tray controls'
+    'bluedevil: Bluetooth tray controls'
+    'kscreen: display configuration'
 )
 options=('!lto' '!debug')
 source=('chengyu-desktop-source-82dab080.tar.gz')
