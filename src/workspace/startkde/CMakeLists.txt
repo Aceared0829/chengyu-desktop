@@ -8,7 +8,7 @@ endif()
 
 qt_add_dbus_interface(
     startplasma_SRCS
-    ${CMAKE_SOURCE_DIR}/ksplash/ksplashqml/org.kde.KSplash.xml
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ksplash/ksplashqml/org.kde.KSplash.xml
     ksplashinterface
 )
 ecm_qt_declare_logging_category(startplasma_SRCS HEADER debug.h IDENTIFIER PLASMA_STARTUP CATEGORY_NAME org.kde.startup)
@@ -27,7 +27,7 @@ target_link_libraries(startplasma-wayland PRIVATE
 )
 
 kconfig_target_kcfg_file(startplasma-wayland
-    FILE ${CMAKE_SOURCE_DIR}/kcms/lookandfeel/lookandfeelsettings.kcfg
+    FILE ${CMAKE_CURRENT_SOURCE_DIR}/../kcms/lookandfeel/lookandfeelsettings.kcfg
     CLASS_NAME LookAndFeelSettings
     MUTATORS
 )

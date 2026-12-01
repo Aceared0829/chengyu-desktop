@@ -19,7 +19,7 @@ qt_add_dbus_interface( plasma_session_SRCS ../../ksmserver/org.kde.KSMServerInte
 
 add_executable(plasma_session ${plasma_session_SRCS})
 
-target_include_directories(plasma_session PRIVATE ${CMAKE_SOURCE_DIR}/startkde ${CMAKE_BINARY_DIR}/startkde)
+target_include_directories(plasma_session PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.. ${CMAKE_CURRENT_BINARY_DIR}/..)
 target_link_libraries(plasma_session
     KF6::KIOCore
     KF6::KIOGui

@@ -62,6 +62,15 @@ sudo mkinitcpio -P
 
 QEMU 验收脚本从虚拟机目录直接加载内核和 initramfs。将包含澄屿 Plymouth 主题、`plymouth` 钩子和 QEMU 显卡驱动的匹配镜像放到该目录，命名为 `initramfs-chengyu.img`，下次启动会使用它。现有 `-vga std` 配置使用 `bochs` 驱动。指定 `scripts/start-vm.sh --source-defaults --branded-boot` 可以在启动前检查这份镜像是否存在。目录里只有 `initramfs-readable.img` 时，普通启动继续使用这份镜像。
 
+## 在 CLion 中开发
+
+在 CLion 打开仓库根目录，选择 `clion` CMake 预设。该预设索引和构建合成器、工作区、桌面组件和共享外观插件，用 Ninja 把构建产物放在 `build/clion`。完整会话安装仍可使用 `scripts/build.sh`。
+
+```bash
+cmake --preset clion
+cmake --build --preset clion
+```
+
 ## 验证
 
 在独立测试账户或虚拟机中，用同一安装目录构建组件和默认资源。以下命令从仓库根目录执行。
