@@ -1,10 +1,10 @@
 # 澄屿运行库与应用套件
 
-套件包含 `chengyu-runtime` 和九个澄屿应用包，与 `chengyu-desktop 1.0.0beta-4` 配套。运行库使用锁定版本的 Arch 签名包作为构建输入。应用包使用 ChengYuLinux 的九个 fork 构建产物，保留对应上游包的许可证、资源和系统集成数据。各包沿用二进制、插件和桌面文件的系统路径，供现有应用调用。
+套件包含 `chengyu-runtime` 和九个澄屿应用包，与 `chengyu-desktop 1.0.0beta-5` 配套。运行库使用锁定版本的 Arch 签名包作为构建输入。应用包使用 ChengYuLinux 的九个 fork 构建产物，保留对应上游包的许可证、资源和系统集成数据。各包沿用二进制、插件和桌面文件的系统路径，供现有应用调用。
 
 pacman 在同一次事务中用等价的包版本替换被套件接管的发行版包。套件仍使用系统提供的 Qt、图形驱动、音频服务和其他通用依赖。后续更新运行库时，需要更新锁定清单、重新生成包并复验桌面会话。完整构建来源记录在 `/usr/share/chengyu/suite/`。
 
-已安装完整 Beta 3 套件的用户，将 `chengyu-desktop 1.0.0beta-4` 和 `chengyu-runtime 6.8.3-2` 放在同一笔 `pacman -U` 事务中升级。应用包继续使用原版本。
+已安装完整 Beta 4 套件的用户，将 `chengyu-desktop 1.0.0beta-5` 和 `chengyu-runtime 6.8.3-3` 放在同一笔 `pacman -U` 事务中升级。应用包继续使用原版本。
 
 ## 安装和验证
 
@@ -35,7 +35,7 @@ while IFS=$'\t' read -r name archive; do
 done
 ```
 
-分别在锁定提交上构建每个应用。使用与 Beta 3 兼容的 Qt 6.12.1、KF6 与 Plasma 开发环境，将应用安装至独立的暂存目录。以 `dolphin` 为例。
+分别在锁定提交上构建每个应用。使用与 Beta 5 兼容的 Qt 6.12.1、KF6 与 Plasma 开发环境，将应用安装至独立的暂存目录。以 `dolphin` 为例。
 
 ```bash
 apps="$HOME/Projects/ChengYuLinux"
