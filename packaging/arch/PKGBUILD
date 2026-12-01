@@ -62,6 +62,7 @@ build() {
         component_build="$srcdir/build-${component##*/}"
         cmake -S "$_project/src/$component" -B "$component_build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_PREFIX_PATH="$stage/usr" \
+            -DCMAKE_SKIP_INSTALL_RPATH=ON \
             -DKDE_INSTALL_USE_QT_SYS_PATHS=ON -DKDE_INSTALL_SYSCONFDIR=/etc \
             -DKDE_INSTALL_LIBEXECDIR=lib -DKDE_INSTALL_PLUGINDIR=lib/qt6/plugins \
             -DCMAKE_CXX_COMPILER_LAUNCHER="${CHENGYU_COMPILER_LAUNCHER:-}" \
