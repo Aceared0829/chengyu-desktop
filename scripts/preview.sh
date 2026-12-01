@@ -30,6 +30,7 @@ if [[ ${1:-} == --session ]]; then
     konsole --separate >"$lab/konsole.log" 2>&1 &
     dolphin --new-window >"$lab/dolphin.log" 2>&1 &
     printf '澄屿预览已启动。日志目录：%s\n' "$lab"
+    printf '%s\n' '嵌套预览的电源管理不可用。powerprofilesctl 连接的是宿主机，请在正式会话或源码验收虚拟机里测试电源模式。'
     wait "$kwin_pid"
     exit
 fi
