@@ -443,6 +443,17 @@ void setupPlasmaEnvironment()
         lnfManager.setMode(KLookAndFeelManager::Mode::Defaults);
         lnfManager.save(package, lookAndFeelContents);
     }
+    // Keep a saved Chengyu palette when an update replaces a bundled color scheme.
+    if (qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1) {
+        const KConfig userGlobals(QStringLiteral("kdeglobals"), KConfig::SimpleConfig);
+        const bool hasCustomColors = std::ranges::any_of(userGlobals.groupList(), [](const QString &group) {
+            return group.startsWith(u"Colors:") || group.startsWith(u"ColorEffects:");
+        });
+        if (hasCustomColors || userGlobals.group(QStringLiteral("General")).hasKey("ColorSchemeHash")) {
+            return;
+        }
+    }
+
     // check if colors changed, if so apply them and discard plasma cache
     {
         KLookAndFeelManager lnfManager;

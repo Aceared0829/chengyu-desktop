@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from configparser import ConfigParser
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -13,6 +15,43 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DefaultResourcesTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("kreadconfig6") and Path("/usr/lib/plasma-dbus-run-session-if-needed").is_file(),
+                         "requires KDE Plasma session tooling")
+    def test_session_start_preserves_user_preferences(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix = root / "install"
+            user_config = root / "config" / "chengyu-desktop"
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
+            (prefix / "bin").mkdir(exist_ok=True)
+            launcher = prefix / "bin/start-chengyu"
+            shutil.copy2(ROOT / "sessions/start-chengyu", launcher)
+            session = prefix / "bin/startplasma-wayland"
+            session.write_text("#!/bin/sh\nset -e\n"
+                               "kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage\n"
+                               "kreadconfig6 --file plasmarc --group Theme --key name\n"
+                               "kreadconfig6 --file startkderc --group General --key systemdBoot\n", encoding="utf-8")
+            session.chmod(0o755)
+            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config.parent))
+            defaults = subprocess.check_output(["bash", launcher], env=env, text=True)
+            self.assertEqual(defaults.splitlines(), ["org.chengyu.desktop", "chengyu-dark-glass", "false"])
+            self.assertEqual(list(user_config.iterdir()), [])
+
+            preferences = {
+                "kdeglobals": "[KDE]\nLookAndFeelPackage=custom-preset\nAutomaticLookAndFeel=true\nwidgetStyle=Fusion\n",
+                "plasmarc": "[Theme]\nname=custom-plasma-theme\n",
+                "startkderc": "[General]\nsystemdBoot=force\n",
+                "kcminputrc": "[Mouse]\ncursorTheme=Breeze\n",
+                "kwinrc": "[org.kde.kdecoration2]\nButtonsOnLeft=\nButtonsOnRight=IAX\n",
+                "kglobalshortcutsrc": "[plasmashell]\nmanage activities=Meta+Y,none,Manage Activities\n",
+            }
+            for name, content in preferences.items():
+                (user_config / name).write_text(content, encoding="utf-8")
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True, env=env)
+            saved = subprocess.check_output(["bash", launcher], env=env, text=True)
+            self.assertEqual(saved.splitlines(), ["custom-preset", "custom-plasma-theme", "force"])
+            self.assertEqual({path.name: path.read_text(encoding="utf-8") for path in user_config.iterdir()}, preferences)
+
     def test_text_on_glass_and_light_selection(self):
         def rgb(value):
             return tuple(map(int, value.split(",")[:3]))
