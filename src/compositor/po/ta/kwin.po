@@ -1529,7 +1529,6 @@ msgstr ""
 #: plugins/mousemark/mousemark_config.cpp:43
 #: plugins/overview/kcm/overvieweffectkcm.cpp:35
 #: plugins/thumbnailaside/thumbnailaside_config.cpp:46
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:31
 #: plugins/trackmouse/trackmouse_config.cpp:44
 #: plugins/windowview/kcm/windowvieweffectkcm.cpp:36
 #, kde-format
@@ -2816,49 +2815,6 @@ msgstr "&ஒளிபுகாமை:"
 #, no-c-format, kde-format
 msgid " %"
 msgstr " %"
-
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:36
-#: plugins/tileseditor/tileseditoreffect.cpp:31
-#, fuzzy, kde-format
-#| msgid "Toggle Window Raise/Lower"
-msgid "Toggle Tiles Editor"
-msgstr "சாளரங்களை ஏற்று/இறக்கு"
-
-#: plugins/tileseditor/Main.qml:153
-#, kde-format
-msgid "Padding:"
-msgstr "இடையிலான இடைவெளி:"
-
-#: plugins/tileseditor/Main.qml:163
-#, kde-format
-msgid "Load Layout…"
-msgstr "தளவமைப்பை ஏற்று…"
-
-#: plugins/tileseditor/Main.qml:270
-#, kde-format
-msgid "Close"
-msgstr "மூடு"
-
-#: plugins/tileseditor/TileDelegate.qml:167
-#, kde-format
-msgid "Split Left/Right"
-msgstr "இடது/வலது என பிரி"
-
-#: plugins/tileseditor/TileDelegate.qml:174
-#, kde-format
-msgid "Split Top/Bottom"
-msgstr "மேல்/கீழ் என பிரி"
-
-#: plugins/tileseditor/TileDelegate.qml:182
-#: plugins/tileseditor/TileDelegate.qml:211
-#, kde-format
-msgid "Add Floating Tile"
-msgstr "மிதக்கும் பகுதியை சேர்"
-
-#: plugins/tileseditor/TileDelegate.qml:191
-#, kde-format
-msgid "Delete"
-msgstr "நீக்கு"
 
 #: plugins/trackmouse/trackmouse.cpp:70
 #: plugins/trackmouse/trackmouse_config.cpp:49

@@ -52,10 +52,13 @@ def remove_obsolete_resources(prefix):
         "share/plasma/plasmoids/org.kde.plasma.activitypager",
         "share/plasma/shells/org.kde.plasma.desktop/contents/activitymanager",
         "share/chengyu/notifications/background.svg",
+        "share/kwin/builtin-effects/tileseditor.json",
     ]
     for library_root in ("lib", "lib64", "lib/qt6", "lib64/qt6"):
         obsolete.extend(f"{library_root}/{suffix}" for suffix in (
             "qml/org/kde/plasma/activityswitcher",
+            "qml/org/kde/kwin/tileseditor",
+            "plugins/kwin/effects/configs/kwin_tileseditor_config.so",
             "plugins/plasma/applets/org.kde.plasma.showActivityManager.so",
             "plugins/plasma/applets/org.kde.plasma.activitybar.so",
             "plugins/plasma/containmentactions/org.kde.paste.so",

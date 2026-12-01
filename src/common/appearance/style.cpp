@@ -7,13 +7,14 @@
 #include <KConfigWatcher>
 
 #include <QAbstractItemView>
+#include <QAbstractScrollArea>
 #include <QApplication>
 #include <QDialog>
 #include <QEvent>
 #include <QHeaderView>
-#include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
+#include <QPlainTextEdit>
 #include <QProxyStyle>
 #include <QQuickWidget>
 #include <QQuickWindow>
@@ -22,6 +23,8 @@
 #include <QStyleOption>
 #include <QStylePlugin>
 #include <QTabBar>
+#include <QTabWidget>
+#include <QTextEdit>
 #include <QTimer>
 #include <QWindow>
 
@@ -109,6 +112,7 @@ public:
                 updateQuickSurface(quick);
             }
         }
+        updateTerminalGlass(widget);
         if (!isGlassWindow(widget)) {
             return;
         }
@@ -128,6 +132,7 @@ public:
     void unpolish(QWidget *widget) override
     {
         widget->removeEventFilter(this);
+        updateTerminalGlass(widget, false);
         if (isGlassWindow(widget) && !usesProfileBlur(widget)) {
             if (auto *window = widget->windowHandle()) {
                 KWindowEffects::enableBlurBehind(window, false);
@@ -157,9 +162,21 @@ public:
         return metric == PM_MenuVMargin ? std::max(6, value) : value;
     }
 
+    QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const override
+    {
+        auto size = QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
+        if (type == CT_ToolButton && glassControls()) {
+            if (const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option); button && hasDelayedMenu(*button)) {
+                size.rwidth() += delayedMenuWidth(*button, widget);
+            }
+        }
+        return size;
+    }
+
     void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
-        if (glassControls() && isFileDialogContent(widget) && (element == CE_TabBarTab || element == CE_TabBarTabShape)) {
+        if (glassControls() && (isFileDialogContent(widget) || settingsGlass() || isTerminalControl(widget))
+            && (element == CE_TabBarTab || element == CE_TabBarTabShape)) {
             if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(option)) {
                 auto face = *tab;
                 face.state.setFlag(State_On, tab->state.testFlag(State_Selected));
@@ -216,6 +233,20 @@ public:
                 return;
             }
         }
+        if (glassControls() && element == CE_ShapedFrame && isTerminalControl(widget)) {
+            if (const auto *frame = qstyleoption_cast<const QStyleOptionFrame *>(option);
+                frame && frame->frameShape != QFrame::NoFrame && isTerminalView(widget)) {
+                auto face = *frame;
+                face.state.setFlag(State_HasFocus, widget->hasFocus());
+                Chengyu::drawGlassControl(*painter, face, widgetTint(), Chengyu::GlassControlSurface::Section);
+                return;
+            }
+        }
+        if (glassControls() && element == CE_DockWidgetTitle && isTerminalControl(widget)) {
+            QProxyStyle::drawControl(element, option, painter, widget);
+            drawDivider(*painter, QPoint(option->rect.left(), option->rect.bottom()), option->rect.width(), false, widgetTint());
+            return;
+        }
         if (settingsGlass() && (element == CE_Header || element == CE_HeaderSection || element == CE_HeaderEmptyArea)) {
             const QRect rect = option->rect;
             drawDivider(*painter, rect.bottomLeft(), rect.width(), false, widgetTint());
@@ -250,38 +281,77 @@ public:
     void drawComplexControl(ComplexControl control, const QStyleOptionComplex *option, QPainter *painter, const QWidget *widget) const override
     {
         if (glassControls() && control == CC_ComboBox) {
-            if (const auto *combo = qstyleoption_cast<const QStyleOptionComboBox *>(option); combo && !combo->editable) {
-                if (combo->subControls & SC_ComboBoxFrame) {
-                    Chengyu::drawGlassControl(*painter, *combo, widgetTint());
+            if (const auto *combo = qstyleoption_cast<const QStyleOptionComboBox *>(option)) {
+                if (combo->frame && (combo->subControls & SC_ComboBoxFrame)) {
+                    const auto type = combo->editable ? Chengyu::GlassControlSurface::Input : Chengyu::GlassControlSurface::Button;
+                    Chengyu::drawGlassControl(*painter, *combo, widgetTint(), type);
                 }
                 if (combo->subControls & SC_ComboBoxArrow) {
-                    QStyleOption arrow = *combo;
+                    auto arrow = *combo;
                     arrow.rect = subControlRect(CC_ComboBox, combo, SC_ComboBoxArrow, widget);
                     QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
                 }
                 return;
             }
         }
+        if (glassControls() && control == CC_SpinBox) {
+            if (const auto *spin = qstyleoption_cast<const QStyleOptionSpinBox *>(option)) {
+                if (spin->frame && (spin->subControls & SC_SpinBoxFrame)) {
+                    Chengyu::drawGlassControl(*painter, *spin, widgetTint(), Chengyu::GlassControlSurface::Input);
+                }
+                auto arrows = *spin;
+                arrows.frame = false;
+                arrows.subControls &= SC_SpinBoxUp | SC_SpinBoxDown;
+                QProxyStyle::drawComplexControl(control, &arrows, painter, widget);
+                return;
+            }
+        }
         if (glassControls() && control == CC_ToolButton) {
             if (const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option)) {
-                auto label = *button;
-                if (button->state & (State_MouseOver | State_Sunken | State_On | State_HasFocus) || !(button->state & State_AutoRaise)) {
+                if ((button->subControls & SC_ToolButton)
+                    && (button->state & (State_MouseOver | State_Sunken | State_On | State_HasFocus) || !(button->state & State_AutoRaise))) {
                     Chengyu::drawGlassControl(*painter, *button, widgetTint());
                 }
-                label.rect = subControlRect(CC_ToolButton, button, SC_ToolButton, widget);
-                if (button->features & QStyleOptionToolButton::MenuButtonPopup) {
-                    QStyleOption arrow = *button;
+
+                const bool delayed = hasDelayedMenu(*button);
+                const auto bounds = button->rect;
+                const int menuWidth = delayed ? delayedMenuWidth(*button, widget) : 0;
+                if (delayed && bounds.width() > button->iconSize.width() + menuWidth) {
+                    // A long-press hint needs its own space next to the main icon.
+                    auto label = *button;
+                    label.rect = visualRect(button->direction, bounds, bounds.adjusted(0, 0, -menuWidth, 0));
+                    painter->save();
+                    painter->setClipRect(label.rect, Qt::IntersectClip);
+                    QProxyStyle::drawControl(CE_ToolButtonLabel, &label, painter, widget);
+                    painter->restore();
+
+                    auto arrow = *button;
+                    arrow.rect = visualRect(button->direction, bounds, QRect(bounds.right() - menuWidth + 1, bounds.top(), menuWidth, bounds.height()));
+                    arrow.state &= ~(State_MouseOver | State_Sunken | State_On);
+                    QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
+                } else if (button->features.testFlag(QStyleOptionToolButton::MenuButtonPopup)) {
+                    auto label = *button;
+                    label.rect = subControlRect(CC_ToolButton, button, SC_ToolButton, widget);
+                    QProxyStyle::drawControl(CE_ToolButtonLabel, &label, painter, widget);
+
+                    auto arrow = *button;
                     arrow.rect = subControlRect(CC_ToolButton, button, SC_ToolButtonMenu, widget);
-                    const bool rtl = button->direction == Qt::RightToLeft;
-                    drawDivider(*painter, rtl ? arrow.rect.topRight() : arrow.rect.topLeft(), arrow.rect.height(), true, widgetTint());
-                    QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
-                } else if (button->features & QStyleOptionToolButton::HasMenu) {
-                    QStyleOption arrow = *button;
-                    const int size = pixelMetric(PM_MenuButtonIndicator, button, widget);
-                    arrow.rect = alignedRect(button->direction, Qt::AlignRight | Qt::AlignBottom, QSize(size, size), label.rect);
-                    QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
+                    if (arrow.rect.isValid()) {
+                        const bool rtl = button->direction == Qt::RightToLeft;
+                        drawDivider(*painter, rtl ? arrow.rect.topRight() : arrow.rect.topLeft(), arrow.rect.height(), true, widgetTint());
+                        arrow.state &= ~(State_MouseOver | State_Sunken | State_On);
+                        QProxyStyle::drawPrimitive(PE_IndicatorArrowDown, &arrow, painter, widget);
+                    }
+                } else {
+                    // Breeze places an inline arrow only when the label has room for it.
+                    // Leave label and icon placement to Breeze while keeping our glass frame.
+                    auto foreground = *button;
+                    foreground.subControls.setFlag(SC_ToolButton, false);
+                    if (delayed) {
+                        foreground.features.setFlag(QStyleOptionToolButton::HasMenu, false);
+                    }
+                    QProxyStyle::drawComplexControl(control, &foreground, painter, widget);
                 }
-                QProxyStyle::drawControl(CE_ToolButtonLabel, &label, painter, widget);
                 return;
             }
         }
@@ -293,8 +363,52 @@ public:
         if (element == PE_FrameMenu) {
             return;
         }
-        if (glassControls() && element == PE_PanelLineEdit && qobject_cast<const QLineEdit *>(widget)) {
-            Chengyu::drawGlassControl(*painter, *option, widgetTint());
+        if (glassControls() && element == PE_PanelLineEdit) {
+            Chengyu::drawGlassControl(*painter, *option, widgetTint(), Chengyu::GlassControlSurface::Input);
+            return;
+        }
+        if (glassControls() && (element == PE_IndicatorCheckBox || element == PE_IndicatorRadioButton)) {
+            const bool radio = element == PE_IndicatorRadioButton;
+            auto indicator = *option;
+            indicator.state.setFlag(State_HasFocus, false);
+            Chengyu::drawGlassControl(*painter, indicator, widgetTint(), Chengyu::GlassControlSurface::Input, radio ? option->rect.height() / 2.0 : 4);
+            if (option->state & (State_On | State_NoChange)) {
+                const QRectF rect(option->rect);
+                const auto center = rect.center();
+                const QColor mark = option->palette.color(QPalette::Text);
+                painter->save();
+                painter->setRenderHint(QPainter::Antialiasing);
+                if (radio) {
+                    painter->setPen(Qt::NoPen);
+                    painter->setBrush(mark);
+                    painter->drawEllipse(center, rect.width() * 0.23, rect.height() * 0.23);
+                } else {
+                    painter->setPen(QPen(mark, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                    const qreal x = rect.width() * 0.25;
+                    const qreal y = rect.height() * 0.23;
+                    if (option->state.testFlag(State_NoChange)) {
+                        painter->drawLine(center - QPointF(x, 0), center + QPointF(x, 0));
+                    } else {
+                        painter->drawPolyline(QPolygonF{center + QPointF(-x, 0), center + QPointF(-x / 3, y), center + QPointF(x, -y)});
+                    }
+                }
+                painter->restore();
+            }
+            return;
+        }
+        if (glassControls() && element == PE_Widget && isSearchBar(widget)) {
+            const auto tint = Chengyu::glassDialogTint(m_plasmaTheme == u"chengyu-light-glass");
+            Chengyu::drawGlassControl(*painter, *option, tint, Chengyu::GlassControlSurface::Overlay, 8);
+            return;
+        }
+        if (glassControls() && element == PE_FrameTabWidget && isTerminalControl(widget)) {
+            const auto *tabs = qobject_cast<const QTabWidget *>(widget);
+            const auto *page = tabs ? tabs->currentWidget() : nullptr;
+            // The Quick Commands tab already has a framed editor over nearly the whole pane.
+            if (!page || (!page->findChild<QPlainTextEdit *>(QStringLiteral("command"))
+                          && !page->findChild<QPlainTextEdit *>(QStringLiteral("warning")))) {
+                Chengyu::drawGlassControl(*painter, *option, widgetTint(), Chengyu::GlassControlSurface::Section);
+            }
             return;
         }
         if (glassControls() && element == PE_Frame && isFileDialogContent(widget) && qobject_cast<const QAbstractItemView *>(widget)) {
@@ -437,9 +551,68 @@ private:
             && widget && qobject_cast<const QDialog *>(widget->window());
     }
 
+    static bool hasDelayedMenu(const QStyleOptionToolButton &button)
+    {
+        using ToolButton = QStyleOptionToolButton;
+        return button.features.testFlag(ToolButton::HasMenu)
+            && button.features.testFlag(ToolButton::PopupDelay)
+            && !button.features.testFlag(ToolButton::MenuButtonPopup);
+    }
+
+    int delayedMenuWidth(const QStyleOptionToolButton &button, const QWidget *widget) const
+    {
+        return pixelMetric(PM_MenuButtonIndicator, &button, widget);
+    }
+
     bool glassControls() const
     {
-        return m_application != Application::Terminal && glassActive();
+        return (m_application != Application::Terminal || Chengyu::isSession()) && glassActive();
+    }
+
+    bool isTerminalControl(const QWidget *widget) const
+    {
+        return m_application == Application::Terminal && Chengyu::isSession() && widget;
+    }
+
+    bool isSearchBar(const QWidget *widget) const
+    {
+        return isTerminalControl(widget) && widget->inherits("Konsole::IncrementalSearchBar");
+    }
+
+    bool isTerminalView(const QWidget *widget) const
+    {
+        return isTerminalControl(widget)
+            && (qobject_cast<const QAbstractItemView *>(widget) || qobject_cast<const QTextEdit *>(widget) || qobject_cast<const QPlainTextEdit *>(widget));
+    }
+
+    void updateTerminalGlass(QWidget *widget, bool styled = true) const
+    {
+        const bool searchBar = isSearchBar(widget);
+        auto *view = isTerminalView(widget) ? qobject_cast<QAbstractScrollArea *>(widget) : nullptr;
+        if (searchBar || view) {
+            QWidget *background = searchBar ? widget : view->viewport();
+            const bool enabled = styled && glassActive() && (searchBar || view->frameShape() != QFrame::NoFrame);
+            const auto previous = background->property("_chengyuOriginalAutoFillBackground");
+            if (enabled && !previous.isValid()) {
+                background->setProperty("_chengyuOriginalAutoFillBackground", background->autoFillBackground());
+                background->setAutoFillBackground(false);
+                if (searchBar) {
+                    background->setProperty("_chengyuOriginalStyledBackground", background->testAttribute(Qt::WA_StyledBackground));
+                    background->setAttribute(Qt::WA_StyledBackground);
+                }
+            } else if (!enabled && previous.isValid()) {
+                background->setAutoFillBackground(previous.toBool());
+                background->setProperty("_chengyuOriginalAutoFillBackground", {});
+                if (searchBar) {
+                    background->setAttribute(Qt::WA_StyledBackground, background->property("_chengyuOriginalStyledBackground").toBool());
+                    background->setProperty("_chengyuOriginalStyledBackground", {});
+                }
+            }
+            if (enabled || previous.isValid()) {
+                background->update();
+                widget->update();
+            }
+        }
     }
 
     bool settingsGlass() const
@@ -566,6 +739,11 @@ private:
         const auto palette = KColorScheme::createApplicationPalette(config);
         if (palette != QApplication::palette()) {
             QApplication::setPalette(palette);
+        }
+        if (m_application == Application::Terminal && Chengyu::isSession()) {
+            for (auto *widget : QApplication::allWidgets()) {
+                updateTerminalGlass(widget);
+            }
         }
         for (auto *window : QApplication::topLevelWidgets()) {
             if (isGlassWindow(window)) {

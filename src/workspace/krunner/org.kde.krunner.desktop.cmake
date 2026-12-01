@@ -64,11 +64,11 @@ Name[zh_TW]=KRunner
 Icon=krunner
 OnlyShowIn=KDE;
 Type=Application
-DBusActivatable=True
+DBusActivatable=true
 X-DBUS-StartupType=Unique
 X-DBUS-ServiceName=org.kde.krunner
 StartupNotify=false
-X-KDE-Shortcuts=Alt+Space,Alt+F2,Search
+X-KDE-Shortcuts=Meta+R,Search
 Actions=RunClipboard
 X-KDE-Wayland-Interfaces=org_kde_plasma_window_management
 

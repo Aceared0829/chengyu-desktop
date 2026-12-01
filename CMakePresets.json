@@ -1,0 +1,32 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "clion",
+      "displayName": "CLion",
+      "description": "One RelWithDebInfo tree for all Chengyu components.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/clion",
+      "installDir": "${sourceDir}/build/install",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_INSTALL_PREFIX": "${sourceDir}/build/install",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTING": "OFF",
+        "BUILD_DOC": "OFF",
+        "CMAKE_DISABLE_FIND_PACKAGE_KF6DocTools": "TRUE"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "clion",
+      "configurePreset": "clion"
+    }
+  ]
+}

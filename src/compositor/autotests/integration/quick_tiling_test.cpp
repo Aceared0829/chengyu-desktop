@@ -100,7 +100,6 @@ private Q_SLOTS:
     void testShortcut_data();
     void testShortcut();
     void testMultiScreen();
-    void testMultiScreenX11();
     void testQuickTileAndMaximize();
     void testQuickTileAndMaximizeX11();
     void testQuickTileAndFullScreen();
@@ -175,19 +174,18 @@ void QuickTilingTest::testQuickTiling_data()
     QTest::addColumn<QuickTileMode>("mode");
     QTest::addColumn<RectF>("expectedGeometry");
     QTest::addColumn<RectF>("secondScreen");
-    QTest::addColumn<QuickTileMode>("expectedModeAfterToggle");
 
 #define FLAG(name) QuickTileMode(QuickTileFlag::name)
 
-    QTest::newRow("left") << FLAG(Left) << RectF(0, 0, 640, 1024) << RectF(1280, 0, 640, 1024) << FLAG(Right);
-    QTest::newRow("top") << FLAG(Top) << RectF(0, 0, 1280, 512) << RectF(1280, 0, 1280, 512) << FLAG(Top);
-    QTest::newRow("right") << FLAG(Right) << RectF(640, 0, 640, 1024) << RectF(1920, 0, 640, 1024) << FLAG(Right);
-    QTest::newRow("bottom") << FLAG(Bottom) << RectF(0, 512, 1280, 512) << RectF(1280, 512, 1280, 512) << FLAG(Bottom);
+    QTest::newRow("left") << FLAG(Left) << RectF(0, 0, 640, 1024) << RectF(1280, 0, 640, 1024);
+    QTest::newRow("top") << FLAG(Top) << RectF(0, 0, 1280, 512) << RectF(1280, 0, 1280, 512);
+    QTest::newRow("right") << FLAG(Right) << RectF(640, 0, 640, 1024) << RectF(1920, 0, 640, 1024);
+    QTest::newRow("bottom") << FLAG(Bottom) << RectF(0, 512, 1280, 512) << RectF(1280, 512, 1280, 512);
 
-    QTest::newRow("top left") << (FLAG(Left) | FLAG(Top)) << RectF(0, 0, 640, 512) << RectF(1280, 0, 640, 512) << (FLAG(Right) | FLAG(Top));
-    QTest::newRow("top right") << (FLAG(Right) | FLAG(Top)) << RectF(640, 0, 640, 512) << RectF(1920, 0, 640, 512) << (FLAG(Right) | FLAG(Top));
-    QTest::newRow("bottom left") << (FLAG(Left) | FLAG(Bottom)) << RectF(0, 512, 640, 512) << RectF(1280, 512, 640, 512) << (FLAG(Right) | FLAG(Bottom));
-    QTest::newRow("bottom right") << (FLAG(Right) | FLAG(Bottom)) << RectF(640, 512, 640, 512) << RectF(1920, 512, 640, 512) << (FLAG(Right) | FLAG(Bottom));
+    QTest::newRow("top left") << (FLAG(Left) | FLAG(Top)) << RectF(0, 0, 640, 512) << RectF(1280, 0, 640, 512);
+    QTest::newRow("top right") << (FLAG(Right) | FLAG(Top)) << RectF(640, 0, 640, 512) << RectF(1920, 0, 640, 512);
+    QTest::newRow("bottom left") << (FLAG(Left) | FLAG(Bottom)) << RectF(0, 512, 640, 512) << RectF(1280, 512, 640, 512);
+    QTest::newRow("bottom right") << (FLAG(Right) | FLAG(Bottom)) << RectF(640, 512, 640, 512) << RectF(1920, 512, 640, 512);
 #undef FLAG
 }
 
@@ -216,7 +214,6 @@ void QuickTilingTest::testQuickTiling()
     QSignalSpy frameGeometryChangedSpy(window, &Window::frameGeometryChanged);
 
     QFETCH(QuickTileMode, mode);
-    QFETCH(QuickTileMode, expectedModeAfterToggle);
     QFETCH(RectF, expectedGeometry);
     const QuickTileMode oldQuickTileMode = window->quickTileMode();
     window->handleQuickTileShortcut(mode);
@@ -262,18 +259,20 @@ void QuickTilingTest::testQuickTiling()
     Tile *tile = workspace()->tileManager(outputs[1])->quickTile(mode);
     QCOMPARE(window->tile(), tile);
 
-    // now try to toggle again
+    // Repeating the shortcut restores the floating geometry on the new output.
+    const RectF restoreGeometry = window->geometryRestore();
+    QVERIFY(RectF(outputs[1]->geometry()).contains(restoreGeometry));
     window->handleQuickTileShortcut(mode);
-    QCOMPARE(window->requestedQuickTileMode(), expectedModeAfterToggle);
-    if (expectedModeAfterToggle != mode) {
-        QVERIFY(surfaceConfigureRequestedSpy.wait());
-        QCOMPARE(surfaceConfigureRequestedSpy.count(), 4);
-        shellSurface->xdgSurface()->ack_configure(surfaceConfigureRequestedSpy.last().at(0).value<quint32>());
-        Test::render(surface.get(), toplevelConfigureRequestedSpy.last().at(0).toSize(), Qt::red);
-        QVERIFY(quickTileChangedSpy.wait());
-        QCOMPARE(quickTileChangedSpy.count(), 2);
-    }
-    QCOMPARE(window->quickTileMode(), expectedModeAfterToggle);
+    QCOMPARE(window->requestedQuickTileMode(), QuickTileMode(QuickTileFlag::None));
+    QVERIFY(surfaceConfigureRequestedSpy.wait());
+    QCOMPARE(surfaceConfigureRequestedSpy.count(), 4);
+    shellSurface->xdgSurface()->ack_configure(surfaceConfigureRequestedSpy.last().at(0).value<quint32>());
+    Test::render(surface.get(), toplevelConfigureRequestedSpy.last().at(0).toSize(), Qt::red);
+    QVERIFY(quickTileChangedSpy.wait());
+    QCOMPARE(quickTileChangedSpy.count(), 2);
+    QCOMPARE(window->quickTileMode(), QuickTileMode(QuickTileFlag::None));
+    QCOMPARE(window->frameGeometry(), restoreGeometry);
+    QCOMPARE(window->output(), outputs[1]);
 }
 
 void QuickTilingTest::testQuickTilingKeyboardMove_data()
@@ -531,20 +530,18 @@ void QuickTilingTest::testX11QuickTiling_data()
 {
     QTest::addColumn<QuickTileMode>("mode");
     QTest::addColumn<RectF>("expectedGeometry");
-    QTest::addColumn<int>("screenId");
-    QTest::addColumn<QuickTileMode>("modeAfterToggle");
 
 #define FLAG(name) QuickTileMode(QuickTileFlag::name)
 
-    QTest::newRow("left") << FLAG(Left) << RectF(0, 0, 640, 1024) << 0 << FLAG(Left);
-    QTest::newRow("top") << FLAG(Top) << RectF(0, 0, 1280, 512) << 0 << FLAG(Top);
-    QTest::newRow("right") << FLAG(Right) << RectF(640, 0, 640, 1024) << 1 << FLAG(Left);
-    QTest::newRow("bottom") << FLAG(Bottom) << RectF(0, 512, 1280, 512) << 0 << FLAG(Bottom);
+    QTest::newRow("left") << FLAG(Left) << RectF(0, 0, 640, 1024);
+    QTest::newRow("top") << FLAG(Top) << RectF(0, 0, 1280, 512);
+    QTest::newRow("right") << FLAG(Right) << RectF(640, 0, 640, 1024);
+    QTest::newRow("bottom") << FLAG(Bottom) << RectF(0, 512, 1280, 512);
 
-    QTest::newRow("top left") << (FLAG(Left) | FLAG(Top)) << RectF(0, 0, 640, 512) << 0 << (FLAG(Left) | FLAG(Top));
-    QTest::newRow("top right") << (FLAG(Right) | FLAG(Top)) << RectF(640, 0, 640, 512) << 1 << (FLAG(Left) | FLAG(Top));
-    QTest::newRow("bottom left") << (FLAG(Left) | FLAG(Bottom)) << RectF(0, 512, 640, 512) << 0 << (FLAG(Left) | FLAG(Bottom));
-    QTest::newRow("bottom right") << (FLAG(Right) | FLAG(Bottom)) << RectF(640, 512, 640, 512) << 1 << (FLAG(Left) | FLAG(Bottom));
+    QTest::newRow("top left") << (FLAG(Left) | FLAG(Top)) << RectF(0, 0, 640, 512);
+    QTest::newRow("top right") << (FLAG(Right) | FLAG(Top)) << RectF(640, 0, 640, 512);
+    QTest::newRow("bottom left") << (FLAG(Left) | FLAG(Bottom)) << RectF(0, 512, 640, 512);
+    QTest::newRow("bottom right") << (FLAG(Right) | FLAG(Bottom)) << RectF(640, 512, 640, 512);
 
 #undef FLAG
 }
@@ -585,15 +582,13 @@ void QuickTilingTest::testX11QuickTiling()
     QTEST(window->frameGeometry(), "expectedGeometry");
     QCOMPARE(window->geometryRestore(), origGeo);
 
-    // quick tile to same edge again should also act like send to screen
-    // if screen is on the same edge
-    const auto outputs = workspace()->outputs();
-    QCOMPARE(window->output(), outputs[0]);
+    // Repeating the shortcut restores the original geometry on this output.
+    const auto output = window->output();
     window->handleQuickTileShortcut(mode);
-    QFETCH(int, screenId);
-    QCOMPARE(window->output(), outputs[screenId]);
-    QTEST(window->quickTileMode(), "modeAfterToggle");
-    QCOMPARE(window->geometryRestore(), origGeo);
+    QCOMPARE(quickTileChangedSpy.count(), 2);
+    QCOMPARE(window->output(), output);
+    QCOMPARE(window->quickTileMode(), QuickTileMode(QuickTileFlag::None));
+    QCOMPARE(window->frameGeometry(), origGeo);
 
     // and destroy the window again
     xcb_unmap_window(c.get(), windowId);
@@ -698,14 +693,14 @@ void QuickTilingTest::testShortcut_data()
     // oldMode2     newMode1    newMode2    newMode3...
     const QuickTileMode quickTileTransition[][9] = {
         {N, L, R, T, B, TL, TR, BL, BR}, // transition from N
-        {L, L, R, TL, BL, TL, TR, BL, BR}, // transition from L
-        {R, L, R, TR, BR, TL, TR, BL, BR},
-        {T, TL, TR, T, B, TL, TR, BL, BR},
-        {B, BL, BR, T, B, TL, TR, BL, BR},
-        {TL, TL, T, TL, L, TL, TR, BL, BR},
-        {TR, T, TR, TR, R, TL, TR, BL, BR},
-        {BL, BL, B, L, BL, TL, TR, BL, BR},
-        {BR, B, BR, R, BR, TL, TR, BL, BR},
+        {L, N, R, TL, BL, TL, TR, BL, BR}, // transition from L
+        {R, L, N, TR, BR, TL, TR, BL, BR},
+        {T, TL, TR, N, B, TL, TR, BL, BR},
+        {B, BL, BR, T, N, TL, TR, BL, BR},
+        {TL, N, T, N, L, N, TR, BL, BR},
+        {TR, T, N, N, R, TL, N, BL, BR},
+        {BL, N, B, L, N, TL, TR, N, BR},
+        {BR, B, N, R, N, TL, TR, BL, N},
     };
 
     const QHash<QuickTileMode, RectF> geometries = {
@@ -751,20 +746,10 @@ void QuickTilingTest::testShortcut_data()
     for (size_t row = 0; row < sizeof(quickTileTransition) / sizeof(quickTileTransition[0]); ++row) {
         for (size_t col = 1; col < sizeof(quickTileTransition[0]) / sizeof(quickTileTransition[0][0]); ++col) {
             const auto oldMode = quickTileTransition[row][0];
-            auto newMode = quickTileTransition[row][col];
+            const auto newMode = quickTileTransition[row][col];
             const auto action = quickTileTransition[0][col];
             const auto shortcut = shortcuts[action];
-            auto geometry = geometries[newMode];
-
-            // We have another screen to the right, so when pressing right on the right edge, it goes to left
-            // edge of the next screen.
-            if (oldMode == newMode) {
-                if (action & QuickTileFlag::Right) {
-                    newMode.setFlag(QuickTileFlag::Right, false);
-                    newMode.setFlag(QuickTileFlag::Left, true);
-                    geometry.moveLeft(1280);
-                }
-            }
+            const auto geometry = geometries[newMode];
 
             QTest::newRow(QStringLiteral("%1 -> %2 = %3").arg(names[oldMode]).arg(shortcut).arg(names[newMode]).toLatin1().constData())
                 << oldMode << shortcut << newMode << geometry;
@@ -855,227 +840,42 @@ void QuickTilingTest::testShortcut()
 
 void QuickTilingTest::testMultiScreen()
 {
-    // This test verifies that a window can be moved between screens by continuously pressing Meta+arrow.
-
+    // The right-hand output must not steal the window when restoring from the right edge.
     std::unique_ptr<KWayland::Client::Surface> surface(Test::createSurface());
     std::unique_ptr<Test::XdgToplevel> shellSurface(Test::createXdgToplevelSurface(surface.get()));
     auto window = Test::renderAndWaitForShown(surface.get(), QSize(100, 100), Qt::blue);
+    QVERIFY(window);
 
-    // We have to receive a configure event when the window becomes active.
+    const RectF originalGeometry = window->frameGeometry();
+    const auto firstOutput = workspace()->outputs().at(0);
+    QCOMPARE(window->output(), firstOutput);
+
     QSignalSpy tileChangedSpy(window, &Window::tileChanged);
     QSignalSpy toplevelConfigureRequestedSpy(shellSurface.get(), &Test::XdgToplevel::configureRequested);
     QSignalSpy surfaceConfigureRequestedSpy(shellSurface->xdgSurface(), &Test::XdgSurface::configureRequested);
     QVERIFY(surfaceConfigureRequestedSpy.wait());
-    QCOMPARE(surfaceConfigureRequestedSpy.count(), 1);
 
-    TileManager *firstTileManager = workspace()->tileManager(workspace()->outputs().at(0));
-    TileManager *secondTileManager = workspace()->tileManager(workspace()->outputs().at(1));
+    const auto tile = workspace()->tileManager(firstOutput)->quickTile(QuickTileFlag::Right);
+    window->handleQuickTileShortcut(QuickTileFlag::Right);
+    QCOMPARE(window->requestedTile(), tile);
+    QVERIFY(tile->windows().contains(window));
+    QVERIFY(surfaceConfigureRequestedSpy.wait());
+    shellSurface->xdgSurface()->ack_configure(surfaceConfigureRequestedSpy.last().at(0).value<quint32>());
+    Test::render(surface.get(), toplevelConfigureRequestedSpy.last().at(0).toSize(), Qt::blue);
+    QVERIFY(tileChangedSpy.wait());
+    QCOMPARE(window->tile(), tile);
 
-    const struct
-    {
-        QuickTileMode shortcut;
-        QuickTileMode previous;
-        Tile *previousTile;
-        QuickTileMode next;
-        Tile *nextTile;
-        RectF geometry;
-    } steps[] = {
-        // Not tiled -> tiled on the left half of the first screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::None,
-            .previousTile = nullptr,
-            .next = QuickTileFlag::Left,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(0, 0, 640, 1024),
-        },
-        // Tiled on the left half of the first screen -> tiled on the right half of the first screen
-        {
-            .shortcut = QuickTileFlag::Right,
-            .previous = QuickTileFlag::Left,
-            .previousTile = firstTileManager->quickTile(QuickTileFlag::Left),
-            .next = QuickTileFlag::Right,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .geometry = RectF(640, 0, 640, 1024),
-        },
-        // Tiled on the right half of the first screen -> tiled on the left half of the second screen
-        {
-            .shortcut = QuickTileFlag::Right,
-            .previous = QuickTileFlag::Right,
-            .previousTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .next = QuickTileFlag::Left,
-            .nextTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(1280, 0, 640, 1024),
-        },
-        // Tiled on the left half of the second screen -> tiled on the right half of the second screen
-        {
-            .shortcut = QuickTileFlag::Right,
-            .previous = QuickTileFlag::Left,
-            .previousTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .next = QuickTileFlag::Right,
-            .nextTile = secondTileManager->quickTile(QuickTileFlag::Right),
-            .geometry = RectF(1920, 0, 640, 1024),
-        },
-        // Tiled on the right half of the second screen -> tiled on the left half of the second screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::Right,
-            .previousTile = secondTileManager->quickTile(QuickTileFlag::Right),
-            .next = QuickTileFlag::Left,
-            .nextTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(1280, 0, 640, 1024),
-        },
-        // Tiled on the left half of the second screen -> tiled on the right half of the first screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::Left,
-            .previousTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .next = QuickTileFlag::Right,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .geometry = RectF(640, 0, 640, 1024),
-        },
-        // Tiled on the right half of the first screen -> tiled on the left half of the first screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::Right,
-            .previousTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .next = QuickTileFlag::Left,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(0, 0, 640, 1024),
-        },
-    };
-
-    for (const auto &step : steps) {
-        window->handleQuickTileShortcut(step.shortcut);
-
-        QCOMPARE(window->quickTileMode(), step.previous);
-        QCOMPARE(window->requestedQuickTileMode(), step.next);
-
-        QCOMPARE(window->tile(), step.previousTile);
-        QVERIFY(!step.previousTile || !step.previousTile->windows().contains(window));
-        QCOMPARE(window->requestedTile(), step.nextTile);
-        QVERIFY(step.nextTile->windows().contains(window));
-
-        QCOMPARE(window->moveResizeGeometry(), step.geometry);
-        QVERIFY(surfaceConfigureRequestedSpy.wait());
-        shellSurface->xdgSurface()->ack_configure(surfaceConfigureRequestedSpy.last().at(0).value<quint32>());
-        Test::render(surface.get(), toplevelConfigureRequestedSpy.last().at(0).toSize(), Qt::blue);
-        QVERIFY(tileChangedSpy.wait());
-        QCOMPARE(window->quickTileMode(), step.next);
-        QCOMPARE(window->requestedQuickTileMode(), step.next);
-        QCOMPARE(window->tile(), step.nextTile);
-        QCOMPARE(window->requestedTile(), step.nextTile);
-        QCOMPARE(window->frameGeometry(), step.geometry);
-        QCOMPARE(window->moveResizeGeometry(), step.geometry);
-    }
-}
-
-void QuickTilingTest::testMultiScreenX11()
-{
-#if KWIN_BUILD_X11
-    // This test verifies that an X11 window can be moved between screens by continuously pressing Meta+arrow.
-
-    Test::XcbConnectionPtr connection = Test::createX11Connection();
-    QVERIFY(!xcb_connection_has_error(connection.get()));
-    X11Window *window = createWindow(connection.get(), Rect(0, 0, 100, 200));
-
-    TileManager *firstTileManager = workspace()->tileManager(workspace()->outputs().at(0));
-    TileManager *secondTileManager = workspace()->tileManager(workspace()->outputs().at(1));
-
-    const struct
-    {
-        QuickTileMode shortcut;
-        QuickTileMode previous;
-        Tile *previousTile;
-        QuickTileMode next;
-        Tile *nextTile;
-        RectF geometry;
-    } steps[] = {
-        // Not tiled -> tiled on the left half of the first screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::None,
-            .previousTile = nullptr,
-            .next = QuickTileFlag::Left,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(0, 0, 640, 1024),
-        },
-        // Tiled on the left half of the first screen -> tiled on the right half of the first screen
-        {
-            .shortcut = QuickTileFlag::Right,
-            .previous = QuickTileFlag::Left,
-            .previousTile = firstTileManager->quickTile(QuickTileFlag::Left),
-            .next = QuickTileFlag::Right,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .geometry = RectF(640, 0, 640, 1024),
-        },
-        // Tiled on the right half of the first screen -> tiled on the left half of the second screen
-        {
-            .shortcut = QuickTileFlag::Right,
-            .previous = QuickTileFlag::Right,
-            .previousTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .next = QuickTileFlag::Left,
-            .nextTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(1280, 0, 640, 1024),
-        },
-        // Tiled on the left half of the second screen -> tiled on the right half of the second screen
-        {
-            .shortcut = QuickTileFlag::Right,
-            .previous = QuickTileFlag::Left,
-            .previousTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .next = QuickTileFlag::Right,
-            .nextTile = secondTileManager->quickTile(QuickTileFlag::Right),
-            .geometry = RectF(1920, 0, 640, 1024),
-        },
-        // Tiled on the right half of the second screen -> tiled on the left half of the second screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::Right,
-            .previousTile = secondTileManager->quickTile(QuickTileFlag::Right),
-            .next = QuickTileFlag::Left,
-            .nextTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(1280, 0, 640, 1024),
-        },
-        // Tiled on the left half of the second screen -> tiled on the right half of the first screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::Left,
-            .previousTile = secondTileManager->quickTile(QuickTileFlag::Left),
-            .next = QuickTileFlag::Right,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .geometry = RectF(640, 0, 640, 1024),
-        },
-        // Tiled on the right half of the first screen -> tiled on the left half of the first screen
-        {
-            .shortcut = QuickTileFlag::Left,
-            .previous = QuickTileFlag::Right,
-            .previousTile = firstTileManager->quickTile(QuickTileFlag::Right),
-            .next = QuickTileFlag::Left,
-            .nextTile = firstTileManager->quickTile(QuickTileFlag::Left),
-            .geometry = RectF(0, 0, 640, 1024),
-        },
-    };
-
-    for (const auto &step : steps) {
-        QCOMPARE(window->quickTileMode(), step.previous);
-        QCOMPARE(window->requestedQuickTileMode(), step.previous);
-        QCOMPARE(window->tile(), step.previousTile);
-        QCOMPARE(window->requestedTile(), step.previousTile);
-
-        window->handleQuickTileShortcut(step.shortcut);
-
-        QVERIFY(!step.previousTile || !step.previousTile->windows().contains(window));
-        QVERIFY(step.nextTile->windows().contains(window));
-
-        QCOMPARE(window->moveResizeGeometry(), step.geometry);
-        QCOMPARE(window->quickTileMode(), step.next);
-        QCOMPARE(window->requestedQuickTileMode(), step.next);
-        QCOMPARE(window->tile(), step.nextTile);
-        QCOMPARE(window->requestedTile(), step.nextTile);
-        QCOMPARE(window->frameGeometry(), step.geometry);
-        QCOMPARE(window->moveResizeGeometry(), step.geometry);
-    }
-#endif
+    window->handleQuickTileShortcut(QuickTileFlag::Right);
+    QCOMPARE(window->requestedTile(), nullptr);
+    QVERIFY(!tile->windows().contains(window));
+    QCOMPARE(window->moveResizeGeometry(), originalGeometry);
+    QVERIFY(surfaceConfigureRequestedSpy.wait());
+    shellSurface->xdgSurface()->ack_configure(surfaceConfigureRequestedSpy.last().at(0).value<quint32>());
+    Test::render(surface.get(), toplevelConfigureRequestedSpy.last().at(0).toSize(), Qt::blue);
+    QVERIFY(tileChangedSpy.wait());
+    QCOMPARE(window->tile(), nullptr);
+    QCOMPARE(window->frameGeometry(), originalGeometry);
+    QCOMPARE(window->output(), firstOutput);
 }
 
 void QuickTilingTest::testQuickTileAndMaximize()

@@ -26,8 +26,9 @@ docs/             源码基线与开发文档
 - 顶栏贴边、半透明，高度为 32 逻辑像素，依次显示应用总览、全局菜单、图标任务区、系统托盘和时钟。
 - Dock 居中浮动，按内容调整长度并自动隐藏，厚度为 66 逻辑像素。默认固定系统设置、文件管理器、下载、浏览器和终端。右侧有回收站、搜索和应用总览。
 - 桌面区域默认留空，用户可以自行添加小组件。
-- `Alt+Space` 打开 KRunner。`Meta+Space`、`Meta+/`、`Meta+A` 或 `F4` 打开应用总览。`Meta`、`Meta+W` 和 `Meta+Tab` 打开窗口总览，`Alt+Tab` 或 `Meta+R` 切换窗口。
-- `Meta+Q` 或 `Alt+F4` 关闭窗口。`Meta+M` 最大化，`Meta+H` 最小化，`Meta+F11` 切换全屏。`Meta+F` 打开文件管理器，`Meta+T` 打开终端，`Ctrl+Shift+T` 打开平铺编辑器，`Meta+Shift+R` 启动区域录屏。
+- `Meta+R` 打开 KRunner。`Meta+Space` 或 `Meta+A` 打开应用总览。`Meta` 或 `Meta+Tab` 打开窗口总览。`Alt+Tab` 向前切换窗口，`Alt+Shift+Tab` 反向切换。
+- `Meta+方向键` 把窗口贴到对应半屏。接着按垂直方向可以贴到一角。再次按窗口已贴住的方向会恢复为悬浮窗口。
+- `Meta+Q` 或 `Alt+F4` 关闭窗口。`Meta+M` 最大化，`Meta+H` 最小化，`Meta+F11` 切换全屏。`Meta+F` 打开文件管理器，`Meta+T` 打开终端，`Meta+Shift+R` 启动区域录屏。
 - `Meta+1` 至 `Meta+9` 切换到现有工作区，`Meta+Shift+数字` 把当前窗口移到指定工作区，`Meta+0` 切到前一个工作区。动态工作区在最后一个有窗口的桌面后保留一个空桌面，最多自动扩展到九个。只回收末尾多余的空桌面，当前所在的桌面会等到离开再回收。
 - 系统设置的全局主题页提供澄屿亮色、暗色、亮色玻璃和暗色玻璃四套预设。顶栏、底栏、Dock、托盘弹窗、通知、系统设置和由 KWin 绘制的窗口标题栏随预设切换材质。
 - 四套预设的窗口左上角都使用红色关闭、黄色最小化和绿色最大化或还原按钮。鼠标使用 WhiteSur-cursors 指针，安装澄屿的设备需要同时安装这套指针。
@@ -60,6 +61,15 @@ sudo mkinitcpio -P
 ```
 
 QEMU 验收脚本从虚拟机目录直接加载内核和 initramfs。将包含澄屿 Plymouth 主题、`plymouth` 钩子和 QEMU 显卡驱动的匹配镜像放到该目录，命名为 `initramfs-chengyu.img`，下次启动会使用它。现有 `-vga std` 配置使用 `bochs` 驱动。指定 `scripts/start-vm.sh --source-defaults --branded-boot` 可以在启动前检查这份镜像是否存在。目录里只有 `initramfs-readable.img` 时，普通启动继续使用这份镜像。
+
+## 在 CLion 中开发
+
+在 CLion 打开仓库根目录，选择 `clion` CMake 预设。该预设索引和构建合成器、工作区、桌面组件和共享外观插件，用 Ninja 把构建产物放在 `build/clion`。完整会话安装仍可使用 `scripts/build.sh`。
+
+```bash
+cmake --preset clion
+cmake --build --preset clion
+```
 
 ## 验证
 

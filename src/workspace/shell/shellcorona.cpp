@@ -196,7 +196,6 @@ void ShellCorona::init()
     activateLauncherAction->setText(i18n("Activate Application Launcher"));
     const QList<QKeySequence> launcherShortcuts{
         QKeySequence(Qt::MetaModifier | Qt::Key_Space),
-        QKeySequence(Qt::MetaModifier | Qt::Key_Slash),
         QKeySequence(Qt::MetaModifier | Qt::Key_A),
         QKeySequence(Qt::AltModifier | Qt::Key_F1),
     };

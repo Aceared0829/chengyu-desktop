@@ -621,7 +621,6 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
     }
 
     BlurEffectData &blurInfo = it->second;
-    BlurRenderData &renderInfo = blurInfo.render[m_currentView];
     if (!shouldBlur(w, mask, data)) {
         return;
     }
@@ -652,10 +651,12 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
     QList<RectF> effectiveShape;
     effectiveShape.reserve(blurShape.rects().size());
     if (deviceRegion != Region::infinite()) {
-        for (const Rect &clipRect : deviceRegion.rects()) {
-            const RectF deviceClipRect = clipRect.translated(-deviceBackgroundRect.topLeft());
-            for (const RectF &shapeRect : blurShape.rects()) {
-                const RectF deviceShapeRect = shapeRect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded();
+        const auto clipRects = deviceRegion.rects();
+        // A shape rectangle maps to the same device pixels for every damage rectangle.
+        for (const RectF &shapeRect : blurShape.rects()) {
+            const RectF deviceShapeRect = shapeRect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded();
+            for (const Rect &clipRect : clipRects) {
+                const RectF deviceClipRect = clipRect.translated(-deviceBackgroundRect.topLeft());
                 if (const RectF intersected = deviceClipRect.intersected(deviceShapeRect); !intersected.isEmpty()) {
                     effectiveShape.append(intersected);
                 }
@@ -669,6 +670,8 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
     if (effectiveShape.isEmpty()) {
         return;
     }
+
+    BlurRenderData &renderInfo = blurInfo.render[m_currentView];
 
     // Maybe reallocate offscreen render targets. Keep in mind that the first one contains
     // original background behind the window, it's not blurred.

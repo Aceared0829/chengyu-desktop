@@ -12,6 +12,7 @@
 #include "touch.h"
 #include <kwin_effects_interface.h>
 
+#include <KAuthorized>
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KPackage/Package>
@@ -120,7 +121,7 @@ void KWinScreenEdgesConfig::monitorInit()
     m_form->monitorAddItem(i18n("Peek at Desktop"));
     m_form->monitorAddItem(i18n("Lock Screen"));
     m_form->monitorAddItem(i18n("Show KRunner"));
-    m_form->monitorAddItem(i18n("Activity Manager"));
+    m_form->monitorAddItem(i18n("Activity Manager"), KAuthorized::authorizeControlModule(QStringLiteral("kcm_activities")));
     m_form->monitorAddItem(i18n("Application Launcher"));
 
     // TODO: Find a better way to get the display name of the present windows,
@@ -313,7 +314,7 @@ ElectricBorderAction KWinScreenEdgesConfig::electricBorderActionFromString(const
         return ElectricActionKRunner;
     }
     if (lowerName == QLatin1StringView("activitymanager")) {
-        return ElectricActionActivityManager;
+        return KAuthorized::authorizeControlModule(QStringLiteral("kcm_activities")) ? ElectricActionActivityManager : ElectricActionNone;
     }
     if (lowerName == QLatin1StringView("applicationlauncher")) {
         return ElectricActionApplicationLauncher;

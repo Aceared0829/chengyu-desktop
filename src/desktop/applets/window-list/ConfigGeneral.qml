@@ -11,11 +11,14 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
+import org.kde.config as KConfig
 import org.kde.kcmutils as KCM
 import org.kde.taskmanager as TaskManager
 
 KCM.SimpleKCM {
     id: root
+
+    readonly property bool activitiesEnabled: KConfig.KAuthorized.authorizeControlModule("kcm_activities")
 
     property bool cfg_showText: Plasmoid.configuration.showText
     property bool cfg_showIcon: Plasmoid.configuration.showIcon
@@ -149,6 +152,7 @@ KCM.SimpleKCM {
 
         QQC2.CheckBox {
             id: showOnlyCurrentActivity
+            visible: root.activitiesEnabled
             text: i18nc("@option:check completes sentence: show only windows", "From the current activity")
         }
 
@@ -198,9 +202,13 @@ KCM.SimpleKCM {
                     "text": i18nc("@item:inlistbox sort windows in list", "By horizontal window position"),
                     "value": TaskManager.TasksModel.SortWindowPositionHorizontal
                 }
-            ]
+            ].filter(entry => root.activitiesEnabled || entry.value !== TaskManager.TasksModel.SortActivity)
             onActivated: root.cfg_sortingStrategy = currentValue
-            Component.onCompleted: currentIndex = indexOfValue(root.cfg_sortingStrategy)
+            Component.onCompleted: {
+                const strategy = !root.activitiesEnabled && root.cfg_sortingStrategy === TaskManager.TasksModel.SortActivity
+                    ? TaskManager.TasksModel.SortAlpha : root.cfg_sortingStrategy;
+                currentIndex = indexOfValue(strategy);
+            }
         }
 
     }

@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
+import org.kde.config as KConfig
 import org.kde.kcmutils as KCMUtils
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -18,6 +19,8 @@ import org.kde.taskmanager as TaskManager
 
 KCMUtils.SimpleKCM {
     id: root
+
+    readonly property bool activitiesEnabled: KConfig.KAuthorized.authorizeControlModule("kcm_activities")
 
     property alias cfg_groupingStrategy: groupingStrategy.currentIndex
     property alias cfg_groupedTaskVisualization: groupedTaskVisualization.currentIndex
@@ -154,9 +157,13 @@ KCMUtils.SimpleKCM {
                     "text": i18nc("@item:inlistbox sort tasks in grouped task", "By horizontal window position"),
                     "value": TaskManager.TasksModel.SortWindowPositionHorizontal,
                 },
-            ]
+            ].filter(entry => root.activitiesEnabled || entry.value !== TaskManager.TasksModel.SortActivity)
             onActivated: root.cfg_sortingStrategy = currentValue
-            Component.onCompleted: currentIndex = indexOfValue(root.cfg_sortingStrategy)
+            Component.onCompleted: {
+                const strategy = !root.activitiesEnabled && root.cfg_sortingStrategy === TaskManager.TasksModel.SortActivity
+                    ? TaskManager.TasksModel.SortManual : root.cfg_sortingStrategy;
+                currentIndex = indexOfValue(strategy);
+            }
         }
 
         QQC2.CheckBox {
@@ -235,6 +242,7 @@ KCMUtils.SimpleKCM {
 
         QQC2.CheckBox {
             id: showOnlyCurrentActivity
+            visible: root.activitiesEnabled
             text: i18nc("@option:check completes sentence: show only tasks", "From the current activity")
         }
 

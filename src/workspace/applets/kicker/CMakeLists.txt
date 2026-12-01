@@ -40,8 +40,8 @@ ecm_qt_declare_logging_category(kickerplugin_SRCS
     EXPORT PLASMAWORKSPACE
     )
 
-qt_add_dbus_interface(kickerplugin_SRCS ${CMAKE_SOURCE_DIR}/krunner/dbus/org.kde.krunner.App.xml krunner_interface)
-qt_add_dbus_interface(kickerplugin_SRCS ${CMAKE_SOURCE_DIR}/ksmserver/org.kde.KSMServerInterface.xml ksmserver_interface)
+qt_add_dbus_interface(kickerplugin_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/../../krunner/dbus/org.kde.krunner.App.xml krunner_interface)
+qt_add_dbus_interface(kickerplugin_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/../../ksmserver/org.kde.KSMServerInterface.xml ksmserver_interface)
 
 ecm_add_qml_module(kickerplugin
     URI "org.kde.plasma.private.kicker"

@@ -130,9 +130,10 @@ bool Monitor::edgeHidden(int edge) const
     return m_hidden[edge];
 }
 
-void Monitor::addEdgeItem(int edge, const QString &item)
+void Monitor::addEdgeItem(int edge, const QString &item, bool visible)
 {
     QAction *act = m_popups[edge]->addAction(item);
+    act->setVisible(visible);
     act->setCheckable(true);
     m_popupActions[edge].append(act);
     m_actionGroups[edge]->addAction(act);

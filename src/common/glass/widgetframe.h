@@ -39,27 +39,60 @@ inline QColor glassWidgetTint()
     return tint;
 }
 
-inline void drawGlassControl(QPainter &painter, const QStyleOption &option, const QColor &surface)
+enum class GlassControlSurface {
+    Button,
+    Input,
+    Section,
+    Overlay,
+};
+
+inline void drawGlassControl(QPainter &painter,
+                             const QStyleOption &option,
+                             const QColor &surface,
+                             GlassControlSurface type = GlassControlSurface::Button,
+                             qreal radius = 5)
 {
     const bool pressed = option.state & (QStyle::State_Sunken | QStyle::State_On);
     const bool hovered = option.state & QStyle::State_MouseOver;
     const bool enabled = option.state & QStyle::State_Enabled;
     const bool focused = option.state & QStyle::State_HasFocus;
-    QColor sheen = pressed ? option.palette.color(QPalette::Highlight) : glassForeground();
-    sheen.setAlphaF(pressed ? 0.31 : !enabled ? 0.07 : hovered ? 0.19 : 0.13);
-    QColor edge = focused ? option.palette.color(QPalette::Highlight) : surfaceEdge(surface, true);
+    const bool selected = enabled && pressed && type == GlassControlSurface::Button;
+    const bool passive = type == GlassControlSurface::Section || type == GlassControlSurface::Overlay;
+    QColor tint = surface;
+    switch (type) {
+    case GlassControlSurface::Button:
+        tint.setAlphaF(0.32);
+        break;
+    case GlassControlSurface::Input:
+        tint.setAlphaF(0.52);
+        break;
+    case GlassControlSurface::Section:
+        tint.setAlphaF(0.30);
+        break;
+    case GlassControlSurface::Overlay:
+        break;
+    }
+    QColor sheen = selected ? option.palette.color(QPalette::Highlight) : glassForeground();
+    sheen.setAlphaF(selected ? 0.30 : !enabled ? 0.035 : hovered && !passive ? 0.16 : passive ? 0.05 : 0.10);
+    const QColor edge = focused && enabled && !passive ? option.palette.color(QPalette::Highlight) : surfaceEdge(surface, passive || !enabled);
 
     const qreal inset = 0.5 / painter.device()->devicePixelRatioF();
-    const auto rect = QRectF(option.rect).adjusted(inset, inset, -inset, -inset);
-    QLinearGradient fill(rect.topLeft(), rect.bottomLeft());
+    const QRectF bounds(option.rect);
+    const QRectF outline = bounds.adjusted(inset, inset, -inset, -inset);
+    QLinearGradient fill(bounds.topLeft(), bounds.bottomLeft());
     fill.setColorAt(0, sheen);
-    sheen.setAlphaF(sheen.alphaF() * 0.5);
+    sheen.setAlphaF(sheen.alphaF() * 0.45);
     fill.setColorAt(1, sheen);
+
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setBrush(fill);
-    painter.setPen(QPen(edge, 0));
-    painter.drawRoundedRect(rect, 5, 5);
+    QPainterPath shape;
+    shape.addRoundedRect(bounds, radius, radius);
+    painter.fillPath(shape, tint);
+    painter.fillPath(shape, fill);
+    shape = QPainterPath();
+    shape.addRoundedRect(outline, qMax<qreal>(0, radius - inset), qMax<qreal>(0, radius - inset));
+    painter.strokePath(shape, QPen(edge, 0));
     painter.restore();
 }
 

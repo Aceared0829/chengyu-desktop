@@ -29,7 +29,7 @@ public:
     void monitorHideEdge(ElectricBorder border, bool hidden);
     void monitorEnableEdge(ElectricBorder border, bool enabled);
 
-    void monitorAddItem(const QString &item);
+    void monitorAddItem(const QString &item, bool visible = true);
     void monitorItemSetEnabled(int index, bool enabled);
 
     QList<int> monitorCheckEffectHasEdge(int index) const;

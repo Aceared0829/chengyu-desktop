@@ -35,6 +35,14 @@ export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QML_IMPORT_PATH="$prefix/lib/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="$prefix/lib/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
 
+# Update saved factory shortcuts before KGlobalAccel loads the active profile.
+shortcut_migrator="$prefix/libexec/chengyu-shortcuts"
+if [[ -x $shortcut_migrator ]]; then
+    "$shortcut_migrator" "$prefix/etc/xdg/chengyu-shortcutsrc" migrate \
+        "${XDG_CONFIG_HOME:-$user_config}/kglobalshortcutsrc" ||
+        printf '%s\n' 'Chengyu could not migrate the saved default shortcuts.' >&2
+fi
+
 if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
     exec dbus-run-session -- "$prefix/bin/startplasma-wayland"
 fi
