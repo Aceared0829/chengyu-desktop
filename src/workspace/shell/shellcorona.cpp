@@ -692,7 +692,18 @@ QString ShellCorona::shell() const
 
 void ShellCorona::sanitizeScreenLayout(const QString &configFileName)
 {
-    KConfigGroup cg(KSharedConfig::openConfig(configFileName), QStringLiteral("Containments"));
+    const auto config = KSharedConfig::openConfig(configFileName);
+    KConfigGroup actionPlugins(config, QStringLiteral("ActionPlugins"));
+    for (const auto &containmentType : actionPlugins.groupList()) {
+        auto actions = actionPlugins.group(containmentType);
+        for (const auto &trigger : actions.keyList()) {
+            if (actions.readEntry(trigger, QString()) == u"org.kde.paste") {
+                actions.deleteEntry(trigger);
+            }
+        }
+    }
+
+    KConfigGroup cg(config, QStringLiteral("Containments"));
 
     // The containment-> screen mappings we found in the config file
     QHash<QString, QMap<int, QString>> savedContainmentScreens;
@@ -712,6 +723,14 @@ void ShellCorona::sanitizeScreenLayout(const QString &configFileName)
         int lastScreen = contCg.readEntry(QStringLiteral("lastScreen"), -1);
 
         if (panelLocations.contains(Plasma::Types::Location(contCg.readEntry(QStringLiteral("location"), 0)))) {
+            auto applets = contCg.group(QStringLiteral("Applets"));
+            for (const auto &id : applets.groupList()) {
+                auto applet = applets.group(id);
+                if (applet.readEntry("plugin", QString()) == u"org.kde.plasma.kickerdash") {
+                    applet.writeEntry("plugin", QStringLiteral("org.kde.plasma.kicker"));
+                    applet.group(QStringLiteral("Configuration")).group(QStringLiteral("General")).writeEntry("chengyuDashboard", true);
+                }
+            }
             if (lastScreen >= 0) {
                 panelContainments.append(idStr);
             }
@@ -757,6 +776,7 @@ void ShellCorona::sanitizeScreenLayout(const QString &configFileName)
         // If we don't know where to put the panel, put it on the first screen
         contCg.writeEntry(QStringLiteral("lastScreen"), screenMapping.value(lastScreen, 0));
     }
+    config->sync();
 }
 
 void ShellCorona::load()
@@ -780,17 +800,6 @@ void ShellCorona::load()
 
     // TODO: a kconf_update script is needed
     QString configFileName(u"plasma-" + m_shell + u"-appletsrc");
-
-    KConfigGroup actionPlugins(KSharedConfig::openConfig(configFileName), QStringLiteral("ActionPlugins"));
-    for (const auto &containmentType : actionPlugins.groupList()) {
-        auto actions = actionPlugins.group(containmentType);
-        for (const auto &trigger : actions.keyList()) {
-            if (actions.readEntry(trigger, QString()) == u"org.kde.paste") {
-                actions.deleteEntry(trigger);
-            }
-        }
-        actions.sync();
-    }
 
     // Make sure all containments have screen numbers starting from 0 and are sequential
     sanitizeScreenLayout(configFileName);

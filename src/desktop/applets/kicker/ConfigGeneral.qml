@@ -19,7 +19,7 @@ import org.kde.plasma.plasmoid
 KCMUtils.SimpleKCM {
     id: configGeneral
 
-    readonly property bool isDash: (Plasmoid.pluginName === "org.kde.plasma.kickerdash")
+    readonly property bool isDash: Plasmoid.configuration.chengyuDashboard
 
     property string cfg_icon: Plasmoid.configuration.icon
     property bool cfg_useCustomButtonImage: Plasmoid.configuration.useCustomButtonImage

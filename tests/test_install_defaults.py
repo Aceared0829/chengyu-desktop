@@ -110,6 +110,8 @@ class DefaultResourcesTest(unittest.TestCase):
             compositor = ConfigParser()
             compositor.read(prefix / "etc/xdg/kwinrc")
             self.assertFalse(compositor["Plugins"].getboolean("kwin4_effect_shapecornersEnabled"))
+            layout = prefix / "share/plasma/look-and-feel/org.chengyu.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
+            self.assertNotIn("org.kde.plasma.kickerdash", layout.read_text(encoding="utf-8"))
             glass_theme = prefix / "share/plasma/desktoptheme/chengyu-dark-glass"
             translucent_panel = ElementTree.parse(glass_theme / "widgets/panel-background.svg").getroot()
             opaque_panel = ElementTree.parse(glass_theme / "solid/widgets/panel-background.svg").getroot()
