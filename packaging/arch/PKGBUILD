@@ -1,0 +1,79 @@
+pkgname=chengyu-desktop
+pkgver=1.0.0beta
+pkgrel=1
+pkgdesc='Chengyu Desktop beta session based on KDE Plasma and KWin'
+arch=('x86_64')
+url='https://github.com/Aceared0829/chengyu-desktop'
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' 'MIT' 'BSD-2-Clause' 'BSD-3-Clause')
+depends=(
+    'plasma-workspace=6.8.3' 'plasma-desktop=6.8.3' 'kwin=6.8.3'
+    'qt6-base=6.12.1' 'qt6-declarative=6.12.1' 'qt6-wayland=6.12.1'
+    'dolphin' 'konsole' 'systemsettings' 'powerdevil' 'xdg-desktop-portal-kde'
+    'python'
+)
+makedepends=(
+    'cmake' 'ninja' 'pkgconf' 'extra-cmake-modules' 'qt6-tools' 'qcoro'
+    'plasma-wayland-protocols' 'wayland-protocols' 'vulkan-headers' 'xorgproto'
+)
+optdepends=(
+    'power-profiles-daemon: energy profiles on supported hardware'
+    'cachyos-wallpapers: CachyOS desktop wallpapers'
+    'whitesur-cursor-theme-git: WhiteSur pointer appearance'
+)
+options=('!lto' '!debug')
+source=('chengyu-desktop-source-82dab080.tar.gz')
+sha256sums=('9e6eb219b2476bdf435355635ea2714ced65e1687069b53540b08ea71824e87a')
+
+_prefix=/opt/chengyu-desktop
+
+build() {
+    local project="$srcdir/chengyu-desktop-source"
+    local stage="$srcdir/stage"
+    local component component_build
+
+    export CFLAGS="$CFLAGS -march=x86-64 -mtune=generic"
+    export CXXFLAGS="$CXXFLAGS -march=x86-64 -mtune=generic"
+    for component in common/appearance compositor workspace desktop; do
+        component_build="$srcdir/build-${component##*/}"
+        cmake -S "$project/src/$component" -B "$component_build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$_prefix" \
+            -DCMAKE_PREFIX_PATH="$stage$_prefix" \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DKDE_INSTALL_USE_QT_SYS_PATHS=OFF \
+            -DKDE_INSTALL_LIBEXECDIR=libexec \
+            -DKDE_INSTALL_QTPLUGINDIR=lib/plugins \
+            -DKDE_INSTALL_QMLDIR=lib/qml \
+            -DKDE_SKIP_RPATH_SETTINGS=ON \
+            -DCMAKE_INSTALL_RPATH="$_prefix/lib" \
+            -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=OFF \
+            -DCMAKE_CXX_COMPILER_LAUNCHER="${CHENGYU_COMPILER_LAUNCHER:-}" \
+            -DBUILD_DOC=OFF \
+            -DBUILD_TESTING=OFF \
+            -DCMAKE_DISABLE_FIND_PACKAGE_KF6DocTools=TRUE
+        cmake --build "$component_build" --parallel "${CHENGYU_JOBS:-4}"
+        DESTDIR="$stage" cmake --install "$component_build"
+    done
+}
+
+package() {
+    local project="$srcdir/chengyu-desktop-source"
+    local target="$pkgdir$_prefix"
+    local session="$pkgdir/usr/share/wayland-sessions/chengyu.desktop"
+
+    install -d "$target"
+    cp -a "$srcdir/stage$_prefix/." "$target/"
+    bash "$project/scripts/install-defaults.sh" "$target"
+    install -Dm755 "$project/sessions/start-chengyu" "$target/bin/start-chengyu"
+    install -Dm644 "$project/sessions/chengyu.desktop" "$session"
+    sed -i -e 's/^Name=Chengyu Desktop$/Name=Chengyu Desktop 1.0 Beta/' \
+        -e 's/^Name\[zh_CN\]=澄屿桌面$/Name[zh_CN]=澄屿桌面 1.0 Beta/' \
+        -e "s|^Exec=.*|Exec=$_prefix/bin/start-chengyu|" \
+        -e "s|^TryExec=.*|TryExec=$_prefix/bin/start-chengyu|" "$session"
+
+    local component
+    for component in compositor workspace desktop; do
+        install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/$component" \
+            "$project/src/$component/LICENSES/"*.txt
+    done
+}

@@ -1,5 +1,7 @@
 # 澄屿桌面 · Chengyu Desktop
 
+此分支用于 **1.0.0 Beta**。`main` 继续用于开发。Beta 的使用范围、Arch/CachyOS 安装和复现构建见[发布说明](packaging/arch/README.md)。
+
 澄屿基于 KDE Plasma 和 KWin，使用原生桌面组件提供顶部全局菜单、底部 Dock、快速搜索和自由叠放的窗口。澄屿自行维护默认体验和核心源码版本。
 
 ## 仓库结构
