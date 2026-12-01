@@ -4,7 +4,11 @@
 
 pacman 在同一次事务中用等价的包版本替换被套件接管的发行版包。套件仍使用系统提供的 Qt、图形驱动、音频服务和其他通用依赖。后续更新运行库时，需要更新锁定清单、重新生成包并复验桌面会话。完整构建来源记录在 `/usr/share/chengyu/suite/`。
 
-已安装完整 Beta 5 套件的用户只需升级桌面包。已安装完整 Beta 4 套件的用户，将 `chengyu-desktop 1.0.0-1` 和 `chengyu-runtime 6.8.3-3` 放在同一笔 `pacman -U` 事务中升级。应用包继续使用原版本。
+已安装 Beta 4 或 Beta 5 套件的用户，在同一笔事务中升级桌面包和运行库包。应用包继续使用原版本。
+
+```bash
+sudo pacman -U ./chengyu-desktop-1.0.0-1-x86_64.pkg.tar.zst ./chengyu-runtime-6.8.3-4-x86_64.pkg.tar.zst
+```
 
 ## 安装和验证
 
@@ -35,7 +39,7 @@ while IFS=$'\t' read -r name archive; do
 done
 ```
 
-分别在锁定提交上构建每个应用。使用与 Beta 5 兼容的 Qt 6.12.1、KF6 与 Plasma 开发环境，将应用安装至独立的暂存目录。以 `dolphin` 为例。
+分别在锁定提交上构建每个应用。使用与澄屿 1.0.0 兼容的 Qt 6.12.1、KF6 与 Plasma 开发环境，将应用安装至独立的暂存目录。以 `dolphin` 为例。
 
 ```bash
 apps="$HOME/Projects/ChengYuLinux"
