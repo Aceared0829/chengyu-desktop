@@ -2,7 +2,7 @@
 
 该预览版以 `82dab080` 为源码基线。`main` 继续用于日常开发。Beta 仍有不完善的地方，适合在测试机器或虚拟机上试用。正式发布前还需要覆盖不同显卡与缩放比例、玻璃和文字可读性、电源管理以及从其他会话切换等场景。
 
-Arch 包版本是 `1.0.0beta-1`，架构为 `x86_64`。这次构建使用 Plasma/KWin 6.8.3 和 Qt 6.12.1。包会检查这些 ABI 依赖，兼容性不同的滚动发行版快照可能无法安装。CachyOS 壁纸与 WhiteSur 指针主题均可选。
+Arch 包版本是 `1.0.0beta-1`，架构为 `x86_64`。这次构建使用 Plasma/KWin 6.8.3 和 Qt 6.12.1。包会检查这些 ABI 依赖。如果系统更新需要替换这组版本，先卸载 Beta，再完成系统升级。CachyOS 壁纸与 WhiteSur 指针主题均可选。
 
 ## 安装单个包
 
@@ -39,3 +39,5 @@ sudo pacman -Syu chengyu-beta/chengyu-desktop
 ## 重新构建
 
 从 GitHub Release 下载 `PKGBUILD` 和 `chengyu-desktop-source-82dab080.tar.gz`，放在同一个目录。在兼容的 Arch/CachyOS 构建环境中以普通用户运行 `makepkg -s`。可用 `CHENGYU_JOBS` 设置并行数。
+
+如果构建主机使用优化版 glibc，将 `CHENGYU_GLIBC_CRT_DIR` 设为同版本、由 Arch Linux 签名的通用 `x86_64` glibc 启动对象所在目录，或在标准 Arch 构建环境运行 `makepkg`。

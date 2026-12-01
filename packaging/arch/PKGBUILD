@@ -29,7 +29,20 @@ _prefix=/opt/chengyu-desktop
 build() {
     local project="$srcdir/chengyu-desktop-source"
     local stage="$srcdir/stage"
+    local crt_dir=${CHENGYU_GLIBC_CRT_DIR:-}
+    local startup_object
     local component component_build
+    local -a linker_args=()
+
+    startup_object=$(cc -print-file-name=Scrt1.o)
+    if [[ -n $crt_dir ]]; then
+        startup_object="$crt_dir/Scrt1.o"
+        linker_args=("-DCMAKE_EXE_LINKER_FLAGS=$LDFLAGS -B\"$crt_dir/\"")
+    fi
+    if [[ ! -r $startup_object ]] || LC_ALL=C readelf -n "$startup_object" | grep -Eq 'x86 ISA needed:.*x86-64-v[234]'; then
+        printf '%s\n' 'Use baseline x86-64 glibc startup objects or set CHENGYU_GLIBC_CRT_DIR to their directory.' >&2
+        return 1
+    fi
 
     export CFLAGS="$CFLAGS -march=x86-64 -mtune=generic"
     export CXXFLAGS="$CXXFLAGS -march=x86-64 -mtune=generic"
@@ -48,6 +61,7 @@ build() {
             -DCMAKE_INSTALL_RPATH="$_prefix/lib" \
             -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=OFF \
             -DCMAKE_CXX_COMPILER_LAUNCHER="${CHENGYU_COMPILER_LAUNCHER:-}" \
+            "${linker_args[@]}" \
             -DBUILD_DOC=OFF \
             -DBUILD_TESTING=OFF \
             -DCMAKE_DISABLE_FIND_PACKAGE_KF6DocTools=TRUE
