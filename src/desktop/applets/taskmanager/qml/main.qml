@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import org.kde.config as KConfig
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents3
 import org.kde.plasma.core as PlasmaCore
@@ -23,6 +24,8 @@ import org.kde.plasma.workspace.dbus as DBus
 
 PlasmoidItem {
     id: tasks
+
+    readonly property bool activitiesEnabled: KConfig.KAuthorized.authorizeControlModule("kcm_activities")
 
     // For making a bottom to top layout since qml flow can't do that.
     // We just hang the task manager upside down to achieve that.
@@ -167,15 +170,15 @@ PlasmoidItem {
 
         filterByCurrentVirtualDesktop: Plasmoid.configuration.showOnlyCurrentDesktop
         filterByScreen: Plasmoid.configuration.showOnlyCurrentScreen
-        filterByActivity: Plasmoid.configuration.showOnlyCurrentActivity
+        filterByActivity: tasks.activitiesEnabled && Plasmoid.configuration.showOnlyCurrentActivity
         filterNotMinimized: Plasmoid.configuration.showOnlyMinimized
 
         hideActivatedLaunchers: tasks.iconsOnly || Plasmoid.configuration.hideLauncherOnStart
         sortMode: sortModeEnumValue(Plasmoid.configuration.sortingStrategy)
-        launchInPlace: tasks.iconsOnly && Plasmoid.configuration.sortingStrategy === 1
+        launchInPlace: tasks.iconsOnly && sortMode === TaskManager.TasksModel.SortManual
         separateLaunchers: {
             if (!tasks.iconsOnly && !Plasmoid.configuration.separateLaunchers
-                && Plasmoid.configuration.sortingStrategy === 1) {
+                && sortMode === TaskManager.TasksModel.SortManual) {
                 return false;
             }
 
@@ -210,7 +213,7 @@ PlasmoidItem {
             case 3:
                 return TaskManager.TasksModel.SortVirtualDesktop;
             case 4:
-                return TaskManager.TasksModel.SortActivity;
+                return tasks.activitiesEnabled ? TaskManager.TasksModel.SortActivity : TaskManager.TasksModel.SortManual;
             // 5 is SortLastActivated, skipped
             case 6:
                 return TaskManager.TasksModel.SortWindowPositionHorizontal;

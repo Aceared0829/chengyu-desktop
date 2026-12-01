@@ -146,7 +146,7 @@ if (TARGET KF6::UserFeedbackCore)
     target_compile_definitions(plasmashell PRIVATE -DWITH_KUSERFEEDBACKCORE)
 endif()
 
-target_include_directories(plasmashell PRIVATE "${CMAKE_BINARY_DIR}")
+target_include_directories(plasmashell PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/..")
 target_compile_definitions(plasmashell PRIVATE -DPROJECT_VERSION="${PROJECT_VERSION}")
 
 if(PROJECT_VERSION_PATCH GREATER_EQUAL 80 OR PROJECT_VERSION_MINOR GREATER_EQUAL 80)

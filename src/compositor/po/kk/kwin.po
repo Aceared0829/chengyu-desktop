@@ -1578,7 +1578,6 @@ msgstr ""
 #: plugins/mousemark/mousemark_config.cpp:43
 #: plugins/overview/kcm/overvieweffectkcm.cpp:35
 #: plugins/thumbnailaside/thumbnailaside_config.cpp:46
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:31
 #: plugins/trackmouse/trackmouse_config.cpp:44
 #: plugins/windowview/kcm/windowvieweffectkcm.cpp:36
 #, kde-format
@@ -2922,52 +2921,6 @@ msgstr "&Мөлдірсіздік"
 #, no-c-format, kde-format
 msgid " %"
 msgstr " %"
-
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:36
-#: plugins/tileseditor/tileseditoreffect.cpp:31
-#, fuzzy, kde-format
-#| msgid "Toggle Video Recording"
-msgid "Toggle Tiles Editor"
-msgstr "Бейнежазуды бастау/тоқтату"
-
-#: plugins/tileseditor/Main.qml:153
-#, kde-format
-msgid "Padding:"
-msgstr ""
-
-#: plugins/tileseditor/Main.qml:163
-#, kde-format
-msgid "Load Layout…"
-msgstr ""
-
-#: plugins/tileseditor/Main.qml:270
-#, fuzzy, kde-format
-#| msgid "&Close"
-msgid "Close"
-msgstr "&Жабу"
-
-#: plugins/tileseditor/TileDelegate.qml:167
-#, kde-format
-msgid "Split Left/Right"
-msgstr ""
-
-#: plugins/tileseditor/TileDelegate.qml:174
-#, kde-format
-msgid "Split Top/Bottom"
-msgstr ""
-
-#: plugins/tileseditor/TileDelegate.qml:182
-#: plugins/tileseditor/TileDelegate.qml:211
-#, fuzzy, kde-format
-#| msgctxt "Floating layout, windows aren't tiled at all"
-#| msgid "Floating"
-msgid "Add Floating Tile"
-msgstr "Қалқымалы"
-
-#: plugins/tileseditor/TileDelegate.qml:191
-#, kde-format
-msgid "Delete"
-msgstr ""
 
 #: plugins/trackmouse/trackmouse.cpp:70
 #: plugins/trackmouse/trackmouse_config.cpp:49

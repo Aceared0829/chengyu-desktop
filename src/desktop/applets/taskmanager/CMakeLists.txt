@@ -33,7 +33,7 @@ plasma_add_applet(org.kde.plasma.taskmanager
     GENERATE_APPLET_CLASS
 )
 
-kconfig_add_kcfg_files(org.kde.plasma.taskmanager ${CMAKE_SOURCE_DIR}/kcms/recentFiles/kactivitymanagerd_plugins_settings.kcfgc)
+kconfig_add_kcfg_files(org.kde.plasma.taskmanager ${CMAKE_CURRENT_SOURCE_DIR}/../../kcms/recentFiles/kactivitymanagerd_plugins_settings.kcfgc)
 
 ecm_qt_declare_logging_category(org.kde.plasma.taskmanager
     HEADER log_settings.h

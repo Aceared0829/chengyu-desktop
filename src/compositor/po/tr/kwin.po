@@ -1513,7 +1513,6 @@ msgstr ""
 #: plugins/mousemark/mousemark_config.cpp:43
 #: plugins/overview/kcm/overvieweffectkcm.cpp:35
 #: plugins/thumbnailaside/thumbnailaside_config.cpp:46
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:31
 #: plugins/trackmouse/trackmouse_config.cpp:44
 #: plugins/windowview/kcm/windowvieweffectkcm.cpp:36
 #, kde-format
@@ -2802,48 +2801,6 @@ msgstr "&Matlık:"
 #, no-c-format, kde-format
 msgid " %"
 msgstr " %"
-
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:36
-#: plugins/tileseditor/tileseditoreffect.cpp:31
-#, kde-format
-msgid "Toggle Tiles Editor"
-msgstr "Döşeme Düzenleyicisini Aç/Kapat"
-
-#: plugins/tileseditor/Main.qml:153
-#, kde-format
-msgid "Padding:"
-msgstr "Dolgu:"
-
-#: plugins/tileseditor/Main.qml:163
-#, kde-format
-msgid "Load Layout…"
-msgstr "Yerleşim Yükle…"
-
-#: plugins/tileseditor/Main.qml:270
-#, kde-format
-msgid "Close"
-msgstr "Kapat"
-
-#: plugins/tileseditor/TileDelegate.qml:167
-#, kde-format
-msgid "Split Left/Right"
-msgstr "Sağ/Sol Böl"
-
-#: plugins/tileseditor/TileDelegate.qml:174
-#, kde-format
-msgid "Split Top/Bottom"
-msgstr "Alt/Üst Böl"
-
-#: plugins/tileseditor/TileDelegate.qml:182
-#: plugins/tileseditor/TileDelegate.qml:211
-#, kde-format
-msgid "Add Floating Tile"
-msgstr "Yüzen Döşeme Ekle"
-
-#: plugins/tileseditor/TileDelegate.qml:191
-#, kde-format
-msgid "Delete"
-msgstr "Sil"
 
 #: plugins/trackmouse/trackmouse.cpp:70
 #: plugins/trackmouse/trackmouse_config.cpp:49

@@ -12,7 +12,7 @@ kcmutils_generate_module_data(
 )
 
 kconfig_add_kcfg_files(kcm_virtualkeyboard_PART_SRCS virtualkeyboardsettings.kcfgc GENERATE_MOC)
-qt_add_dbus_interface(kcm_virtualkeyboard_PART_SRCS "${CMAKE_BINARY_DIR}/src/org.kde.kwin.VirtualKeyboard.xml" virtualkeyboard_interface)
+qt_add_dbus_interface(kcm_virtualkeyboard_PART_SRCS "${CMAKE_CURRENT_BINARY_DIR}/../../org.kde.kwin.VirtualKeyboard.xml" virtualkeyboard_interface)
 kcmutils_add_qml_kcm(kcm_virtualkeyboard SOURCES kcmvirtualkeyboard.cpp virtualkeyboard.cpp ${kcm_virtualkeyboard_PART_SRCS})
 
 target_link_libraries(kcm_virtualkeyboard PRIVATE

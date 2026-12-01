@@ -1508,7 +1508,6 @@ msgstr ""
 #: plugins/mousemark/mousemark_config.cpp:43
 #: plugins/overview/kcm/overvieweffectkcm.cpp:35
 #: plugins/thumbnailaside/thumbnailaside_config.cpp:46
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:31
 #: plugins/trackmouse/trackmouse_config.cpp:44
 #: plugins/windowview/kcm/windowvieweffectkcm.cpp:36
 #, kde-format
@@ -2779,48 +2778,6 @@ msgstr "不透明度(&O)："
 #, no-c-format, kde-format
 msgid " %"
 msgstr " %"
-
-#: plugins/tileseditor/kcm/tileseditoreffectkcm.cpp:36
-#: plugins/tileseditor/tileseditoreffect.cpp:31
-#, kde-format
-msgid "Toggle Tiles Editor"
-msgstr "切換方塊編輯器"
-
-#: plugins/tileseditor/Main.qml:153
-#, kde-format
-msgid "Padding:"
-msgstr "填充："
-
-#: plugins/tileseditor/Main.qml:163
-#, kde-format
-msgid "Load Layout…"
-msgstr "載入佈局…"
-
-#: plugins/tileseditor/Main.qml:270
-#, kde-format
-msgid "Close"
-msgstr "關閉"
-
-#: plugins/tileseditor/TileDelegate.qml:167
-#, kde-format
-msgid "Split Left/Right"
-msgstr "分割左/右"
-
-#: plugins/tileseditor/TileDelegate.qml:174
-#, kde-format
-msgid "Split Top/Bottom"
-msgstr "分割上/下"
-
-#: plugins/tileseditor/TileDelegate.qml:182
-#: plugins/tileseditor/TileDelegate.qml:211
-#, kde-format
-msgid "Add Floating Tile"
-msgstr "新增浮動方塊"
-
-#: plugins/tileseditor/TileDelegate.qml:191
-#, kde-format
-msgid "Delete"
-msgstr "刪除"
 
 #: plugins/trackmouse/trackmouse.cpp:70
 #: plugins/trackmouse/trackmouse_config.cpp:49

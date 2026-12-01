@@ -50,7 +50,11 @@ OverviewEffectConfig::OverviewEffectConfig(QObject *parent, const KPluginMetaDat
     QAction *overviewAction = actionCollection->addAction(QStringLiteral("Overview"));
     overviewAction->setText(i18nc("@action Overview is the name of a KWin effect", "Toggle Overview"));
     overviewAction->setProperty("isConfigurationAction", true);
-    KGlobalAccel::setGlobalShortcut(overviewAction, Chengyu::defaultShortcuts(QStringLiteral("kwin"), overviewAction->objectName(), {QKeySequence(Qt::META | Qt::Key_W)}));
+    const QList<QKeySequence> overviewShortcuts{
+        QKeySequence(Qt::Key_Meta),
+        QKeySequence(Qt::META | Qt::Key_Tab),
+    };
+    KGlobalAccel::setGlobalShortcut(overviewAction, Chengyu::defaultShortcuts(QStringLiteral("kwin"), overviewAction->objectName(), overviewShortcuts));
 
     QAction *gridAction = actionCollection->addAction(QStringLiteral("Grid View"));
     gridAction->setText(i18nc("@action Grid View is the name of a KWin effect", "Toggle Grid View"));

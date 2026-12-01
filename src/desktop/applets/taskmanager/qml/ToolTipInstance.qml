@@ -485,6 +485,10 @@ ColumnLayout {
             }
         }
 
+        if (!tasks.activitiesEnabled) {
+            return subTextEntries.join("\n");
+        }
+
         if (activities.length === 0 && activityInfo.numberOfRunningActivities > 1) {
             subTextEntries.push(i18nc("Which virtual desktop a window is currently on",
                 "Available on all activities"));

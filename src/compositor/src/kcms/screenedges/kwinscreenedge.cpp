@@ -37,10 +37,10 @@ void KWinScreenEdge::monitorEnableEdge(ElectricBorder border, bool enabled)
     monitor()->setEdgeEnabled(edge, enabled);
 }
 
-void KWinScreenEdge::monitorAddItem(const QString &item)
+void KWinScreenEdge::monitorAddItem(const QString &item, bool visible)
 {
     for (int i = 0; i < 8; i++) {
-        monitor()->addEdgeItem(i, item);
+        monitor()->addEdgeItem(i, item, visible);
     }
 }
 

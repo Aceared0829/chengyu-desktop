@@ -328,7 +328,7 @@ static constexpr const auto s_appAltRev = kli18n("Walk Through Windows of Curren
 
 void TabBox::initShortcuts()
 {
-    QAction *windowsAction = key(s_windows, &TabBox::slotWalkThroughWindows, {Qt::AltModifier | Qt::Key_Tab, Qt::MetaModifier | Qt::Key_R});
+    QAction *windowsAction = key(s_windows, &TabBox::slotWalkThroughWindows, {Qt::AltModifier | Qt::Key_Tab});
     QAction *windowsRevAction = key(s_windowsRev, &TabBox::slotWalkBackThroughWindows, {Qt::AltModifier | Qt::ShiftModifier | Qt::Key_Tab});
     KGlobalAccel::setInverseShortcutActions(windowsAction, windowsRevAction);
 

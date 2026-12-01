@@ -6,7 +6,7 @@ set(plasma_setup_xwayland_SRCS main.cpp)
 add_executable(plasma-setup-xwayland ${plasma_setup_xwayland_SRCS})
 ecm_mark_nongui_executable(plasma-setup-xwayland)
 
-target_include_directories(plasma-setup-xwayland PRIVATE ${CMAKE_BINARY_DIR})
+target_include_directories(plasma-setup-xwayland PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/../..)
 
 target_link_libraries(plasma-setup-xwayland
     Qt::Core

@@ -19,6 +19,8 @@ import plasma.applet.org.kde.plasma.taskmanager as TaskManagerApplet
 PlasmaExtras.Menu {
     id: menu
 
+    readonly property bool showActivityActions: tasks.activitiesEnabled && activityInfo.numberOfRunningActivities > 1
+
     required property TaskManagerApplet.Backend backend
     required property Mpris.Mpris2Model mpris2Source
     required property /*QModelIndex*/var modelIndex
@@ -384,7 +386,7 @@ PlasmaExtras.Menu {
      PlasmaExtras.MenuItem {
         id: activitiesDesktopsMenuItem
 
-        visible: activityInfo.numberOfRunningActivities > 1
+        visible: menu.showActivityActions
             && (menu.visualParent && !menu.get(TaskManager.AbstractTasksModel.IsLauncher)
             && !menu.get(TaskManager.AbstractTasksModel.IsStartup))
 
@@ -409,7 +411,7 @@ PlasmaExtras.Menu {
             function refresh(): void {
                 clearMenuItems();
 
-                if (activityInfo.numberOfRunningActivities <= 1) {
+                if (!menu.showActivityActions) {
                     return;
                 }
 
@@ -501,7 +503,7 @@ PlasmaExtras.Menu {
             && !menu.get(TaskManager.AbstractTasksModel.IsLauncher)
             && !menu.get(TaskManager.AbstractTasksModel.IsStartup)
             && Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable
-            && (activityInfo.numberOfRunningActivities < 2)
+            && !menu.showActivityActions
             && !doesBelongToCurrentActivity()
 
         enabled: menu.visualParent && menu.get(TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon).toString() !== ""
@@ -528,7 +530,7 @@ PlasmaExtras.Menu {
         visible: menu.visualParent
             && !menu.get(TaskManager.AbstractTasksModel.IsStartup)
             && Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable
-            && (activityInfo.numberOfRunningActivities >= 2)
+            && menu.showActivityActions
 
         readonly property Connections activitiesLaunchersMenuConnections: Connections {
             target: activityInfo
@@ -544,6 +546,10 @@ PlasmaExtras.Menu {
 
             function refresh(): void {
                 clearMenuItems();
+
+                if (!menu.showActivityActions) {
+                    return;
+                }
 
                 if (menu.visualParent === null) return;
 
@@ -576,10 +582,6 @@ PlasmaExtras.Menu {
 
                 createNewItem(activityInfo.nullUuid, i18nc("action:inmenu", "On All Activities"), "", url, activities);
 
-                if (activityInfo.numberOfRunningActivities <= 1) {
-                    return;
-                }
-
                 createNewItem(activityInfo.currentActivity, i18nc("action:inmenu", "On The Current Activity"), activityInfo.activityIcon(activityInfo.currentActivity), url, activities);
 
                 menu.newSeparator(activitiesLaunchersMenu);
@@ -602,7 +604,7 @@ PlasmaExtras.Menu {
                 && menu.get(TaskManager.AbstractTasksModel.IsStartup) !== true
                 && Plasmoid.immutability !== PlasmaCore.Types.SystemImmutable
                 && !launcherToggleAction.visible
-                && activityInfo.numberOfRunningActivities < 2)
+                && !menu.showActivityActions)
 
         text: i18nc("action:inmenu", "Unpin from Task Manager")
         icon: "window-unpin"
