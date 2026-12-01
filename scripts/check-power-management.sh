@@ -7,10 +7,11 @@ if [[ -n $prefix ]]; then
     config_dirs="$prefix/share/chengyu/xdg-config:$prefix/etc/xdg:$config_dirs"
 fi
 
-# Find the first system entry in XDG precedence order, as the session does.
+# Follow the default Chengyu session's XDG autostart precedence.
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}/chengyu-desktop"
 IFS=: read -r -a config_paths <<< "$config_dirs"
 autostart_entry=
-for config_path in "${config_paths[@]}"; do
+for config_path in "$config_home" "${config_paths[@]}"; do
     if [[ $config_path == /* && -r $config_path/autostart/powerdevil.desktop ]]; then
         autostart_entry="$config_path/autostart/powerdevil.desktop"
         break
@@ -18,6 +19,8 @@ for config_path in "${config_paths[@]}"; do
 done
 if [[ ! -x /usr/lib/org_kde_powerdevil || -z $autostart_entry ]]; then
     printf '%s\n' '电源管理：未找到 PowerDevil 或其会话自启动项，请检查 powerdevil 软件包。' >&2
+elif kreadconfig6 --file "$autostart_entry" --group 'Desktop Entry' --key Hidden --type bool --default false; then
+    printf '电源管理：默认会话的 PowerDevil 自启动已被 %s 禁用。\n' "$autostart_entry" >&2
 fi
 
 if [[ ! -x /usr/bin/systemsettings ]] ||
