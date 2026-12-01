@@ -359,7 +359,7 @@ void PlasmaAppletItemModel::populateModel()
         const QStringList provides = plugin.value(u"X-Plasma-Provides", QStringList());
 
         // System Plasma packages can still be discovered through XDG_DATA_DIRS.
-        if (provides.contains(u"org.kde.plasma.activities"_s)) {
+        if (plugin.pluginId() == u"org.kde.plasma.notes" || provides.contains(u"org.kde.plasma.activities"_s)) {
             return false;
         }
 

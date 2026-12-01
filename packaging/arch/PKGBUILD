@@ -1,0 +1,103 @@
+pkgname=chengyu-desktop
+pkgver=1.0.0beta
+pkgrel=2
+pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
+arch=('x86_64')
+url='https://github.com/Aceared0829/chengyu-desktop'
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' 'MIT' 'BSD-2-Clause' 'BSD-3-Clause')
+provides=('kwin=6.8.3' 'plasma-workspace=6.8.3' 'plasma-desktop=6.8.3')
+conflicts=('kwin' 'plasma-workspace' 'plasma-desktop')
+depends=(
+    'accountsservice' 'appstream-qt' 'attica' 'aurorae' 'baloo' 'breeze' 'dbus' 'dolphin' 'emoji-font'
+    'flatpak' 'fontconfig' 'freetype2' 'glibc' 'icu' 'iio-sensor-proxy' 'kaccounts-integration'
+    'kactivitymanagerd' 'karchive' 'kauth' 'kbookmarks' 'kcmutils' 'kcodecs' 'kcolorscheme' 'kcompletion'
+    'kconfig' 'kconfigwidgets' 'kcoreaddons' 'kcrash' 'kdbusaddons' 'kde-cli-tools' 'kdeclarative'
+    'kdecoration' 'kded' 'kglobalaccel' 'kglobalacceld' 'kguiaddons' 'kholidays' 'ki18n' 'kiconthemes'
+    'kidletime' 'kio' 'kio-extras' 'kio-fuse' 'kirigami' 'kirigami-addons' 'kitemmodels' 'kjobwidgets'
+    'kmenuedit' 'knewstuff' 'knighttime' 'konsole' 'knotifications' 'knotifyconfig' 'kpackage' 'kparts'
+    'kpipewire' 'kquickcharts' 'krunner' 'kscreenlocker' 'kservice' 'kstatusnotifieritem' 'ksvg'
+    'ksystemstats' 'ktexteditor' 'ktextwidgets' 'kuserfeedback' 'kwallet' 'kwayland' 'kwidgetsaddons'
+    'kwindowsystem' 'kxmlgui' 'layer-shell-qt=6.8.3' 'lcms2' 'libcanberra' 'libdisplay-info' 'libdrm'
+    'libei' 'libepoxy' 'libevdev' 'libgcc' 'libibus' 'libice' 'libinput' 'libkexiv2' 'libksysguard'
+    'libpipewire' 'libplasma=6.8.3' 'libqaccessibilityclient-qt6' 'libqalculate' 'libsm' 'libstdc++'
+    'libwacom' 'libx11' 'libxau' 'libxcb' 'libxcrypt' 'libxcvt' 'libxft' 'libxkbcommon' 'libxkbfile'
+    'libxtst' 'mesa' 'milou' 'networkmanager-qt' 'ocean-sound-theme' 'pipewire-session-manager'
+    'plasma-activities' 'plasma-activities-stats' 'plasma-integration' 'plasma5support' 'polkit-kde-agent'
+    'powerdevil' 'prison' 'python' 'qt6-5compat' 'qt6-base=6.12.1' 'qt6-declarative=6.12.1'
+    'qt6-location' 'qt6-positioning' 'qt6-svg' 'qt6-tools' 'qt6-virtualkeyboard' 'qt6-wayland=6.12.1'
+    'sdl2' 'solid' 'sonnet' 'systemd-libs' 'systemsettings' 'union' 'vulkan-icd-loader' 'wayland'
+    'xcb-util' 'xcb-util-cursor' 'xcb-util-image' 'xcb-util-keysyms' 'xcb-util-wm' 'xdg-desktop-portal-kde'
+    'xdg-user-dirs' 'xorg-xmessage' 'xorg-xrdb' 'xorg-xwayland' 'zlib'
+)
+makedepends=('cmake' 'ninja' 'pkgconf' 'extra-cmake-modules' 'qcoro' 'plasma-wayland-protocols'
+             'wayland-protocols' 'vulkan-headers' 'xorgproto')
+optdepends=('sddm: display manager' 'power-profiles-daemon: energy profiles' 'cachyos-wallpapers: wallpapers'
+            'whitesur-cursor-theme-git: pointer theme' 'plasma-pa: audio controls' 'plasma-nm: network controls'
+            'bluedevil: Bluetooth controls' 'kscreen: display configuration')
+options=('!lto' '!debug')
+
+_project=${CHENGYU_SOURCE_DIR:-"$startdir/../.."}
+_chengyu_prefix=/opt/chengyu-desktop
+
+build() {
+    local stage="$srcdir/stage"
+    local component component_build
+    local -a linker_args=()
+    local crt_dir=${CHENGYU_GLIBC_CRT_DIR:-}
+    local startup_object
+    startup_object=$(cc -print-file-name=Scrt1.o)
+    if [[ -n $crt_dir ]]; then
+        startup_object="$crt_dir/Scrt1.o"
+        linker_args=("-DCMAKE_EXE_LINKER_FLAGS=$LDFLAGS -B\"$crt_dir/\"")
+    fi
+    if [[ ! -r $startup_object ]] || LC_ALL=C readelf -n "$startup_object" | grep -Eq 'x86 ISA needed:.*x86-64-v[234]'; then
+        printf '%s\n' 'Use baseline x86-64 glibc startup objects or set CHENGYU_GLIBC_CRT_DIR to their directory.' >&2
+        return 1
+    fi
+    export CFLAGS="$CFLAGS -march=x86-64 -mtune=generic"
+    export CXXFLAGS="$CXXFLAGS -march=x86-64 -mtune=generic"
+    # Start from a fresh install tree so removed plugins cannot reach the next package.
+    rm -rf -- "$stage"
+    for component in compositor workspace desktop; do
+        component_build="$srcdir/build-${component##*/}"
+        cmake -S "$_project/src/$component" -B "$component_build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_PREFIX_PATH="$stage/usr" \
+            -DCMAKE_SKIP_INSTALL_RPATH=ON \
+            -DKDE_INSTALL_USE_QT_SYS_PATHS=ON -DKDE_INSTALL_SYSCONFDIR=/etc \
+            -DKDE_INSTALL_LIBEXECDIR=lib -DKDE_INSTALL_PLUGINDIR=lib/qt6/plugins \
+            -DCMAKE_CXX_COMPILER_LAUNCHER="${CHENGYU_COMPILER_LAUNCHER:-}" \
+            "${linker_args[@]}" \
+            -DBUILD_DOC=OFF -DBUILD_TESTING=OFF -DCMAKE_DISABLE_FIND_PACKAGE_KF6DocTools=TRUE
+        cmake --build "$component_build" --parallel "${CHENGYU_JOBS:-4}"
+        DESTDIR="$stage" cmake --install "$component_build"
+    done
+    cmake -S "$_project/src/common/appearance" -B "$srcdir/build-appearance" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$_chengyu_prefix" -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_CXX_COMPILER_LAUNCHER="${CHENGYU_COMPILER_LAUNCHER:-}"
+    cmake --build "$srcdir/build-appearance" --parallel "${CHENGYU_JOBS:-4}"
+    DESTDIR="$stage" cmake --install "$srcdir/build-appearance"
+}
+
+package() {
+    local target="$pkgdir$_chengyu_prefix"
+    local session="$pkgdir/usr/share/wayland-sessions/chengyu.desktop"
+    local proxy_plugin=plasma/kcms/systemsettings_qwidgets/kcm_proxy.so
+    local component
+    cp -a "$srcdir/stage/." "$pkgdir/"
+    # Expose one desktop session while still providing the upstream ABI to service packages.
+    rm -f "$pkgdir/usr/share/wayland-sessions/plasma.desktop"
+    bash "$_project/scripts/install-defaults.sh" "$target"
+    # The distribution's kio-extras owns these paths. Give Chengyu's version priority only inside its session.
+    install -d "$target/lib/plugins/${proxy_plugin%/*}"
+    mv "$pkgdir/usr/lib/qt6/plugins/$proxy_plugin" "$target/lib/plugins/$proxy_plugin"
+    mv "$pkgdir/usr/share/applications/kcm_proxy.desktop" "$target/share/applications/"
+    install -Dm755 "$_project/sessions/start-chengyu" "$target/bin/start-chengyu"
+    ln -s /usr/bin/startplasma-wayland "$target/bin/startplasma-wayland"
+    install -Dm644 "$_project/sessions/chengyu.desktop" "$session"
+    sed -i -e "s|^Exec=.*|Exec=$_chengyu_prefix/bin/start-chengyu|" \
+        -e "s|^TryExec=.*|TryExec=$_chengyu_prefix/bin/start-chengyu|" "$session"
+    for component in compositor workspace desktop; do
+        install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/$component" \
+            "$_project/src/$component/LICENSES/"*.txt
+    done
+}

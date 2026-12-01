@@ -18,7 +18,7 @@ import org.kde.plasma.private.kicker as Kicker
 Item {
     id: root
 
-    readonly property bool isDash: Plasmoid.pluginName === "org.kde.plasma.kickerdash"
+    readonly property bool isDash: Plasmoid.configuration.chengyuDashboard
     readonly property bool vertical: (Plasmoid.formFactor === PlasmaCore.Types.Vertical)
     readonly property bool useCustomButtonImage: (Plasmoid.configuration.useCustomButtonImage
         && Plasmoid.configuration.customButtonImage.length !== 0)

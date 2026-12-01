@@ -78,7 +78,7 @@ PlasmaQuick::ConfigModel *ContainmentConfigView::containmentActionConfigModel()
         KPackage::Package pkg = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/Generic"));
 
         for (const KPluginMetaData &plugin : actions) {
-            if (plugin.pluginId() == u"switchactivity") {
+            if (plugin.pluginId() == u"switchactivity" || plugin.pluginId() == u"org.kde.paste") {
                 continue;
             }
             pkg.setDefaultPackageRoot(QStandardPaths::locate(QStandardPaths::GenericDataLocation,

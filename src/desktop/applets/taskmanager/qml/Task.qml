@@ -476,10 +476,23 @@ PlasmaCore.ToolTipArea {
             rightMargin: ((task.inPopup || task.tasksRoot.vertical) && taskList.columns > 1) ? TaskManagerApplet.LayoutMetrics.iconMargin : 0
         }
 
-        imagePath: "widgets/tasks"
+        readonly property bool chengyuPanelTask: !task.inPopup && KSvg.ImageSet.imageSetName.startsWith("chengyu-")
+        imagePath: chengyuPanelTask ? "" : "widgets/tasks"
         property bool isHovered: task.highlighted && Plasmoid.configuration.taskHoverEffect
         property string basePrefix: "normal"
         prefix: isHovered ? TaskManagerApplet.TaskTools.taskPrefixHovered(basePrefix, Plasmoid.location) : TaskManagerApplet.TaskTools.taskPrefix(basePrefix, Plasmoid.location)
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing / 2
+            radius: Math.min(7, width / 2, height / 2)
+            visible: frame.chengyuPanelTask && (frame.isHovered || frame.basePrefix !== "")
+            readonly property bool emphasized: frame.basePrefix === "focus" || frame.basePrefix === "attention"
+            readonly property color accent: frame.basePrefix === "attention" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
+            color: Qt.alpha(emphasized ? accent : Kirigami.Theme.textColor, emphasized ? 0.27 : frame.isHovered ? 0.16 : frame.basePrefix === "minimized" ? 0.04 : 0.09)
+            border.width: emphasized ? 1 : 0
+            border.color: Qt.alpha(accent, 0.55)
+        }
 
         // Avoid repositioning delegate item after dragFinished
         DragHandler {

@@ -5,7 +5,6 @@ RuntimePlatform=Desktop
 
 [Desktop][ContainmentActions]
 RightButton;NoModifier=org.kde.contextmenu
-MiddleButton;NoModifier=org.kde.paste
 
 [Panel]
 Containment=org.kde.panel

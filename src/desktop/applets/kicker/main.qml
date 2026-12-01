@@ -19,7 +19,7 @@ PlasmoidItem {
     signal reset
     signal modelRefreshed
 
-    readonly property bool isDash: Plasmoid.pluginName === "org.kde.plasma.kickerdash"
+    readonly property bool isDash: Plasmoid.configuration.chengyuDashboard
 
     switchWidth: isDash || !fullRepresentationItem ? 0 : fullRepresentationItem.Layout.minimumWidth
     switchHeight: isDash || !fullRepresentationItem ? 0 : fullRepresentationItem.Layout.minimumHeight

@@ -1319,41 +1319,44 @@ bool PanelView::event(QEvent *e)
     return rc;
 }
 
-bool PanelView::containmentContainsPosition(const QPointF &point) const
+QRectF PanelView::containmentInputRect() const
 {
     QQuickItem *containmentItem = PlasmaQuick::AppletQuickItem::itemForApplet(containment());
-
     if (!containmentItem) {
-        return false;
+        return {};
     }
 
-    QRectF boundingRect = QRectF(containmentItem->mapToScene(QPoint(m_leftPadding, m_topPadding)),
-                                 QSizeF(containmentItem->width() - m_leftPadding - m_rightPadding, containmentItem->height() - m_topPadding - m_bottomPadding));
+    QMarginsF padding(m_leftPadding, m_topPadding, m_rightPadding, m_bottomPadding);
+    const QVariant layoutMargins = containmentItem->property("appletSideMargins");
+    if (Chengyu::isSession() && layoutMargins.isValid()) {
+        const QPointF margins = layoutMargins.toPointF();
+        if (formFactor() == Plasma::Types::Horizontal) {
+            padding.setLeft(margins.x());
+            padding.setRight(margins.y());
+        } else {
+            padding.setTop(margins.x());
+            padding.setBottom(margins.y());
+        }
+    }
+    return containmentItem->mapRectToScene(containmentItem->boundingRect().marginsRemoved(padding));
+}
 
-    // We are not using .contains here since that function will consider
-    // boundingRect.x() + boundingRect.width() to be part of the rectangle,
-    // but the right/bottom-most pixels do not react to user input. Thus, we
-    // manually exclude them here.
-    return (point.x() >= boundingRect.x() && point.x() < (boundingRect.x() + boundingRect.width()) && point.y() >= boundingRect.y()
-            && point.y() < (boundingRect.y() + boundingRect.height()));
+bool PanelView::containmentContainsPosition(const QPointF &point) const
+{
+    const QRectF rect = containmentInputRect();
+    return point.x() >= rect.left() && point.x() < rect.right() && point.y() >= rect.top() && point.y() < rect.bottom();
 }
 
 QPointF PanelView::positionAdjustedForContainment(const QPointF &point) const
 {
-    QQuickItem *containmentItem = PlasmaQuick::AppletQuickItem::itemForApplet(containment());
-
-    if (!containmentItem) {
+    const QRectF rect = containmentInputRect();
+    if (rect.isEmpty()) {
         return point;
     }
 
-    QRectF containmentRect(containmentItem->mapToScene(QPoint(0, 0)), QSizeF(containmentItem->width(), containmentItem->height()));
-
-    // We are removing 1 to the e.g. containmentRect.right() - m_rightPadding because the last pixel would otherwise
-    // the first one in the margin, and thus the mouse event would be discarded. Instead, the first pixel given by
-    // containmentRect.left() + m_leftPadding the first one *not* in the margin, so it work.
     return {
-        qBound(containmentRect.left() + m_leftPadding, point.x(), containmentRect.right() - m_rightPadding - 1),
-        qBound(containmentRect.top() + m_topPadding, point.y(), containmentRect.bottom() - m_bottomPadding - 1),
+        qBound(rect.left(), point.x(), qMax(rect.left(), rect.right() - 1)),
+        qBound(rect.top(), point.y(), qMax(rect.top(), rect.bottom() - 1)),
     };
 }
 
@@ -1648,7 +1651,7 @@ void PanelView::updateEnabledBorders()
     KSvg::FrameSvg::EnabledBorders borders = KSvg::FrameSvg::AllBorders;
     if (m_backgroundHints == Plasma::Types::NoBackground) {
         borders = KSvg::FrameSvg::NoBorder;
-    } else if (!Chengyu::isSession() || !Chengyu::isGlass(m_theme.themeName())) {
+    } else if (!Chengyu::isSession() || !Chengyu::isPanelTheme(m_theme.themeName())) {
         if (m_floatingness == 0) {
             switch (location()) {
             case Plasma::Types::TopEdge:

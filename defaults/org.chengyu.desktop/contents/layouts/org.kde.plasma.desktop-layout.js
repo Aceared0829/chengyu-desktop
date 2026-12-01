@@ -7,9 +7,10 @@ if (panels().length === 0) {
     menuBar.hiding = "none";
     menuBar.floating = false;
     menuBar.opacity = "translucent";
-    const launcher = menuBar.addWidget("org.kde.plasma.kickerdash");
+    const launcher = menuBar.addWidget("org.kde.plasma.kicker");
     launcher.currentConfigGroup = ["General"];
     launcher.writeConfig("icon", "chengyu-launcher");
+    launcher.writeConfig("chengyuDashboard", true);
     menuBar.addWidget("org.kde.plasma.appmenu");
     menuBar.addWidget("org.kde.plasma.panelspacer");
     menuBar.addWidget("org.kde.plasma.marginsseparator");
@@ -52,7 +53,8 @@ if (panels().length === 0) {
     if (knownWidgetTypes.indexOf("org.kde.milou") !== -1) {
         dock.addWidget("org.kde.milou");
     }
-    const dockLauncher = dock.addWidget("org.kde.plasma.kickerdash");
+    const dockLauncher = dock.addWidget("org.kde.plasma.kicker");
     dockLauncher.currentConfigGroup = ["General"];
     dockLauncher.writeConfig("icon", "chengyu-launcher");
+    dockLauncher.writeConfig("chengyuDashboard", true);
 }

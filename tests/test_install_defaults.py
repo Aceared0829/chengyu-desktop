@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from configparser import ConfigParser
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -13,6 +15,45 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DefaultResourcesTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("kreadconfig6") and shutil.which("dbus-run-session"),
+                         "requires KDE Plasma session tooling")
+    def test_session_start_preserves_user_preferences(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix = root / "install"
+            user_config = root / "config" / "chengyu-desktop"
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
+            (prefix / "bin").mkdir(exist_ok=True)
+            launcher = prefix / "bin/start-chengyu"
+            shutil.copy2(ROOT / "sessions/start-chengyu", launcher)
+            session = prefix / "bin/startplasma-wayland"
+            session.write_text("#!/bin/sh\nset -e\n"
+                               "kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage\n"
+                               "kreadconfig6 --file plasmarc --group Theme --key name\n"
+                               "kreadconfig6 --file startkderc --group General --key systemdBoot\n"
+                               "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key ClickMethod\n"
+                               "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key NaturalScroll\n", encoding="utf-8")
+            session.chmod(0o755)
+            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config.parent))
+            defaults = subprocess.check_output(["bash", launcher], env=env, text=True)
+            self.assertEqual(defaults.splitlines(), ["org.chengyu.desktop", "chengyu-dark-glass", "false", "2", "true"])
+            self.assertEqual(list(user_config.iterdir()), [])
+
+            preferences = {
+                "kdeglobals": "[KDE]\nLookAndFeelPackage=custom-preset\nAutomaticLookAndFeel=true\nwidgetStyle=Fusion\n",
+                "plasmarc": "[Theme]\nname=custom-plasma-theme\n",
+                "startkderc": "[General]\nsystemdBoot=force\n",
+                "kcminputrc": "[Mouse]\ncursorTheme=Breeze\n",
+                "kwinrc": "[org.kde.kdecoration2]\nButtonsOnLeft=\nButtonsOnRight=IAX\n",
+                "kglobalshortcutsrc": "[plasmashell]\nmanage activities=Meta+Y,none,Manage Activities\n",
+            }
+            for name, content in preferences.items():
+                (user_config / name).write_text(content, encoding="utf-8")
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True, env=env)
+            saved = subprocess.check_output(["bash", launcher], env=env, text=True)
+            self.assertEqual(saved.splitlines(), ["custom-preset", "custom-plasma-theme", "force", "2", "true"])
+            self.assertEqual({path.name: path.read_text(encoding="utf-8") for path in user_config.iterdir()}, preferences)
+
     def test_text_on_glass_and_light_selection(self):
         def rgb(value):
             return tuple(map(int, value.split(",")[:3]))
@@ -69,17 +110,30 @@ class DefaultResourcesTest(unittest.TestCase):
             compositor = ConfigParser()
             compositor.read(prefix / "etc/xdg/kwinrc")
             self.assertFalse(compositor["Plugins"].getboolean("kwin4_effect_shapecornersEnabled"))
+            layout = prefix / "share/plasma/look-and-feel/org.chengyu.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
+            self.assertNotIn("org.kde.plasma.kickerdash", layout.read_text(encoding="utf-8"))
             glass_theme = prefix / "share/plasma/desktoptheme/chengyu-dark-glass"
             translucent_panel = ElementTree.parse(glass_theme / "widgets/panel-background.svg").getroot()
             opaque_panel = ElementTree.parse(glass_theme / "solid/widgets/panel-background.svg").getroot()
             self.assertLess(float(translucent_panel[0].get("fill-opacity")), 1.0)
             self.assertEqual(float(opaque_panel[0].get("fill-opacity")), 1.0)
+            for variant in ("", "solid", "translucent"):
+                panel = ElementTree.parse(glass_theme / variant / "widgets/panel-background.svg").getroot()
+                elements = {node.get("id"): node for node in panel.iter() if node.get("id")}
+                for prefix_id, radius in (("", "14"), ("north-", "8")):
+                    with self.subTest(variant=variant, prefix=prefix_id):
+                        corner = elements[f"{prefix_id}topleft"][0]
+                        mask = elements[f"mask-{prefix_id}topleft"]
+                        self.assertEqual(corner.get("d"), mask.get("d"))
+                        self.assertIn(f"A {radius},{radius} 0 0 0", mask.get("d"))
+                        self.assertEqual(elements[f"{prefix_id}top"][1].get("height"), "0.75")
 
             legacy = [
                 "share/plasma/desktoptheme/MacTahoe-Glass/metadata.json",
                 "share/plasma/shells/org.kde.plasma.desktop/contents/activitymanager/ActivityManager.qml",
                 "share/chengyu/notifications/background.svg",
                 "lib/qt6/plugins/plasma/kcms/systemsettings/kcm_activities.so",
+                "lib/plugins/plasma/containmentactions/org.kde.paste.so",
                 "lib/plugins/styles/libchengyuterminalstyle.so",
             ]
             for relative_path in legacy:

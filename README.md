@@ -71,7 +71,7 @@ scripts/build.sh
 
 从空配置登录澄屿会话，检查顶栏是否随 Dolphin 和 Konsole 的焦点切换菜单、Dock 是否按预期隐藏和出现、KRunner 能否呼出、常规窗口能否叠放。修改一项用户设置后重新登录，检查它能否保留。
 
-已准备源码验收虚拟磁盘的机器，可以用 `scripts/start-vm.sh --source-defaults` 打开该虚拟机。它使用 `~/.local/share/chengyu-source-vm` 下的磁盘和启动文件，与默认的验收虚拟机使用不同的用户服务和 VNC 端口。
+已准备源码验收虚拟磁盘的机器，可以用 `scripts/start-vm.sh` 打开该虚拟机。它使用 `~/.local/share/chengyu-source-vm` 下的磁盘和启动文件。之前的 `--source-defaults` 命令仍然有效。
 
 电源管理依赖系统的 `systemsettings` 和 `powerdevil`。切换电源模式还需要 `power-profiles-daemon` 或提供 `org.freedesktop.UPower.PowerProfiles` 的兼容后端，可选档位由后端和硬件决定。构建完成后会检查默认会话的自启动项和运行时依赖，也可以在目标系统运行 `bash scripts/check-power-management.sh` 重新检查。
 

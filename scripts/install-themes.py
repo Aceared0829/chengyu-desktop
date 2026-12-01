@@ -58,6 +58,7 @@ def remove_obsolete_resources(prefix):
             "qml/org/kde/plasma/activityswitcher",
             "plugins/plasma/applets/org.kde.plasma.showActivityManager.so",
             "plugins/plasma/applets/org.kde.plasma.activitybar.so",
+            "plugins/plasma/containmentactions/org.kde.paste.so",
             "plugins/plasma/containmentactions/switchactivity.so",
             "plugins/plasma/kcms/systemsettings/kcm_activities.so",
             "plugins/styles/libchengyuterminalstyle.so",
@@ -95,6 +96,18 @@ def glass_colors(colors, foreground, *, transparent=False):
             line = key + separator + value
         lines.append(line)
     return "\n".join(lines) + "\n"
+
+
+def frame_geometry(frame, radius, edge_width, element_prefix=""):
+    size = radius * 2 + 2
+    values = {
+        "SIZE": size, "FAR_EDGE": size - edge_width, "MID_END": radius + 2,
+        "RADIUS": radius, "INNER_RADIUS": radius - edge_width,
+        "EDGE": edge_width, "PREFIX": element_prefix,
+    }
+    for key, value in values.items():
+        frame = frame.replace(f"@{key}@", str(value))
+    return frame
 
 
 def main(prefix):
@@ -147,12 +160,20 @@ def main(prefix):
         edge = material["EdgeOnDark" if dark or glass else "EdgeOnLight"]
         surface = (frame.replace("@GLASS_TINT@", tint).replace("@EDGE_COLOR@", edge)
                    .replace("@EDGE_OPACITY@", material["EdgeOpacity"]))
+        general_frame = frame_geometry(surface, 10, 1)
+        panel_frame = frame_geometry(surface, int(material["DockRadius"]), float(material["PanelEdgeWidth"]))
+        top_frame = frame_geometry(surface, int(material["TopPanelRadius"]), float(material["PanelEdgeWidth"]), "north-")
+        panel_body, _, _ = panel_frame.rpartition("</svg>")
+        _, _, top_body = top_frame.partition("\n")
+        panel_frame = panel_body + top_body
         for target in ("widgets/panel-background.svg", "widgets/background.svg", "widgets/tooltip.svg",
                        "dialogs/background.svg"):
+            is_panel = target == "widgets/panel-background.svg"
+            target_frame = panel_frame if is_panel else general_frame
             for variant_dir in ("", "solid", "translucent"):
-                surface_opacity = "1" if variant_dir == "solid" and target == "widgets/panel-background.svg" else opacity
-                install_text(theme / variant_dir / target, surface.replace("@GLASS_OPACITY@", surface_opacity))
-        install_text(theme / "widgets/translucentbackground.svg", surface.replace("@GLASS_OPACITY@", opacity))
+                surface_opacity = "1" if variant_dir == "solid" and is_panel else opacity
+                install_text(theme / variant_dir / target, target_frame.replace("@GLASS_OPACITY@", surface_opacity))
+        install_text(theme / "widgets/translucentbackground.svg", general_frame.replace("@GLASS_OPACITY@", opacity))
         for target, template in (("widgets/line.svg", line), ("widgets/plasmoidheading.svg", heading)):
             install_text(theme / target, template.replace("@EDGE_COLOR@", edge)
                          .replace("@EDGE_OPACITY@", material["DividerOpacity"]))
@@ -176,7 +197,7 @@ def main(prefix):
                  "theme=Chengyu\nButtonsOnLeft=XIA\nButtonsOnRight=\n\n"
                  "[Desktops]\nRows=1\n\n[Plugins]\nchengyu-dynamic-workspacesEnabled=true\n"
                  "kwin4_effect_shapecornersEnabled=false\n")
-    install_text(config / "kcminputrc", "[Mouse]\ncursorTheme=WhiteSur-cursors\n")
+    install_text(config / "kcminputrc", (DEFAULTS / "xdg/kcminputrc").read_text())
 
 
 if __name__ == "__main__":

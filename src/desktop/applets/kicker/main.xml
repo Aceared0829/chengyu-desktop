@@ -6,6 +6,10 @@
   <kcfgfile name=""/>
 
   <group name="General">
+    <entry name="chengyuDashboard" type="Bool">
+      <label>Open the Chengyu application dashboard.</label>
+      <default>false</default>
+    </entry>
     <entry name="icon" type="String">
       <label>The name of the icon to use for the compact representation (e.g. on a small panel).</label>
       <default>start-here-kde-symbolic</default>

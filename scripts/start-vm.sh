@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-unit=chengyu-vm
-vnc_display=97
-input_devices=()
+unit=chengyu-source-vm
+vnc_display=98
+input_devices=(-device qemu-xhci -device usb-tablet)
 branded_boot=false
 for option in "$@"; do
     case "$option" in
         --source-defaults)
-            unit=chengyu-source-vm
-            vnc_display=98
-            input_devices=(-device qemu-xhci -device usb-tablet)
+            # Kept for the previous source VM launch command.
             ;;
         --branded-boot)
             branded_boot=true
@@ -22,7 +20,7 @@ for option in "$@"; do
     esac
 done
 
-# 两套验收环境沿用同一个查看器窗口标题，以匹配已有的快捷键捕获规则。
+# 查看器沿用原有窗口标题，以匹配已有的快捷键捕获规则。
 title='澄屿 Desktop 验收虚拟机'
 vm_dir="${CHENGYU_VM_DIR:-$HOME/.local/share/$unit}"
 vnc_port=$((5900 + vnc_display))
