@@ -3,7 +3,7 @@ pkgver=1.0.0beta
 pkgrel=2
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')
-url='https://github.com/Aceared0829/chengyu-desktop'
+url='https://github.com/ChengYuLinux/chengyu-desktop'
 license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' 'MIT' 'BSD-2-Clause' 'BSD-3-Clause')
 provides=('kwin=6.8.3' 'plasma-workspace=6.8.3' 'plasma-desktop=6.8.3')
 conflicts=('kwin' 'plasma-workspace' 'plasma-desktop')
