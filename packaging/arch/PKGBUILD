@@ -56,6 +56,8 @@ build() {
     fi
     export CFLAGS="$CFLAGS -march=x86-64 -mtune=generic"
     export CXXFLAGS="$CXXFLAGS -march=x86-64 -mtune=generic"
+    # Start from a fresh install tree so removed plugins cannot reach the next package.
+    rm -rf -- "$stage"
     for component in compositor workspace desktop; do
         component_build="$srcdir/build-${component##*/}"
         cmake -S "$_project/src/$component" -B "$component_build" -G Ninja \
