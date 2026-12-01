@@ -21,7 +21,8 @@ class DefaultResourcesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             prefix = root / "install"
-            user_config = root / "config" / "chengyu-desktop"
+            user_config = root / "config"
+            user_config.mkdir()
             subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
             (prefix / "bin").mkdir(exist_ok=True)
             launcher = prefix / "bin/start-chengyu"
@@ -34,7 +35,7 @@ class DefaultResourcesTest(unittest.TestCase):
                                "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key ClickMethod\n"
                                "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key NaturalScroll\n", encoding="utf-8")
             session.chmod(0o755)
-            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config.parent))
+            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config))
             defaults = subprocess.check_output(["bash", launcher], env=env, text=True)
             self.assertEqual(defaults.splitlines(), ["org.chengyu.desktop", "chengyu-dark-glass", "false", "2", "true"])
             self.assertEqual(list(user_config.iterdir()), [])
@@ -53,6 +54,69 @@ class DefaultResourcesTest(unittest.TestCase):
             saved = subprocess.check_output(["bash", launcher], env=env, text=True)
             self.assertEqual(saved.splitlines(), ["custom-preset", "custom-plasma-theme", "force", "2", "true"])
             self.assertEqual({path.name: path.read_text(encoding="utf-8") for path in user_config.iterdir()}, preferences)
+
+    @unittest.skipUnless(shutil.which("kreadconfig6"), "requires KDE configuration tooling")
+    def test_session_inherits_input_configuration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix = root / "install"
+            user_config = root / "config"
+            data_home = root / "data"
+            original = user_config / "fcitx5"
+            original.mkdir(parents=True)
+            profile = "[Groups/0]\nDefaultIM=custom-engine\n"
+            (original / "profile").write_text(profile, encoding="utf-8")
+            (user_config / "kwinrc").write_text("[Wayland]\nInputMethod=custom.desktop\n", encoding="utf-8")
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
+            launcher = prefix / "bin/start-chengyu"
+            shutil.copy2(ROOT / "sessions/start-chengyu", launcher)
+            session = prefix / "bin/startplasma-wayland"
+            session.write_text(
+                "#!/bin/bash\n"
+                "set -eu\n"
+                'printf "%s\\n" "$XDG_CONFIG_HOME" "${FCITX_CONFIG_HOME-}" "${QT_IM_MODULE-}"\n'
+                "kreadconfig6 --file kwinrc --group Wayland --key InputMethod\n"
+                'IFS=: read -ra dirs <<< "$XDG_CONFIG_DIRS"\n'
+                'for config in "${FCITX_CONFIG_HOME:-$XDG_CONFIG_HOME/fcitx5}" "${dirs[@]/%//fcitx5}"; do\n'
+                '    if [[ -r $config/profile ]]; then cat "$config/profile"; break; fi\n'
+                "done\n",
+                encoding="utf-8",
+            )
+            session.chmod(0o755)
+            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config),
+                       XDG_CONFIG_DIRS=str(root / "system-config"), XDG_DATA_HOME=str(data_home),
+                       XDG_DATA_DIRS=str(root / "system-data"), DBUS_SESSION_BUS_ADDRESS="test:address",
+                       QT_IM_MODULE="ibus")
+            env.pop("FCITX_CONFIG_HOME", None)
+
+            def start(**overrides):
+                return subprocess.check_output(["bash", launcher], env=env | overrides, text=True).splitlines()
+
+            legacy = user_config / "chengyu-desktop"
+            self.assertEqual(start(), [str(user_config), "", "ibus", "custom.desktop", *profile.splitlines()])
+            self.assertFalse(legacy.exists())
+
+            legacy.mkdir()
+            self.assertEqual(start(), [str(legacy), str(original), "ibus", "custom.desktop", *profile.splitlines()])
+            self.assertFalse((legacy / "fcitx5").exists())
+
+            legacy_fcitx = legacy / "fcitx5"
+            legacy_fcitx.mkdir()
+            (legacy_fcitx / "profile").write_text("[Groups/0]\nDefaultIM=legacy-engine\n", encoding="utf-8")
+            (legacy / "kwinrc").write_text("[Wayland]\nInputMethod=\n", encoding="utf-8")
+            self.assertEqual(start(), [str(legacy), "", "ibus", "", "[Groups/0]", "DefaultIM=legacy-engine"])
+            self.assertEqual(start(FCITX_CONFIG_HOME=str(original)),
+                             [str(legacy), str(original), "ibus", "", *profile.splitlines()])
+            self.assertEqual((original / "profile").read_text(encoding="utf-8"), profile)
+
+            clean_home = root / "clean-config"
+            self.assertEqual(start(XDG_CONFIG_HOME=str(clean_home)), [str(clean_home), "", "ibus", ""])
+            engine = data_home / "fcitx5/inputmethod/wowtype.conf"
+            engine.parent.mkdir(parents=True)
+            engine.touch()
+            self.assertIn("DefaultIM=wowtype", start(XDG_CONFIG_HOME=str(clean_home), QT_IM_MODULE="fcitx"))
+            self.assertEqual(start(), [str(legacy), "", "ibus", "", "[Groups/0]", "DefaultIM=legacy-engine"])
+            self.assertFalse(clean_home.exists())
 
     def test_text_on_glass_and_light_selection(self):
         def rgb(value):

@@ -1,0 +1,1034 @@
+{
+  "desktop": "chengyu-desktop=1.0.0beta-4",
+  "runtime_version": "6.8.3",
+  "runtime_pkgrel": 2,
+  "runtime": [
+    {
+      "name": "attica",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "attica-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "f57a25b68ddce419fe12efe35441f413370b341065aa4169bbe1814f0d127b1a"
+    },
+    {
+      "name": "aurorae",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "aurorae-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "83d45ede94e6eba7adae675c818c790b1b0f51a13f390de152ecd9266bd4ca28"
+    },
+    {
+      "name": "baloo",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "baloo-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "7d8c3b23b1a47683ecac890a347328eebd1f132e5f6d0eeca385f49cb198340f"
+    },
+    {
+      "name": "baloo-widgets",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "baloo-widgets-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "8168cb0dd8b65a9acaadc9bf0f99e1006c1951145b91edbf70dc77f99f21cde0"
+    },
+    {
+      "name": "bluedevil",
+      "repository": "extra",
+      "version": "1:6.8.3-1",
+      "filename": "bluedevil-1:6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "190a8f4d034f9d74f1235d3aa26deb03ca2e119c5307fcd21580b282de61fbbd"
+    },
+    {
+      "name": "bluez-qt",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "bluez-qt-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "9584758bc0810e7af4dbb81665779a88f3e9ad4e8931ac415ff91a36a015cbbb"
+    },
+    {
+      "name": "breeze",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "breeze-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "d432fd18cd21f8ffda380c2e88fb093ca75aa0e16ed8d076d15134565cfe0be9"
+    },
+    {
+      "name": "breeze-cursors",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "breeze-cursors-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "eb604f00aa1fb06e8f06142f521f0d5c3660b055b00ad994b620ea0b39a935fe"
+    },
+    {
+      "name": "breeze-gtk",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "breeze-gtk-6.8.3-1-any.pkg.tar.zst",
+      "sha256": "8f1999d75cd2dda8f1e2f229880711638e8e7a7f02e3331b0d1f68e0adda5105"
+    },
+    {
+      "name": "breeze-icons",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "breeze-icons-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "73e03473dbce053bb2152cfd84d95b5746c5eb36c0398e8e71f5bcf38ebe3eb7"
+    },
+    {
+      "name": "cxx-rust-cssparser",
+      "repository": "extra",
+      "version": "1.1.0-1",
+      "filename": "cxx-rust-cssparser-1.1.0-1-x86_64.pkg.tar.zst",
+      "sha256": "44565026ebe5e35670298bd56456d9b500a9c2c6b44f25b2d497148931ae3d20"
+    },
+    {
+      "name": "drkonqi",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "drkonqi-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "d762edbac49199414940741c11d1eec25fe580f08d026c3e62fb97a41eb8f289"
+    },
+    {
+      "name": "extra-cmake-modules",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "extra-cmake-modules-6.32.0-1-any.pkg.tar.zst",
+      "sha256": "52cbb4adb3f1d72f1ab33fba5c1f6535518978361d01b51e4e79539de2144dfd"
+    },
+    {
+      "name": "flatpak-kcm",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "flatpak-kcm-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "d4cc4671353fc1614fc1f138dde254d0fc5e03955d205a03d91172c953515133"
+    },
+    {
+      "name": "frameworkintegration",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "frameworkintegration-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "409b788294e3baf61dda26a8921b39396349286c980872e6050f29af9f9df9eb"
+    },
+    {
+      "name": "kaccounts-integration",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "kaccounts-integration-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "2289e3bd04672ce0f6d1e3f020ab040aa02f0d5de9ef492f6b34ab0b939f9537"
+    },
+    {
+      "name": "kactivitymanagerd",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kactivitymanagerd-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "20228ff059ec3627cf6f8f8f08ab552a410c156242fd950f4d7cddde6f591083"
+    },
+    {
+      "name": "karchive",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "karchive-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "884abac9de8c10bc42b4d250bd724edb9570a341e605d809af8357b41b945ab4"
+    },
+    {
+      "name": "kauth",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kauth-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "2a76514cf421eef07bab899e283e41b93ee0f05225cbb557b6511bd1a5bcb86a"
+    },
+    {
+      "name": "kbookmarks",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kbookmarks-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "55f4efe1d04a79851851286f29f7127b45cafc8fb03be1dc5918ba35202f3240"
+    },
+    {
+      "name": "kcmutils",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kcmutils-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "20e3a15c42fc9854bbaee51102b6764cc66d8e999b5a92db1862bac901119ee9"
+    },
+    {
+      "name": "kcodecs",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kcodecs-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "d695cf2b75d1d0fcb49a4e4ab07260d68791d2a39981cf241d39318ed6498c82"
+    },
+    {
+      "name": "kcolorscheme",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kcolorscheme-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "438bff51fee1d4a1e9b62a6ae61300e090c0b1deb6dd22449338543548b95c28"
+    },
+    {
+      "name": "kcompletion",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kcompletion-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "f0dd9d8e16c6c05926a21102f909a0021ec3de42305f2370c6428f55e5af4564"
+    },
+    {
+      "name": "kconfig",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kconfig-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "702e56a008ee7ce94d5adbcf8a33c581bea3c2837abb0391c1ce1973e71ea4bb"
+    },
+    {
+      "name": "kconfigwidgets",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kconfigwidgets-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "10404f59fb55b205fbad3c2bb576e41dbd0f5256de1d4518ad0e5816b4559e6a"
+    },
+    {
+      "name": "kcoreaddons",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kcoreaddons-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "258bd126d97364cf137bfb6d2ee50ee3846efc2624b58f47462f98df9f71e73e"
+    },
+    {
+      "name": "kcrash",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kcrash-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "e3e11cf0cadc8096d3068ef71d6e75abef1b08508dee9d211ac3e32fb192211b"
+    },
+    {
+      "name": "kdbusaddons",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kdbusaddons-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "f58216f38353d0b70c7044f6655e7de7dc3bedc3d3a502501bc5d7fd5acef003"
+    },
+    {
+      "name": "kde-cli-tools",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kde-cli-tools-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "208afa34c4764a40d55379683ae19c489c4daa301687d335f325a548878ffd7d"
+    },
+    {
+      "name": "kde-gtk-config",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kde-gtk-config-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "21ca2862cad4a0b1af95eaf72b4b9e1f7af84a593ca3e7370121d7bb1fb67b54"
+    },
+    {
+      "name": "kdeclarative",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kdeclarative-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "5701d6268e83a0a3c7cfc49910ea70c1b99ebc4e3d41850343becbbe1c133231"
+    },
+    {
+      "name": "kdecoration",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kdecoration-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "c986af413308564f9ef07c138a390d946a7ebcbcc0933f90054ace0e2ee62353"
+    },
+    {
+      "name": "kded",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kded-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "35d2493b0ba4f729c8fd2471b89c3773ec2476271639d708f0ea97c0f7c2565c"
+    },
+    {
+      "name": "kdegraphics-mobipocket",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "kdegraphics-mobipocket-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "3da75b2b0dbe2349426087c949600b46373ed63924d03f5fefa3f0329456054c"
+    },
+    {
+      "name": "kdeplasma-addons",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kdeplasma-addons-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "ea793e7dca38d84ee85d2e287151c84e8e331a16af01491451be58ebd0dc01b7"
+    },
+    {
+      "name": "kdesu",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kdesu-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "20a6c18bdc0c9aa0a0c9cf2f6f75bba022897f5662a24e23fd5b8f6ca1ef6e93"
+    },
+    {
+      "name": "kdnssd",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kdnssd-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "e847fc9d3d8d67b8c4ce536f5da2ebc063fb53075438e9a87b62ca2eb98bfaca"
+    },
+    {
+      "name": "kfilemetadata",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kfilemetadata-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "5f4e48f48eefe19cde5507d9fde3c5aac7fb73f0f987b0191dbf2a5d3cf74769"
+    },
+    {
+      "name": "kglobalaccel",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kglobalaccel-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "ae761bca714a543b66c5c51936265b0b49e83560c0c49185f35035284a8abe29"
+    },
+    {
+      "name": "kglobalacceld",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kglobalacceld-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "71cb5dd0c4970edaf5ef32f2af154a612e22e5beb80a4c70498760904a988db6"
+    },
+    {
+      "name": "kguiaddons",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kguiaddons-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "885da5cfdc914746870e804d6f0dfa2e866ecf91656cbe1547e6a0a72f8ffdd3"
+    },
+    {
+      "name": "kholidays",
+      "repository": "extra",
+      "version": "1:6.32.0-1",
+      "filename": "kholidays-1:6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "f1fad466484b577493a3caa233f6321aaf5148287cefcde3324409eb76960f58"
+    },
+    {
+      "name": "ki18n",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "ki18n-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "3f63b836e19b9e2f51911564044e24263c7b07d0519267c4abd7fc4af90ac463"
+    },
+    {
+      "name": "kiconthemes",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kiconthemes-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "b16697dd9d8cf443f6dbd3fd234e47a3d4e179d9543196664d6272328bc62c50"
+    },
+    {
+      "name": "kidletime",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kidletime-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "8c351ad6a4548242a12298615663583121791eac13f3628ab59c894365411972"
+    },
+    {
+      "name": "kimageformats",
+      "repository": "extra",
+      "version": "6.32.0-2",
+      "filename": "kimageformats-6.32.0-2-x86_64.pkg.tar.zst",
+      "sha256": "9f76e862674462cc1673e858b43afc666595dca87f52cd7a96b7362d83a8be05"
+    },
+    {
+      "name": "kinfocenter",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kinfocenter-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "b75c8fdf84aab63f5461844b69ec1363c6b001919c924c3e1e2697be4b227574"
+    },
+    {
+      "name": "kio",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kio-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "0e1ddd84ee7e78839abe9a4812e5571dc6922192878af7c72978d402eb3bf70a"
+    },
+    {
+      "name": "kio-extras",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "kio-extras-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "c46b061826a95a0945d219e833b8f0c842cd4a86458bd0cb6ec24da78cc3d429"
+    },
+    {
+      "name": "kio-fuse",
+      "repository": "extra",
+      "version": "5.1.1-2",
+      "filename": "kio-fuse-5.1.1-2-x86_64.pkg.tar.zst",
+      "sha256": "11cf3a84e8e7816ffb612d492e84c0628ed5e49c9a7a6211d312b2205f9564b9"
+    },
+    {
+      "name": "kirigami",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kirigami-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "69a74594f8a5d5942f3c8b5640288d460f0d35f8e7ab9e5f3cce03401232025d"
+    },
+    {
+      "name": "kirigami-addons",
+      "repository": "extra",
+      "version": "1.16.1-1",
+      "filename": "kirigami-addons-1.16.1-1-x86_64.pkg.tar.zst",
+      "sha256": "5c1f3246b31c5f22e44e4dd5ce006e7a254824500a91ec9a3e8ac2a4fcc31a86"
+    },
+    {
+      "name": "kitemmodels",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kitemmodels-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "6ae6a5e015f1515f1eee762c9b0999743a634016df8c712b2dd626801ddd6ead"
+    },
+    {
+      "name": "kitemviews",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kitemviews-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "38a709252e4dec84e5e03435ec859d318b45c2b6eb6392e015dc5124d866607a"
+    },
+    {
+      "name": "kjobwidgets",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kjobwidgets-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "6b0b8c8960278c38d42957ae2ffb7df4b6c094121d3502b0dec995e2b717a0d7"
+    },
+    {
+      "name": "kmenuedit",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kmenuedit-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "82a393432c8e238a3103a027c1eba75175a1ff48692fcc4cbb6f6af2fec57565"
+    },
+    {
+      "name": "knewstuff",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "knewstuff-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "fdc7992809c0b5fa296824008ef49ba17b64f3e7fc071f3a696b88a63fa69f6e"
+    },
+    {
+      "name": "knighttime",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "knighttime-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "152090b9919d4d17046ccce00128b3970fdcfbf6b11825e889933453e8702ba6"
+    },
+    {
+      "name": "knotifications",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "knotifications-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "83c1ef2ce16a8cf47fce9fc3a81f91d23368e169ad0cd29e3a794f31d4fc77e7"
+    },
+    {
+      "name": "knotifyconfig",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "knotifyconfig-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "4e4edf42da340cd09c5c247b20736e45bf82aca3498630cb7f62410b20aaa653"
+    },
+    {
+      "name": "kpackage",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kpackage-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "8ffc1484b0878e1d565e1e4ac27d09dc45e709a3e77bb968a33c8e5b1f718507"
+    },
+    {
+      "name": "kparts",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kparts-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "eccd0ffa52d84979ced7f585cc63048c2b251306af5ce6cfb473e462aac2d2a7"
+    },
+    {
+      "name": "kpipewire",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kpipewire-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "4e4ad68d989a303c179b2cffb1023452c1ac66992fa857a4d358373f9e1a642d"
+    },
+    {
+      "name": "kpmcore",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "kpmcore-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "1316a7049e3f722e4d5108a9908d1bea1acd1e4574612ffcf57c756d2970c057"
+    },
+    {
+      "name": "kpty",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kpty-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "29daf7f5093cbf7d3ec99f7575945b4dd54f565ca568bee389b9c1c92e7c8ed5"
+    },
+    {
+      "name": "kquickcharts",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kquickcharts-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "32a5257933dfa81254bee8fb229813d89af3569340cf5cee644426d66019b91e"
+    },
+    {
+      "name": "kquickimageeditor",
+      "repository": "extra",
+      "version": "0.7.0.1-1",
+      "filename": "kquickimageeditor-0.7.0.1-1-x86_64.pkg.tar.zst",
+      "sha256": "5e4e476206ee1f113a5ae1ac9121eb7cc0fca8e41202eb2eaceedc15f1e42a63"
+    },
+    {
+      "name": "krunner",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "krunner-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "d8b01c8fe8c02d97ad28822ba5deae3de33c7b964b86e70af368498bd9bac015"
+    },
+    {
+      "name": "kscreen",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kscreen-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "5fac9a379e35596c75c73ff3c808becb8afc7a236fa40132313b43b9634f673b"
+    },
+    {
+      "name": "kscreenlocker",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kscreenlocker-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "3f23e043a29d50acc4bc7a81a5bc08f427b00b1b77f05089ddc7a077709804ca"
+    },
+    {
+      "name": "kservice",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kservice-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "9571ed78b50614616cce1c85b9e23550253bace5c819d7f40c562065b2db75d7"
+    },
+    {
+      "name": "ksshaskpass",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "ksshaskpass-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "3bd63182c3d6de2a069289b0425d6f4c564dc6ca9db79a5fbc22e0077d34c4dc",
+      "install_notice_sha256": "d081910089dec8b5d9a93b29843348eb5fe419d9a14b3093daa21fd726da969c"
+    },
+    {
+      "name": "kstatusnotifieritem",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kstatusnotifieritem-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "e1a30ebd6e4255e9e1e59f023759f28568ded193d5747401fee92ee35e95a879"
+    },
+    {
+      "name": "ksvg",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "ksvg-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "95ecc2e19f81694e8ce246c7819d289a8da69bf05692258343b86f726c04942f"
+    },
+    {
+      "name": "ksystemstats",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "ksystemstats-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "cc58bb17607d70efc3ea65a14c48c6a227afbd569ce77fa753d2b7fee1d9ab68"
+    },
+    {
+      "name": "ktexteditor",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "ktexteditor-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "9df0aa20a724368d6b7d3fa33f128b313b7435fef67ff51f117deb889ed611cb"
+    },
+    {
+      "name": "ktextwidgets",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "ktextwidgets-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "6a3ea179b3c95b4f3b4d0b0307538bd9edd6afb1c97410f667dfc69f3d68d9c0"
+    },
+    {
+      "name": "kunitconversion",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kunitconversion-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "6975242defac538b249fb309fb67a1dc0a4ad734e42ec214c8e3261bb6dba06a"
+    },
+    {
+      "name": "kuserfeedback",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kuserfeedback-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "bc8573eede8ebae721959d5e6f90eb555990584c404a02587333fe20f76e9319"
+    },
+    {
+      "name": "kwallet",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kwallet-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "a0a47e2b2feb0397d7b46bf8dccc651d1585831028295baa697db95c997a81a6"
+    },
+    {
+      "name": "kwallet-pam",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kwallet-pam-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "b14a0438ddf6da3aa7ce59c4f35aafc8f73ef4417b4c45663d98ac18650c8695"
+    },
+    {
+      "name": "kwayland",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kwayland-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "2de2e5aeff6fbc2812b1356058c3402cc95ec4c7f1ea38a14552a625cec4bf2b"
+    },
+    {
+      "name": "kwidgetsaddons",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kwidgetsaddons-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "d8316d5917a9f1b29eafd4ac41fc85196c40e8a952e59952eb2c0b916f2f59b1"
+    },
+    {
+      "name": "kwindowsystem",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kwindowsystem-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "6b7861d65771918fd8c1a8ae559837e093f756addcc281ff2ea5eb5438fa5597"
+    },
+    {
+      "name": "kwrited",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kwrited-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "c2aa1d09f194608fe5921e574895bd2d29d3cfdc77b173a7e83e41a08bfd7c1f"
+    },
+    {
+      "name": "kxmlgui",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "kxmlgui-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "b1e7a0f3ead14f14b10e881d36077822e0694acf2ca16f2debaefa473f5c7808"
+    },
+    {
+      "name": "layer-shell-qt",
+      "repository": "extra",
+      "version": "6.8.3-2",
+      "filename": "layer-shell-qt-6.8.3-2-x86_64.pkg.tar.zst",
+      "sha256": "b9feab44dc9c22a1ebb623ef292d51a9f987ec7f0189e40c9dad20bb192946c9"
+    },
+    {
+      "name": "libkdcraw",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "libkdcraw-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "39867a7ab30b9e1c96d55ae4c3fbffcffc582358d213892c2d13086ae13f7b0e"
+    },
+    {
+      "name": "libkexiv2",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "libkexiv2-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "1e398eb01961932bc2e055eac983066c96312b49bb6d67bb970ad9e5835c50fd"
+    },
+    {
+      "name": "libkscreen",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "libkscreen-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "3e7bcdf579512d3aa4cff19febe741d85747922a0aa8b9a1e10811d508bba81b"
+    },
+    {
+      "name": "libksysguard",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "libksysguard-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "f93597b1c019ffa4d9b59e1e9ea6efbe5d855dd817986833566ddb02c7a5f6ee"
+    },
+    {
+      "name": "libplasma",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "libplasma-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "1a764d15df593d0e8b423c271a7f92c72df1ba146e6474d292662f068ea19ee8"
+    },
+    {
+      "name": "libqaccessibilityclient-qt6",
+      "repository": "extra",
+      "version": "0.6.0-4",
+      "filename": "libqaccessibilityclient-qt6-0.6.0-4-x86_64.pkg.tar.zst",
+      "sha256": "e478d9abacfcc7381bb21a2d06659524072904119edba89607165d74fb8dd801"
+    },
+    {
+      "name": "milou",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "milou-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "c4300efd4ebeefaab0c2807222b173be6173c3178de5243d320aa48fc3a4352a"
+    },
+    {
+      "name": "modemmanager-qt",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "modemmanager-qt-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "af78953f1b1655e795589dcbb64775eb8ff98887b540126a73862c204f8e1911"
+    },
+    {
+      "name": "networkmanager-qt",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "networkmanager-qt-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "485ba965985d5b9d2ddfdad5f71f50190f457cd47d04a3075f5e2c1d8c436f8e"
+    },
+    {
+      "name": "ocean-sound-theme",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "ocean-sound-theme-6.8.3-1-any.pkg.tar.zst",
+      "sha256": "82c4ed9fc943845cd8d399cdb3e64c51564377efd01bdcb9eb2987c01a6696bc"
+    },
+    {
+      "name": "oxygen",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "oxygen-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "df601a57210c0b6a553bb4f8e5c67745414fe38981323fe6afbea99e5167bd68"
+    },
+    {
+      "name": "oxygen-cursors",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "oxygen-cursors-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "4fd63aa359e28eb10b65347b020d56128689982f740bff9dcb232072d174c662"
+    },
+    {
+      "name": "oxygen-icons",
+      "repository": "extra",
+      "version": "1:6.32.0-2",
+      "filename": "oxygen-icons-1:6.32.0-2-any.pkg.tar.zst",
+      "sha256": "f657bb92b9505a49416e10e211b5429d4976d28835484e71c423683451e44460"
+    },
+    {
+      "name": "oxygen-sounds",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "oxygen-sounds-6.8.3-1-any.pkg.tar.zst",
+      "sha256": "161fc8f9f6cf800b79ca827b94bf65891de17da8e4068145150713a7da364176"
+    },
+    {
+      "name": "phonon-qt6",
+      "repository": "extra",
+      "version": "4.12.0-6",
+      "filename": "phonon-qt6-4.12.0-6-x86_64.pkg.tar.zst",
+      "sha256": "e9782b28cdb2cb1922780a1536c496c2f88024194b94ba0454fa69cf3650ca39"
+    },
+    {
+      "name": "phonon-qt6-vlc",
+      "repository": "extra",
+      "version": "0.12.0-6",
+      "filename": "phonon-qt6-vlc-0.12.0-6-x86_64.pkg.tar.zst",
+      "sha256": "b8cf32264ea325988e9e38bce0375434103389c03f4b1e0c0dedb8ac149517ce"
+    },
+    {
+      "name": "plasma-activities",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-activities-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "4f4936e595b1366506fa9f7f80ccf05af122e28cfea169008bc002aeee49c5b4"
+    },
+    {
+      "name": "plasma-activities-stats",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-activities-stats-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "de67527b18428f2fad850567f5e079040e6a2057da1bad3dbef9e459fef2a8c8"
+    },
+    {
+      "name": "plasma-browser-integration",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-browser-integration-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "12bb626704968440bb6fd80ce97ce86f0da74f33e0479cb523dda0e0935b9b9f"
+    },
+    {
+      "name": "plasma-disks",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-disks-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "6ed882ca1d58d1cb1eafe6d8fb355536a3a72bb2f944f9173b4fcc3b30ee972f"
+    },
+    {
+      "name": "plasma-firewall",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-firewall-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "da348d3f356339918c999ab65448b5305de67573a10e2975389a12e6ecb6cb7e"
+    },
+    {
+      "name": "plasma-integration",
+      "repository": "extra",
+      "version": "6.8.3-2",
+      "filename": "plasma-integration-6.8.3-2-x86_64.pkg.tar.zst",
+      "sha256": "f3e45658a63a32bf1f8126bfa261b0fee93aac72b75fc121ef04fa0aa16f51e5"
+    },
+    {
+      "name": "plasma-keyboard",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-keyboard-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "b269d7c4f04d8fb9c9696edf6f17ab26cde127a472afce3ed52877784a346a0a"
+    },
+    {
+      "name": "plasma-nm",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-nm-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "5e4e6aa7a39741fddebe7eeb8df07625d9595d064881ccd70a03a8e4d78b7a8d"
+    },
+    {
+      "name": "plasma-pa",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-pa-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "a29a281e1b308257332b648c821ea9ec0fd614fa3b8ee2eb1ea830e3ae36cd06"
+    },
+    {
+      "name": "plasma-thunderbolt",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-thunderbolt-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "b689cf63b80a793b871c24a5fdb026c7a234aed0f1bcce86175bc97cf3c73d93"
+    },
+    {
+      "name": "plasma-vault",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-vault-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "25cf73575f7a298c4c0d3d66025163d21ea1b49ecba513fe75dd19645b6134f7"
+    },
+    {
+      "name": "plasma-wayland-protocols",
+      "repository": "extra",
+      "version": "1.23.0-1",
+      "filename": "plasma-wayland-protocols-1.23.0-1-any.pkg.tar.zst",
+      "sha256": "3f89f37dbb8c7a70eba54567764cb35e9e4fd253c803ef14bfb8425588b05ea7"
+    },
+    {
+      "name": "plasma5support",
+      "repository": "extra",
+      "version": "6.8.3-2",
+      "filename": "plasma5support-6.8.3-2-x86_64.pkg.tar.zst",
+      "sha256": "f2898aa13f4524df69ce7036e2a9dbee6ec89287a61d2aaee06ba0a02b29329e"
+    },
+    {
+      "name": "polkit-kde-agent",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "polkit-kde-agent-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "83c086113004de1571b64a9f347bca171ae02e8c4fa70868897b716e9af0e462"
+    },
+    {
+      "name": "polkit-qt6",
+      "repository": "extra",
+      "version": "0.201.1-1",
+      "filename": "polkit-qt6-0.201.1-1-x86_64.pkg.tar.zst",
+      "sha256": "b9944cfed4aa4d3103c942c0210c984766c2defb6c1033a5df4479a2a53ba029"
+    },
+    {
+      "name": "powerdevil",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "powerdevil-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "34153fe1f8ddbbd7befdc6e6c6b04acc9c5ce237b8f519d228bd643347374089"
+    },
+    {
+      "name": "print-manager",
+      "repository": "extra",
+      "version": "1:6.8.3-1",
+      "filename": "print-manager-1:6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "f6d6f374d4efbaa5e70616084ad85d507850e60e9623cb25c32e27c8440a360b"
+    },
+    {
+      "name": "prison",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "prison-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "1e3ff4754de28a1ec75d0a5aa8d3a32df730252733038cae28dcb4e09be94158"
+    },
+    {
+      "name": "pulseaudio-qt",
+      "repository": "extra",
+      "version": "1.9.0-1",
+      "filename": "pulseaudio-qt-1.9.0-1-x86_64.pkg.tar.zst",
+      "sha256": "6e7176b9c54b51e5057b68b417a8fb641f8ef88310fc0e3b4088a6764dc18cda"
+    },
+    {
+      "name": "purpose",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "purpose-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "35db1c83cbb0eb722db989480ed9f4d3ddeef015d39234997792d12612ca38be"
+    },
+    {
+      "name": "qca-qt6",
+      "repository": "extra",
+      "version": "2.3.12-3",
+      "filename": "qca-qt6-2.3.12-3-x86_64.pkg.tar.zst",
+      "sha256": "1225137a5ec107724ff8a4fe8b18d494249eed7bee0f746cf1161ce4ad828064"
+    },
+    {
+      "name": "qqc2-breeze-style",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "qqc2-breeze-style-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "6156357f913015dfd49b84d6e3d257b20a4ca6e02b205c1c06c9756efc28ce4d"
+    },
+    {
+      "name": "qqc2-desktop-style",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "qqc2-desktop-style-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "556d026454f3ca4c254ddc3eef2a3ae60dfd4651205bdda757594dd8de576a3c"
+    },
+    {
+      "name": "signon-kwallet-extension",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "signon-kwallet-extension-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "e64f6543f542e1c72677fa19921e43169303d3426638e61271919fc892d41941"
+    },
+    {
+      "name": "solid",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "solid-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "7fbf98879271ba0917adb8c8eeeaec1ee8b951255d6759a637f23347f173b9ff"
+    },
+    {
+      "name": "sonnet",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "sonnet-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "d20fa4eda95414f2109442ed1ba34e24d078098823d2699296ff0945a06f98bd"
+    },
+    {
+      "name": "syndication",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "syndication-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "d749472dbe4e2c00cba73deb1deef45d0ca15ed8276fab588c533b11a7f5c468"
+    },
+    {
+      "name": "syntax-highlighting",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "syntax-highlighting-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "e33768abe12e8e6d3dab5f11b289b231ca93da0171c115258486899d5de50b0d"
+    },
+    {
+      "name": "systemsettings",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "systemsettings-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "3963ca820a7f75b7cd3ef49e745b8dadab75407cce8ea8fb9ed4f0fccd857f8e"
+    },
+    {
+      "name": "threadweaver",
+      "repository": "extra",
+      "version": "6.32.0-1",
+      "filename": "threadweaver-6.32.0-1-x86_64.pkg.tar.zst",
+      "sha256": "b6a44f9ea97d91c42a4253cd1a7be9a988fa5e5cb3d3ceb9a4f2eadd015be9c4"
+    },
+    {
+      "name": "union",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "union-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "61284e8a4255d037ceefd971fc7e081affcb587e79aae70a621f8770b91fc551"
+    },
+    {
+      "name": "xdg-desktop-portal-kde",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "xdg-desktop-portal-kde-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "5a07dd99df5535325039d6924492773239d8622f952b6eaaeb018ba739740604"
+    }
+  ],
+  "applications": {
+    "dolphin": {
+      "name": "dolphin",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "dolphin-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "10a059debf50ae2a99b40f802407f5b14ecac2385e5254e112bd0702c4afd877",
+      "commit": "2d26ccee26c14a502d488946a8c217770d1809aa"
+    },
+    "gwenview": {
+      "name": "gwenview",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "gwenview-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "eda75dd0521b38188bc654551ac82a1239a77f3469bb213f89ff461aa6a130c7",
+      "commit": "ddd9a13a2b26506e059cd9aebdd03c52520e8c61"
+    },
+    "konsole": {
+      "name": "konsole",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "konsole-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "4f6c37f725a0e6ae78f98799f9c633821b81db31c4a603127ff1243f38eca0c1",
+      "commit": "b8bda954203582de4bc0489b9e06b017bea79726"
+    },
+    "krdp": {
+      "name": "krdp",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "krdp-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "237f8205e301323f74a6f67c37bb09fc7b3c9f709721700b41f13469afb66a39",
+      "commit": "a379c9a21086df1b53de1cc88ebd1a5609be9e3d"
+    },
+    "kup": {
+      "name": "kup",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "kup-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "2ca56ed97aff78077d25afd3eef193fbdce3740348e95ab2a37e833ef9b3b29e",
+      "commit": "b9e4a6413e023d4f3118787e7aabf3400ffe87c0"
+    },
+    "okular": {
+      "name": "okular",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "okular-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "4946df8e37526784a516e5a2dab95229b0bde8950fb3003b7d33a37cc5621e10",
+      "commit": "25c7de4a8c097335791b965c5c131315cc3afb66"
+    },
+    "partitionmanager": {
+      "name": "partitionmanager",
+      "repository": "extra",
+      "version": "26.08.3-1",
+      "filename": "partitionmanager-26.08.3-1-x86_64.pkg.tar.zst",
+      "sha256": "b9c635070faaf87968ffe35fca13a0f869f528643bfc72b826cc93fdea5813a3",
+      "commit": "aced29ef6703927b1455dd7320c424be8de5f1a4"
+    },
+    "plasma-systemmonitor": {
+      "name": "plasma-systemmonitor",
+      "repository": "extra",
+      "version": "6.8.3-1",
+      "filename": "plasma-systemmonitor-6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "59ecab91b706951599e218212b88fccf43f10b2486771284fde9fa5f6d8ba7ba",
+      "commit": "dc89c2011a2ff5ff5b6bf2123f2fe96367d909b1"
+    },
+    "spectacle": {
+      "name": "spectacle",
+      "repository": "extra",
+      "version": "1:6.8.3-1",
+      "filename": "spectacle-1:6.8.3-1-x86_64.pkg.tar.zst",
+      "sha256": "54b4a9f8c8708c05ff038e18c704356603aa569d630f98329235f052a0809d0c",
+      "commit": "1be7ed93529333151d2876cde988a5bc37c9867a"
+    }
+  }
+}

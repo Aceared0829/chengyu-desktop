@@ -1,9 +1,9 @@
 pkgname=chengyu-desktop
 pkgver=1.0.0beta
-pkgrel=3
+pkgrel=4
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')
-url='https://github.com/Aceared0829/chengyu-desktop'
+url='https://github.com/ChengYuLinux/chengyu-desktop'
 license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' 'MIT' 'BSD-2-Clause' 'BSD-3-Clause')
 provides=('kwin=6.8.3' 'plasma-workspace=6.8.3' 'plasma-desktop=6.8.3')
 conflicts=('kwin' 'plasma-workspace' 'plasma-desktop')
@@ -87,7 +87,7 @@ package() {
     # Expose one desktop session while still providing the upstream ABI to service packages.
     rm -f "$pkgdir/usr/share/wayland-sessions/plasma.desktop"
     bash "$_project/scripts/install-defaults.sh" "$target"
-    # A session already running the first Beta retains these original shortcut paths.
+    # Keep the shortcut paths used by sessions started with earlier Beta packages.
     install -d "$target/share/kglobalaccel"
     for shortcut in org.kde.{krunner,plasma.emojier,screenreader,touchpadshortcuts}.desktop; do
         test -f "$pkgdir/usr/share/kglobalaccel/$shortcut" || return 1
