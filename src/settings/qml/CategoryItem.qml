@@ -8,6 +8,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.desktop.private as DesktopPrivate
+import Chengyu as Chengyu
 
 ItemDelegate {
     id: delegate
@@ -42,10 +43,10 @@ ItemDelegate {
 
         Rectangle {
             visible: delegate.enabled && (delegate.selected || delegate.hovered || delegate.visualFocus)
-            radius: Kirigami.Units.mediumSpacing
+            radius: Chengyu.Material.sidebarRowRadius
             color: delegate.selected
-                ? Qt.alpha(Kirigami.Theme.highlightColor, delegate.down ? 0.95 : 0.86)
-                : Qt.alpha(Kirigami.Theme.textColor, 0.08)
+                ? Qt.alpha(Kirigami.Theme.highlightColor, delegate.down ? Chengyu.Material.sidebarPressedOpacity : Chengyu.Material.sidebarRowOpacity)
+                : Qt.alpha(Kirigami.Theme.textColor, Chengyu.Material.sidebarHoverOpacity)
             border.width: delegate.visualFocus ? 1 / Screen.devicePixelRatio : 0
             border.pixelAligned: false
             border.color: delegate.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.highlightColor

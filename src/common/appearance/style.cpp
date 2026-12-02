@@ -2,6 +2,7 @@
 
 #include "../glass/widgetframe.h"
 #include "../settings/themepreviewwatcher.h"
+#include "sidebar.h"
 #include "style.h"
 
 #include <KWindowEffects>
@@ -63,6 +64,7 @@ public:
     explicit GlassStyle(Application application)
         : QProxyStyle(QStringLiteral("Breeze"))
         , m_application(application)
+        , m_sidebar(application)
     {
         if (followsTheme()) {
             readMaterial();
@@ -123,6 +125,7 @@ public:
             }
         }
         updateTerminalGlass(widget);
+        m_sidebar.polish(widget);
         if (!isGlassWindow(widget)) {
             return;
         }
@@ -143,6 +146,7 @@ public:
     {
         widget->removeEventFilter(this);
         updateTerminalGlass(widget, false);
+        m_sidebar.unpolish(widget);
         if (isGlassWindow(widget) && !usesProfileBlur(widget)) {
             if (auto *window = widget->windowHandle()) {
                 KWindowEffects::enableBlurBehind(window, false);
@@ -172,6 +176,26 @@ public:
         return metric == PM_MenuVMargin ? std::max(6, value) : value;
     }
 
+    QRect subElementRect(SubElement element, const QStyleOption *option, const QWidget *widget) const override
+    {
+        switch (element) {
+        case SE_TabWidgetTabBar:
+        case SE_TabWidgetTabContents:
+        case SE_TabWidgetTabPane:
+            if (m_sidebar.usesInsetTabs(widget)) {
+                if (const auto *tabs = qstyleoption_cast<const QStyleOptionTabWidgetFrame *>(option)) {
+                    auto insetTabs = *tabs;
+                    insetTabs.rect = m_sidebar.insetRect(tabs->rect);
+                    return QProxyStyle::subElementRect(element, &insetTabs, widget);
+                }
+            }
+            break;
+        default:
+            break;
+        }
+        return QProxyStyle::subElementRect(element, option, widget);
+    }
+
     QSize sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const override
     {
         auto size = QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
@@ -185,8 +209,36 @@ public:
 
     void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
-        if (glassControls() && (isFileDialogContent(widget) || settingsGlass() || isTerminalControl(widget))
-            && (element == CE_TabBarTab || element == CE_TabBarTabShape)) {
+        if (element == CE_ShapedFrame && qobject_cast<const QAbstractItemView *>(widget) && m_sidebar.rootFor(widget)) {
+            return;
+        }
+        if (element == CE_ItemViewItem && m_sidebar.isEnabled()) {
+            const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
+            if (item && m_sidebar.drawRow(*painter, *item, widget)) {
+                auto label = *item;
+                if (item->state.testFlag(State_Selected)) {
+                    for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+                        label.palette.setBrush(group, QPalette::Text, item->palette.brush(group, QPalette::HighlightedText));
+                    }
+                }
+                label.state &= ~(State_Selected | State_MouseOver | State_HasFocus);
+                label.features.setFlag(QStyleOptionViewItem::Alternate, false);
+                label.backgroundBrush = Qt::NoBrush;
+                QProxyStyle::drawControl(element, &label, painter, widget);
+                return;
+            }
+        }
+        if (element == CE_DockWidgetTitle && m_sidebar.rootFor(widget)) {
+            if (const auto *dock = qstyleoption_cast<const QStyleOptionDockWidget *>(option)) {
+                auto title = *dock;
+                const int inset = m_sidebar.inset();
+                title.rect.adjust(inset, 0, -inset, 0);
+                QProxyStyle::drawControl(element, &title, painter, widget);
+                return;
+            }
+        }
+        if ((element == CE_TabBarTab || element == CE_TabBarTabShape)
+            && (m_sidebar.rootFor(widget) || (glassControls() && (isFileDialogContent(widget) || settingsGlass() || isTerminalControl(widget))))) {
             if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(option)) {
                 auto face = *tab;
                 face.state.setFlag(State_On, tab->state.testFlag(State_Selected));
@@ -371,6 +423,21 @@ public:
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
+        if (element == PE_Widget && m_sidebar.isRoot(widget)) {
+            m_sidebar.drawSurface(*painter, *option, surface(option), glassActive());
+            return;
+        }
+        if (element == PE_PanelItemViewItem && m_sidebar.isEnabled()) {
+            if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
+                item && m_sidebar.drawRow(*painter, *item, widget)) {
+                return;
+            }
+        }
+        if ((element == PE_FrameDockWidget || element == PE_FrameTabWidget
+             || (element == PE_Frame && qobject_cast<const QAbstractScrollArea *>(widget)))
+            && m_sidebar.rootFor(widget)) {
+            return;
+        }
         if (element == PE_FrameMenu) {
             return;
         }
@@ -557,6 +624,9 @@ protected:
             return false;
         }
         auto *window = qobject_cast<QWidget *>(object);
+        if (event->type() == QEvent::Show && window) {
+            m_sidebar.polish(window);
+        }
         if (!isGlassWindow(window) || window->rect().isEmpty() || usesProfileBlur(window)) {
             return false;
         }
@@ -881,6 +951,7 @@ private:
     }
 
     const Application m_application;
+    const Chengyu::SidebarStyle m_sidebar;
     QString m_plasmaTheme;
     QColor m_sessionTint;
     bool m_glass = true;

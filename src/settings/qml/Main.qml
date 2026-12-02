@@ -46,16 +46,16 @@ Item {
         visible: root.glass
         anchors {
             fill: parent
-            leftMargin: Kirigami.Units.smallSpacing
-            rightMargin: Kirigami.Units.smallSpacing
-            topMargin: Kirigami.Units.smallSpacing
-            bottomMargin: Kirigami.Units.mediumSpacing
+            leftMargin: Chengyu.Material.sidebarInset
+            rightMargin: Chengyu.Material.sidebarInset
+            topMargin: Chengyu.Material.sidebarInset
+            bottomMargin: Chengyu.Material.sidebarBottomInset
         }
-        radius: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
-        color: Qt.alpha("white", 0.05)
+        radius: Chengyu.Material.sidebarRadius
+        color: Qt.alpha("white", Chengyu.Material.sidebarSurfaceOpacity)
         border.width: 1 / Screen.devicePixelRatio
         border.pixelAligned: false
-        border.color: Qt.alpha(Chengyu.Material.edge(root.tint), 0.22)
+        border.color: Qt.alpha(Chengyu.Material.edge(root.tint), Chengyu.Material.sidebarEdgeOpacity)
     }
 
     SideBarItem {

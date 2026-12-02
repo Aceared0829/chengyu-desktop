@@ -15,6 +15,28 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DefaultResourcesTest(unittest.TestCase):
+    def test_viewer_launchers_keep_arguments_and_load_the_chengyu_style(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "install"
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
+            binaries = prefix / "libexec/chengyu-suite"
+            binaries.mkdir(parents=True)
+            for app in ("gwenview", "okular"):
+                with self.subTest(app=app):
+                    binary = binaries / app
+                    binary.write_text(
+                        '#!/bin/bash\nprintf "%s\\n" "${0##*/}" "$QT_PLUGIN_PATH" "$@"\n',
+                        encoding="utf-8",
+                    )
+                    binary.chmod(0o755)
+                    env = dict(os.environ, CHENGYU_SESSION="1", QT_PLUGIN_PATH="/other/qt/plugins")
+                    arguments = ["--", "/path with spaces/document"]
+                    output = subprocess.check_output([prefix / "bin" / app, *arguments], env=env, text=True)
+                    self.assertEqual(
+                        output.splitlines(),
+                        [app, f"{prefix}/lib/plugins:/other/qt/plugins", "-style", "ChengyuSuite", *arguments],
+                    )
+
     def test_session_archives_only_shadowed_preset_resources(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
