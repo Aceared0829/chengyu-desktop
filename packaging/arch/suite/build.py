@@ -246,7 +246,7 @@ def main():
                             ["chengyu-runtime=" + lock["runtime_version"]]))
 
         for item in planned:
-            name = item[0]
+            name, version = item[:2]
             directory = work / name
             directory.mkdir()
             make_recipe(*item, directory)
@@ -254,6 +254,13 @@ def main():
             with (output / (name + ".log")).open("w") as log:
                 subprocess.run(command, cwd=directory, env={**os.environ, "PKGDEST": str(output)},
                                check=True, stdout=log, stderr=subprocess.STDOUT)
+            _, separator, unprefixed_version = version.partition(":")
+            if separator:
+                # Keep the epoch in package metadata and omit it from the published filename.
+                prefix = f"{name}-{version}-"
+                for archive in output.glob(f"{prefix}*.pkg.tar.*"):
+                    suffix = archive.name.removeprefix(prefix)
+                    archive.rename(archive.with_name(f"{name}-{unprefixed_version}-{suffix}"))
             print(f"Built {name}", flush=True)
 
 
