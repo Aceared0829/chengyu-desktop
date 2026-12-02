@@ -9,6 +9,16 @@ QtObject {
     readonly property color darkDialogTint: Qt.rgba(@Tint@, @DialogOpacity@)
     readonly property color lightDialogTint: Qt.rgba(@LightTint@, @DialogOpacity@)
 
+    readonly property int sidebarRadius: @SidebarRadius@
+    readonly property int sidebarRowRadius: @SidebarRowRadius@
+    readonly property int sidebarInset: @SidebarInset@
+    readonly property int sidebarBottomInset: @SidebarBottomInset@
+    readonly property real sidebarSurfaceOpacity: @SidebarSurfaceOpacity@
+    readonly property real sidebarEdgeOpacity: @SidebarEdgeOpacity@
+    readonly property real sidebarRowOpacity: @SidebarRowOpacity@
+    readonly property real sidebarHoverOpacity: @SidebarHoverOpacity@
+    readonly property real sidebarPressedOpacity: @SidebarPressedOpacity@
+
     function edge(surface: color): color {
         const lightness = (Math.max(surface.r, surface.g, surface.b) + Math.min(surface.r, surface.g, surface.b)) / 2
         return Qt.alpha(lightness > 0.5 ? "#@EdgeOnLight@" : "#@EdgeOnDark@", @EdgeOpacity@)

@@ -51,6 +51,12 @@ for app in "${apps[@]}"; do
         install -Dm755 "$desktop" "$target"
         # Desktop actions with an absolute Exec path must use the same source build.
         sed -i -e "/^Exec=/s|^Exec=/usr/bin/|Exec=$guest_bin/|" "$target"
+        case "$app" in
+            dolphin|konsole|gwenview|okular)
+                # Route these entry points through the theme launcher, including desktop actions.
+                sed -Ei "s#^Exec=($guest_bin/)?$app([[:space:]]|$)#Exec=$guest_prefix/bin/$app\\2#" "$target"
+                ;;
+        esac
     done
     for service in "$install_tree/usr/share/dbus-1/services/"*.service; do
         [[ -f $service ]] || continue

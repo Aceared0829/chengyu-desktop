@@ -3,6 +3,7 @@ set -euo pipefail
 
 if [[ ${CHENGYU_SESSION:-} == 1 ]]; then
     prefix=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+    export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
     preview="$prefix/libexec/chengyu-suite/dolphin"
     if [[ -x $preview ]]; then
         exec "$preview" -style ChengyuDolphin "$@"
