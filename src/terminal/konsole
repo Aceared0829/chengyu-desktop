@@ -3,12 +3,17 @@ set -euo pipefail
 
 prefix=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+binary=/usr/bin/konsole
 if [[ ${CHENGYU_SESSION:-} == 1 ]]; then
+    preview="$prefix/libexec/chengyu-suite/konsole"
+    if [[ -x $preview ]]; then
+        binary="$preview"
+    fi
     theme=$(kreadconfig6 --file plasmarc --group Theme --key name --default chengyu-dark-glass)
     case "$theme" in
         chengyu-light|chengyu-dark|chengyu-light-glass|chengyu-dark-glass)
-            exec /usr/bin/konsole -style ChengyuTerminal -p "ColorScheme=$theme" "$@"
+            exec "$binary" -style ChengyuTerminal -p "ColorScheme=$theme" "$@"
             ;;
     esac
 fi
-exec /usr/bin/konsole -style ChengyuTerminal "$@"
+exec "$binary" -style ChengyuTerminal "$@"

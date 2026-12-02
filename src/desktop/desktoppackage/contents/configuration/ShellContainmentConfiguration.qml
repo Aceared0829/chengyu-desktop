@@ -16,6 +16,14 @@ import "shellcontainmentconfiguration"
 Kirigami.AbstractApplicationWindow {
     id: root
 
+    readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
+
+    color: glass ? "transparent" : Kirigami.Theme.backgroundColor
+    background: Rectangle {
+        visible: root.glass
+        color: root.glass ? chengyuWindowTint : "transparent"
+    }
+
     title: i18ndc("plasma_shell_org.kde.plasma.desktop", "@title:window", "Manage Panels and Desktops")
 
     width: Kirigami.Units.gridUnit * 40
@@ -25,6 +33,8 @@ Kirigami.AbstractApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 25
 
     header: QQC2.ToolBar {
+        id: headingBar
+
         anchors {
             left: parent.left
             right: parent.right
@@ -35,6 +45,13 @@ Kirigami.AbstractApplicationWindow {
             textFormat: Text.PlainText
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
+        }
+
+        Binding {
+            target: headingBar
+            property: "background"
+            when: root.glass
+            value: null
         }
     }
 
@@ -66,6 +83,13 @@ Kirigami.AbstractApplicationWindow {
         topPadding: 0
         rightPadding: 0
         bottomPadding: 0
+
+        Binding {
+            target: mainPage.background
+            property: "color"
+            when: root.glass && target instanceof Rectangle
+            value: "transparent"
+        }
 
         Flow {
             id: mainGrid

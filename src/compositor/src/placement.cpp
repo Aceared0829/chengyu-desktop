@@ -12,6 +12,7 @@
 
 #include "placement.h"
 #include "cursor.h"
+#include "effect/quicktiletransition.h"
 #include "options.h"
 #include "rules.h"
 #include "virtualdesktops.h"
@@ -775,7 +776,7 @@ void Workspace::quickTileWindow(QuickTileMode mode)
         return;
     }
 
-    m_activeWindow->handleQuickTileShortcut(mode);
+    QuickTileTransition::apply(m_activeWindow, mode);
 }
 
 void Workspace::customQuickTileWindow(QuickTileMode mode)

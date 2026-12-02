@@ -19,6 +19,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.config as KConfig
 import org.kde.kcmutils as KCMUtils
 import org.kde.kirigami as Kirigami
+import Chengyu as Chengyu
 
 KCMUtils.SimpleKCM {
     id: appearancePage
@@ -63,7 +64,7 @@ KCMUtils.SimpleKCM {
                 text: i18n("Show date")
             }
 
-            QQC2.ComboBox {
+            Chengyu.ComboBox {
                 id: dateDisplayFormat
                 enabled: showDate.checked
                 visible: Plasmoid.formFactor !== PlasmaCore.Types.Vertical
@@ -81,7 +82,7 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: showSecondsComboBox
             Layout.preferredWidth: appearancePage.comboBoxWidth
             Kirigami.FormData.label: i18n("Show seconds:")
@@ -123,7 +124,7 @@ KCMUtils.SimpleKCM {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            QQC2.ComboBox {
+            Chengyu.ComboBox {
                 id: displayTimeZoneFormat
 
                 Layout.preferredWidth: appearancePage.comboBoxWidth
@@ -153,7 +154,7 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.label: i18nc("@label:listbox", "Time display:")
             spacing: Kirigami.Units.smallSpacing
 
-            QQC2.ComboBox {
+            Chengyu.ComboBox {
                 id: use24hFormat
                 Layout.preferredWidth: appearancePage.comboBoxWidth
                 model: [
@@ -183,7 +184,7 @@ KCMUtils.SimpleKCM {
             enabled: showDate.checked
             spacing: Kirigami.Units.smallSpacing
 
-            QQC2.ComboBox {
+            Chengyu.ComboBox {
                 id: dateFormat
                 Layout.preferredWidth: appearancePage.comboBoxWidth
                 textRole: "label"

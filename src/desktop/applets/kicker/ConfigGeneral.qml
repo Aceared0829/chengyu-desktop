@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -123,7 +124,7 @@ KCMUtils.SimpleKCM {
                 }
             }
 
-            QQC2.Menu {
+            Chengyu.Menu {
                 id: iconMenu
 
                 // Appear below the button
@@ -153,7 +154,7 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: appNameFormat
 
             visible: !configGeneral.isDash
@@ -228,7 +229,7 @@ KCMUtils.SimpleKCM {
                     : i18nc("@option:check", "Often used places")
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: recentOrdering
 
             Kirigami.FormData.label: i18nc("@label:listbox", "Sort items in categories by:")

@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+import Chengyu as Chengyu
 import QtQuick
 import "ConfigValues.js" as ConfigValues
 import QtQuick.Controls as QQC2
@@ -103,7 +104,7 @@ SimpleKCM {
             id: parentLayout // needed for twinFormLayouts to work in wallpaper plugins
             twinFormLayouts: main.currentItem.formLayout || []
             Layout.fillWidth: true
-            QQC2.ComboBox {
+            Chengyu.ComboBox {
                 id: pluginComboBox
                 Layout.preferredWidth: Math.max(implicitWidth, wallpaperComboBox.implicitWidth)
                 Kirigami.FormData.label: i18ndc("plasma_shell_org.kde.plasma.desktop", "@label:listbox", "Layout:")
@@ -132,7 +133,7 @@ SimpleKCM {
                 Kirigami.FormData.label: i18ndc("plasma_shell_org.kde.plasma.desktop", "@label:listbox", "Wallpaper type:")
                 Kirigami.FormData.buddyFor: wallpaperComboBox
 
-                QQC2.ComboBox {
+                Chengyu.ComboBox {
                     id: wallpaperComboBox
 
                     function selectCurrentWallpaperPlugin() {

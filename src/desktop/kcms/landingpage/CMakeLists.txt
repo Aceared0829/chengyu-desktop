@@ -11,6 +11,12 @@ kcmutils_add_qml_kcm(kcm_landingpage
         splitnode.cpp
 )
 
+qt_add_resources(kcm_landingpage "chengyu_landing_theme_card"
+    PREFIX "/kcm/kcm_landingpage"
+    BASE "../../../common/appearance"
+    FILES "../../../common/appearance/ChengyuThemeCard.qml"
+)
+
 qt6_add_shaders(kcm_landingpage "shaders"
     PRECOMPILE
     BATCHABLE

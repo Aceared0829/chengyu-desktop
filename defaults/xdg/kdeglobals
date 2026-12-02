@@ -9,6 +9,6 @@ kcm_colors=false
 kcm_cursortheme=false
 kcm_desktoptheme=false
 kcm_icons=false
-kcm_kwindecoration=false
+kcm_kwindecoration[$i]=false
 kcm_splashscreen=false
 kcm_style=false

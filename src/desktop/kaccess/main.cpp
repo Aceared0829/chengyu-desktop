@@ -5,6 +5,8 @@
     SPDX-License-Identifier: LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL
 */
 
+#include "../../common/glass/widgetapplication.h"
+
 #include "kaccess.h"
 
 #include <KAboutData>
@@ -35,6 +37,7 @@ int main(int argc, char *argv[])
 
     // we need an application object for QX11Info
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
 
     KAboutData about(QStringLiteral("kaccess"),
                      i18n("Accessibility"),

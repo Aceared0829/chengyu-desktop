@@ -11,6 +11,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
+import Chengyu as Chengyu
 
 QQC2.Control {
     id: delegate
@@ -170,7 +171,7 @@ QQC2.Control {
                             contextMenu.open()
                         }
 
-                        QQC2.Menu {
+                        Chengyu.Menu {
                             id: contextMenu
                             y: moveButton.height
                             Repeater {

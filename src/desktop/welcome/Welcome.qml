@@ -6,6 +6,8 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: window
 
+    readonly property color foreground: typeof chengyuWindowForeground === "undefined" ? welcomeForeground : chengyuWindowForeground
+
     title: welcomeTitle
     width: 540
     height: 350
@@ -13,7 +15,9 @@ ApplicationWindow {
     minimumHeight: 320
     visible: true
     color: "transparent"
-    background: Rectangle { color: welcomeSurface }
+    background: Rectangle {
+        color: typeof chengyuWindowTint === "undefined" ? welcomeSurface : chengyuWindowTint
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -35,7 +39,7 @@ ApplicationWindow {
         Label {
             Layout.fillWidth: true
             text: welcomeTitle
-            color: welcomeForeground
+            color: window.foreground
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: 26
             font.weight: Font.DemiBold
@@ -46,7 +50,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             text: welcomeChinese ? "从顶栏打开应用，在系统设置中切换澄屿主题。"
                 : "Open apps from the top bar and switch Chengyu themes in System Settings."
-            color: welcomeForeground
+            color: window.foreground
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
         }
@@ -60,7 +64,7 @@ ApplicationWindow {
             padding: 12
             contentItem: Label {
                 text: startButton.text
-                color: welcomeForeground
+                color: window.foreground
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
@@ -68,10 +72,10 @@ ApplicationWindow {
                 implicitWidth: 112
                 implicitHeight: 38
                 radius: 6
-                color: Qt.alpha(welcomeForeground, startButton.down ? 0.23 : startButton.hovered ? 0.17 : 0.12)
+                color: Qt.alpha(window.foreground, startButton.down ? 0.23 : startButton.hovered ? 0.17 : 0.12)
                 border.width: 1 / window.screen.devicePixelRatio
                 border.pixelAligned: false
-                border.color: Qt.alpha(welcomeForeground, startButton.visualFocus ? 0.72 : 0.32)
+                border.color: Qt.alpha(window.foreground, startButton.visualFocus ? 0.72 : 0.32)
             }
             onClicked: window.close()
         }

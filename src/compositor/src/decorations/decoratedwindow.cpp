@@ -10,7 +10,6 @@
 #include "cursor.h"
 #include "decorationbridge.h"
 #include "decorationpalette.h"
-#include "decorations/terminalglass.h"
 #include "tiles/tile.h"
 #include "window.h"
 #include "workspace.h"
@@ -193,10 +192,6 @@ void DecoratedWindowImpl::requestClose()
 
 QColor DecoratedWindowImpl::color(KDecoration3::ColorGroup group, KDecoration3::ColorRole role) const
 {
-    if (usesTerminalGlassDecoration(*m_window) && (role == KDecoration3::ColorRole::TitleBar || role == KDecoration3::ColorRole::Frame)) {
-        // The renderer supplies the glass tint once, below the decoration's text and buttons.
-        return Qt::transparent;
-    }
     auto dp = m_window->decorationPalette();
     if (dp) {
         return dp->color(group, role);

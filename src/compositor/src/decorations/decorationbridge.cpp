@@ -7,8 +7,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "decorationbridge.h"
-#include "terminalglass.h"
 
+#include "../../../common/glass/theme.h"
 #include "decoratedwindow.h"
 #include "decorations_logging.h"
 #include "settings.h"
@@ -38,13 +38,9 @@ namespace Decoration
 
 static const QString s_pluginName = QStringLiteral("org.kde.kdecoration3");
 static const QString s_configKeyName = QStringLiteral("org.kde.kdecoration2");
+static const QString s_chengyuPlugin = QStringLiteral("org.chengyu.decoration");
 static const QString s_defaultPlugin = QStringLiteral("org.kde.breeze");
 static const QString s_fallbackPlugin = QStringLiteral("org.kde.kwin.aurorae");
-
-bool DecorationBridge::usesBreeze() const
-{
-    return !m_noPlugin && m_plugin == s_defaultPlugin;
-}
 
 static void migrateAuroraeTheme()
 {
@@ -67,23 +63,25 @@ DecorationBridge::DecorationBridge()
     , m_settings()
     , m_noPlugin(false)
 {
-    migrateAuroraeTheme();
+    if (!Chengyu::isSession()) {
+        migrateAuroraeTheme();
+    }
     readDecorationOptions();
 }
 
 QString DecorationBridge::readPlugin()
 {
-    return kwinApp()->config()->group(s_configKeyName).readEntry("library", s_defaultPlugin);
+    return Chengyu::isSession() ? s_chengyuPlugin : kwinApp()->config()->group(s_configKeyName).readEntry("library", s_defaultPlugin);
 }
 
 static bool readNoPlugin()
 {
-    return kwinApp()->config()->group(s_configKeyName).readEntry("NoPlugin", false);
+    return !Chengyu::isSession() && kwinApp()->config()->group(s_configKeyName).readEntry("NoPlugin", false);
 }
 
 QString DecorationBridge::readTheme() const
 {
-    return kwinApp()->config()->group(s_configKeyName).readEntry("theme", m_defaultTheme);
+    return Chengyu::isSession() ? m_defaultTheme : kwinApp()->config()->group(s_configKeyName).readEntry("theme", m_defaultTheme);
 }
 
 void DecorationBridge::readDecorationOptions()
@@ -119,7 +117,7 @@ void DecorationBridge::init()
     m_settings = std::make_shared<KDecoration3::DecorationSettings>(this);
 
     const QString pluginId = readPlugin();
-    if (!initPlugin(pluginId)) {
+    if (!initPlugin(pluginId) && !Chengyu::isSession()) {
         if (s_defaultPlugin != pluginId) {
             initPlugin(s_defaultPlugin);
         }
@@ -319,15 +317,6 @@ QString DecorationBridge::supportInformation() const
 }
 
 } // Decoration
-
-bool usesTerminalGlassDecoration(const Window &window)
-{
-    if (!isTerminalGlassApplication(window)) {
-        return false;
-    }
-    const auto *bridge = workspace()->decorationBridge();
-    return bridge && bridge->usesBreeze();
-}
 
 } // KWin
 

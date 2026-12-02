@@ -30,7 +30,12 @@ for data_dir in "${XDG_DATA_HOME:-$HOME/.local/share}" "${data_dirs[@]}"; do
 done
 export XDG_CONFIG_DIRS="$config_dirs"
 
-export PATH="$prefix/bin:$PATH"
+suite_bin=
+if [[ -d $prefix/libexec/chengyu-suite ]]; then
+    suite_bin="$prefix/libexec/chengyu-suite:"
+    export LD_LIBRARY_PATH="$prefix/libexec/chengyu-suite/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+export PATH="$prefix/bin:$suite_bin$PATH"
 export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QML_IMPORT_PATH="$prefix/lib/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="$prefix/lib/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"

@@ -6,6 +6,7 @@
 */
 
 #include "plasmawindowedview.h"
+#include "../../common/glass/quickwindow.h"
 
 #include <QMenu>
 #include <QQmlContext>
@@ -29,12 +30,14 @@ PlasmaWindowedView::PlasmaWindowedView(QWindow *parent)
     , m_statusNotifier(nullptr)
     , m_withStatusNotifier(false)
 {
+    Chengyu::setupQuickWindowMaterial(this, rootContext(), true);
     engine()->rootContext()->setContextProperty(QStringLiteral("root"), contentItem());
     // access appletInterface.Layout.minimumWidth, to create the Layout attached object for appletInterface as a sideeffect
     QQmlExpression expr(engine()->rootContext(),
                         contentItem(),
                         QStringLiteral("Qt.createQmlObject('import QtQuick; import QtQuick.Layouts; import org.kde.kirigami as Kirigami; "
-                                       "Rectangle {color: Kirigami.Theme.backgroundColor; anchors.fill:parent; "
+                                       "Rectangle {color: typeof chengyuPlasmaTheme !== \"undefined\" && chengyuPlasmaTheme.endsWith(\"-glass\") "
+                                       "? \"transparent\" : Kirigami.Theme.backgroundColor; anchors.fill:parent; "
                                        "property Item appletInterface; onAppletInterfaceChanged: print(appletInterface?.Layout.minimumWidth)}', root, \"\");"));
     m_rootObject = expr.evaluate().value<QQuickItem *>();
 }
@@ -160,6 +163,7 @@ void PlasmaWindowedView::showConfigurationInterface()
 
     if (!m_configView) {
         m_configView = new PlasmaQuick::ConfigView(m_applet);
+        Chengyu::setupQuickWindowMaterial(m_configView, m_configView->rootContext(), true);
         m_configView->init();
         m_configView->setTransientParent(this);
     }
@@ -247,7 +251,7 @@ void PlasmaWindowedView::showConfigurationInterface(Plasma::Applet *applet)
     }
 
     m_configView = new PlasmaQuick::ConfigView(applet);
-
+    Chengyu::setupQuickWindowMaterial(m_configView, m_configView->rootContext(), true);
     m_configView->init();
     m_configView->show();
 }

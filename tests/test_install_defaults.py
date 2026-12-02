@@ -178,15 +178,22 @@ class DefaultResourcesTest(unittest.TestCase):
             themes = prefix / "share/plasma/desktoptheme"
             for variant, tint_key in (("light-glass", "LightTint"), ("dark-glass", "Tint")):
                 tint = rgb(material["Glass"][tint_key])
-                glass_over_white = tuple(channel * opacity + 255 * (1 - opacity) for channel in tint)
                 palette = ConfigParser()
                 palette.read(themes / f"chengyu-{variant}/colors")
-                for role in ("ForegroundNormal", "ForegroundInactive", "ForegroundLink", "ForegroundNegative"):
-                    with self.subTest(variant=variant, role=role):
-                        self.assertGreaterEqual(contrast(rgb(palette["Colors:Window"][role]), glass_over_white), 4.5)
+                settings_palette = ConfigParser()
+                scheme = "settings-light-glass.colors" if variant == "light-glass" else "settings-glass.colors"
+                settings_palette.read(prefix / "share/chengyu/appearance" / scheme)
                 terminal = ConfigParser()
                 terminal.read(prefix / f"share/konsole/chengyu-{variant}.colorscheme")
-                self.assertGreaterEqual(contrast(rgb(terminal["Foreground"]["Color"]), glass_over_white), 4.5)
+                for backdrop in (0, 255):
+                    surface = tuple(channel * opacity + backdrop * (1 - opacity) for channel in tint)
+                    for role in ("ForegroundNormal", "ForegroundInactive", "ForegroundLink", "ForegroundNegative",
+                                 "ForegroundActive", "ForegroundNeutral", "ForegroundPositive", "ForegroundVisited"):
+                        with self.subTest(variant=variant, backdrop=backdrop, role=role):
+                            foreground = rgb(palette["Colors:Window"][role])
+                            self.assertEqual(foreground, rgb(settings_palette["Colors:Window"][role]))
+                            self.assertGreaterEqual(contrast(foreground, surface), 4.5)
+                    self.assertGreaterEqual(contrast(rgb(terminal["Foreground"]["Color"]), surface), 4.5)
 
             light = ConfigParser()
             light.read(themes / "chengyu-light/colors")
@@ -218,6 +225,18 @@ class DefaultResourcesTest(unittest.TestCase):
             opaque_panel = ElementTree.parse(glass_theme / "solid/widgets/panel-background.svg").getroot()
             self.assertLess(float(translucent_panel[0].get("fill-opacity")), 1.0)
             self.assertEqual(float(opaque_panel[0].get("fill-opacity")), 1.0)
+            for variant in ("light-glass", "dark-glass"):
+                line_edit = ElementTree.parse(
+                    prefix / f"share/plasma/desktoptheme/chengyu-{variant}/widgets/lineedit.svg"
+                ).getroot()
+                elements = {node.get("id"): node for node in line_edit.iter() if node.get("id")}
+                with self.subTest(variant=variant):
+                    self.assertIn("hint-focus-over-base", elements)
+                    self.assertIn("base-hint-left-margin", elements)
+                    self.assertEqual(elements["focus-top"][1].get("class"), "ColorScheme-Highlight")
+                    base = next(node for node in line_edit if elements["base-center"] in node)
+                    self.assertGreater(float(base.get("fill-opacity")), 0)
+                    self.assertLess(float(base.get("fill-opacity")), 1)
             for variant in ("", "solid", "translucent"):
                 panel = ElementTree.parse(glass_theme / variant / "widgets/panel-background.svg").getroot()
                 elements = {node.get("id"): node for node in panel.iter() if node.get("id")}

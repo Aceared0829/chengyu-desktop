@@ -4,6 +4,8 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "../../../common/glass/widgetapplication.h"
+
 #include "ksecretprompter.h"
 
 #include <KAboutData>
@@ -19,6 +21,7 @@ using namespace Qt::StringLiterals;
 int main(int argc, char **argv)
 {
     QApplication application(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
     application.setQuitLockEnabled(false);
     application.setQuitOnLastWindowClosed(false);
 

@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Controls as QQC2
 
@@ -91,7 +92,7 @@ KCMUtils.SimpleKCM {
             visible: !root.iconOnly
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: taskMaxWidth
             visible: !root.iconOnly && !root.plasmoidVertical
 
@@ -154,7 +155,7 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             visible: root.iconOnly
             Kirigami.FormData.label: i18nc("@label:listbox", "Spacing between icons:")
 

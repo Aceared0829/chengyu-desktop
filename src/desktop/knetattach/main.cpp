@@ -4,6 +4,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include "../../common/glass/widgetapplication.h"
+
 #include <KAboutData>
 #include <QApplication>
 
@@ -15,6 +17,7 @@
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("knetattach"));
 
     KAboutData aboutData(QLatin1String("knetattach"),

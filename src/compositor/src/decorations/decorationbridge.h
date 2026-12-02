@@ -38,7 +38,6 @@ public:
     explicit DecorationBridge();
 
     static bool hasPlugin();
-    bool usesBreeze() const;
     static QSet<KDecoration3::Style> supportedStyles();
 
     void init();

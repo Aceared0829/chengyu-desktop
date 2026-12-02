@@ -4,6 +4,9 @@
     SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
 
+#include "../../../common/glass/quickwindow.h"
+#include "../../../common/glass/widgetapplication.h"
+
 #include <KAboutData>
 #include <KCrash>
 #include <KDBusService>
@@ -33,7 +36,9 @@
 int main(int argc, char **argv)
 {
     QCoreApplication::setAttribute(Qt::AA_DisableSessionManager);
+    QQuickWindow::setDefaultAlphaBuffer(true);
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral("preferences-desktop-emoticons")));
     KCrash::initialize();
 
@@ -80,6 +85,10 @@ int main(int argc, char **argv)
 
     engine.rootContext()->setContextObject(new KLocalizedContext(&engine));
     engine.loadFromModule("org.kde.plasma.emoji.app", "Emojier");
+    if (engine.rootObjects().isEmpty()) {
+        return 1;
+    }
+    Chengyu::setupQuickWindowMaterial(qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()), engine.rootContext());
 
     QObject::connect(service, &KDBusService::activateRequested, &engine, [&engine](const QStringList & /*arguments*/, const QString & /*workingDirectory*/) {
         for (QObject *object : engine.rootObjects()) {

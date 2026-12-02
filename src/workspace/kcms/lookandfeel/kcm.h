@@ -143,6 +143,7 @@ public:
         PackagePathRole, //< Package root path
         UninstallableRole, //< Package is installed in local directory
         VariantRole,
+        ChengyuPreviewRole,
     };
     Q_ENUM(Roles)
 

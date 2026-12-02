@@ -3,6 +3,7 @@ add_subdirectory(plugin)
 plasma_add_applet(org.kde.plasma.digitalclock
     QML_SOURCES
         CalendarView.qml
+        ClockConfigListPage.qml
         configAppearance.qml
         configCalendar.qml
         configTimeZones.qml

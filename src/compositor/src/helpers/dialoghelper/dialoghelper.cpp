@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "../../../../common/glass/widgetapplication.h"
+
 #include "config-kwin.h"
 
 #include <KConfig>
@@ -32,6 +34,7 @@ int main(int argc, char *argv[])
 {
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("kwin"));
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("kwin")));
     QCoreApplication::setApplicationName(QStringLiteral("kwin_dialog_helper"));
     QCoreApplication::setOrganizationDomain(QStringLiteral("kde.org"));

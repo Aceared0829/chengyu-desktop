@@ -5,6 +5,7 @@
 */
 
 import QtQuick
+import org.kde.ksvg as KSvg
 
 Item {
     id: root
@@ -15,12 +16,21 @@ Item {
 
     // These are magical properties that kscreenlocker looks for
     property bool viewVisible: false
+    readonly property bool glass: KSvg.ImageSet.imageSetName === "chengyu-light-glass"
+        || KSvg.ImageSet.imageSetName === "chengyu-dark-glass"
 
     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
 
     implicitWidth: 800
     implicitHeight: 600
+
+    KSvg.FrameSvgItem {
+        anchors.fill: parent
+        visible: root.glass
+        imagePath: "widgets/background"
+        enabledBorders: KSvg.FrameSvg.NoBorder
+    }
 
     LockScreenUi {
         anchors.fill: parent

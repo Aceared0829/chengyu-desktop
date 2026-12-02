@@ -1,7 +1,7 @@
 {
-  "desktop": "chengyu-desktop=1.0.0-1",
+  "desktop": "chengyu-desktop=1.0.1-1",
   "runtime_version": "6.8.3",
-  "runtime_pkgrel": 4,
+  "runtime_pkgrel": 5,
   "runtime": [
     {
       "name": "attica",
@@ -964,7 +964,8 @@
       "version": "26.08.3-1",
       "filename": "dolphin-26.08.3-1-x86_64.pkg.tar.zst",
       "sha256": "10a059debf50ae2a99b40f802407f5b14ecac2385e5254e112bd0702c4afd877",
-      "commit": "2d26ccee26c14a502d488946a8c217770d1809aa"
+      "commit": "bcd1c7261814a4ba5aea54e51c26f8e4633bb84b",
+      "pkgrel": 2
     },
     "gwenview": {
       "name": "gwenview",
@@ -972,7 +973,8 @@
       "version": "26.08.3-1",
       "filename": "gwenview-26.08.3-1-x86_64.pkg.tar.zst",
       "sha256": "eda75dd0521b38188bc654551ac82a1239a77f3469bb213f89ff461aa6a130c7",
-      "commit": "ddd9a13a2b26506e059cd9aebdd03c52520e8c61"
+      "commit": "f0dfb71a4240df689670aa0b14bd5d541cff07f6",
+      "pkgrel": 2
     },
     "konsole": {
       "name": "konsole",
@@ -980,7 +982,8 @@
       "version": "26.08.3-1",
       "filename": "konsole-26.08.3-1-x86_64.pkg.tar.zst",
       "sha256": "4f6c37f725a0e6ae78f98799f9c633821b81db31c4a603127ff1243f38eca0c1",
-      "commit": "b8bda954203582de4bc0489b9e06b017bea79726"
+      "commit": "20b33568af5a81d060664d44b5795813fe3c4a18",
+      "pkgrel": 2
     },
     "krdp": {
       "name": "krdp",
@@ -988,7 +991,8 @@
       "version": "6.8.3-1",
       "filename": "krdp-6.8.3-1-x86_64.pkg.tar.zst",
       "sha256": "237f8205e301323f74a6f67c37bb09fc7b3c9f709721700b41f13469afb66a39",
-      "commit": "a379c9a21086df1b53de1cc88ebd1a5609be9e3d"
+      "commit": "ea010d825bbb610a46bacc0fef14b6c335f3bdb3",
+      "pkgrel": 2
     },
     "kup": {
       "name": "kup",
@@ -996,7 +1000,8 @@
       "version": "6.8.3-1",
       "filename": "kup-6.8.3-1-x86_64.pkg.tar.zst",
       "sha256": "2ca56ed97aff78077d25afd3eef193fbdce3740348e95ab2a37e833ef9b3b29e",
-      "commit": "b9e4a6413e023d4f3118787e7aabf3400ffe87c0"
+      "commit": "41d0bedceb6673e835bc112c92d7aa6e7c2a4f0a",
+      "pkgrel": 2
     },
     "okular": {
       "name": "okular",
@@ -1004,7 +1009,8 @@
       "version": "26.08.3-1",
       "filename": "okular-26.08.3-1-x86_64.pkg.tar.zst",
       "sha256": "4946df8e37526784a516e5a2dab95229b0bde8950fb3003b7d33a37cc5621e10",
-      "commit": "25c7de4a8c097335791b965c5c131315cc3afb66"
+      "commit": "71bbaf322189968e236d113241e3158092bf0ad3",
+      "pkgrel": 2
     },
     "partitionmanager": {
       "name": "partitionmanager",
@@ -1012,7 +1018,8 @@
       "version": "26.08.3-1",
       "filename": "partitionmanager-26.08.3-1-x86_64.pkg.tar.zst",
       "sha256": "b9c635070faaf87968ffe35fca13a0f869f528643bfc72b826cc93fdea5813a3",
-      "commit": "aced29ef6703927b1455dd7320c424be8de5f1a4"
+      "commit": "3134ac86a94ec4f0aa27162022392d36271f71f6",
+      "pkgrel": 2
     },
     "plasma-systemmonitor": {
       "name": "plasma-systemmonitor",
@@ -1020,7 +1027,8 @@
       "version": "6.8.3-1",
       "filename": "plasma-systemmonitor-6.8.3-1-x86_64.pkg.tar.zst",
       "sha256": "59ecab91b706951599e218212b88fccf43f10b2486771284fde9fa5f6d8ba7ba",
-      "commit": "dc89c2011a2ff5ff5b6bf2123f2fe96367d909b1"
+      "commit": "0ff91f85f9d7ea14eeac7659e48cd719fd6da4cb",
+      "pkgrel": 2
     },
     "spectacle": {
       "name": "spectacle",
@@ -1028,7 +1036,8 @@
       "version": "1:6.8.3-1",
       "filename": "spectacle-1:6.8.3-1-x86_64.pkg.tar.zst",
       "sha256": "54b4a9f8c8708c05ff038e18c704356603aa569d630f98329235f052a0809d0c",
-      "commit": "1be7ed93529333151d2876cde988a5bc37c9867a"
+      "commit": "00ec64c50419228fd0f75930f5ac2b1c2d03ebfd",
+      "pkgrel": 2
     }
   }
 }

@@ -74,7 +74,7 @@ void DesktopMenuStyle::drawControl(ControlElement element, const QStyleOption *o
     if (element == CE_MenuItem && Chengyu::glassEnabled()) {
         if (const auto *menu = qstyleoption_cast<const QStyleOptionMenuItem *>(option)) {
             auto item = *menu;
-            const auto foreground = Chengyu::glassForeground();
+            const auto foreground = Chengyu::glassForeground(Chengyu::plasmaTheme() == u"chengyu-light-glass");
             for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText}) {
                 item.palette.setColor(QPalette::Active, role, foreground);
                 item.palette.setColor(QPalette::Inactive, role, foreground);

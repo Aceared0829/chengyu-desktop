@@ -4,26 +4,46 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
+import org.kde.kirigami as Kirigami
 
 KCM.SimpleKCM {
     KCM.ConfigModule.buttons: KCM.ConfigModule.Apply
 
-    ColumnLayout {
-        Controls.ButtonGroup {
-            id: themes
-        }
+    Item {
+        width: parent.width
+        implicitHeight: presets.implicitHeight + 2 * Kirigami.Units.largeSpacing
 
-        Repeater {
-            model: kcm.model
+        GridLayout {
+            id: presets
 
-            Controls.RadioButton {
-                required property var model
+            anchors.top: parent.top
+            anchors.topMargin: Kirigami.Units.largeSpacing
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.max(0, Math.min(parent.width - 4 * Kirigami.Units.largeSpacing, 34 * Kirigami.Units.gridUnit))
+            columns: width >= 21 * Kirigami.Units.gridUnit ? 2 : 1
+            uniformCellWidths: true
+            columnSpacing: Kirigami.Units.largeSpacing
+            rowSpacing: Kirigami.Units.largeSpacing
 
-                Layout.fillWidth: true
-                text: model.display
-                checked: model.pluginName === kcm.settings.lookAndFeelPackage
-                Controls.ButtonGroup.group: themes
-                onClicked: kcm.previewChengyuTheme(model.pluginName)
+            Controls.ButtonGroup {
+                id: themes
+            }
+
+            Repeater {
+                model: kcm.model
+
+                ChengyuThemeCard {
+                    required property var model
+
+                    Layout.fillWidth: true
+                    text: model.display
+                    light: model.chengyuPreview.light
+                    surface: model.chengyuPreview.surface
+                    edge: model.chengyuPreview.edge
+                    checked: model.pluginName === kcm.settings.lookAndFeelPackage
+                    Controls.ButtonGroup.group: themes
+                    onClicked: kcm.previewChengyuTheme(model.pluginName)
+                }
             }
         }
     }

@@ -13,6 +13,7 @@
 #include <KPackage/PackageLoader>
 
 #include "brightness_kdeglobalssettings.h"
+#include "../../../../common/settings/themepreview.h"
 
 Q_LOGGING_CATEGORY(DARKMODE_CONTROL, "org.kde.plasma.darkmodecontrol")
 
@@ -100,22 +101,23 @@ QVariantList DarkModeControl::themes() const
         QLatin1String id;
         const char *englishName;
         const char *chineseName;
-        QString swatch;
-        bool glass;
     } themes[] = {
-        {QLatin1String("org.chengyu.light"), "Light", "亮色", QStringLiteral("#ecf1f6"), false},
-        {QLatin1String("org.chengyu.dark"), "Dark", "暗色", QStringLiteral("#1a242a"), false},
-        {QLatin1String("org.chengyu.light-glass"), "Light Glass", "亮色玻璃", QStringLiteral("#2b3646"), true},
-        {QLatin1String("org.chengyu.desktop"), "Dark Glass", "暗色玻璃", QStringLiteral("#131d2e"), true},
+        {QLatin1String("org.chengyu.light"), "Light", "亮色"},
+        {QLatin1String("org.chengyu.dark"), "Dark", "暗色"},
+        {QLatin1String("org.chengyu.light-glass"), "Light Glass", "亮色玻璃"},
+        {QLatin1String("org.chengyu.desktop"), "Dark Glass", "暗色玻璃"},
     };
 
     QVariantList list;
     for (const auto &theme : themes) {
+        const QString id(theme.id);
+        const auto preview = Chengyu::themePreview(id);
         list.append(QVariantMap{
-            {QStringLiteral("id"), QString(theme.id)},
+            {QStringLiteral("id"), id},
             {QStringLiteral("name"), QString::fromUtf8(chinese ? theme.chineseName : theme.englishName)},
-            {QStringLiteral("swatch"), theme.swatch},
-            {QStringLiteral("glass"), theme.glass},
+            {QStringLiteral("swatch"), preview.value(QStringLiteral("surface"))},
+            {QStringLiteral("edge"), preview.value(QStringLiteral("edge"))},
+            {QStringLiteral("glass"), Chengyu::isGlass(Chengyu::plasmaThemeForPreset(id))},
         });
     }
     return list;

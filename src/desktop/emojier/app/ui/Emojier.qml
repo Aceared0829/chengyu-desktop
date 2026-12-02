@@ -17,7 +17,27 @@ Kirigami.ApplicationWindow {
     id: window
 
     readonly property CategoryPage currentPage: window.pageStack.currentItem as CategoryPage
+    readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
 
+    color: glass ? "transparent" : Kirigami.Theme.backgroundColor
+    background: Rectangle {
+        visible: window.glass
+        color: window.glass ? chengyuWindowTint : "transparent"
+    }
+
+    Binding {
+        target: window.currentPage?.background ?? null
+        property: "color"
+        when: window.glass && target instanceof Rectangle
+        value: "transparent"
+    }
+
+    Binding {
+        target: window.currentPage?.globalToolBarItem?.background ?? null
+        property: "color"
+        when: window.glass && target instanceof Rectangle
+        value: "transparent"
+    }
 
     minimumWidth: Math.round(minimumHeight * 1.25)
     // minimumHeight is set in Component.onCompleted to avoid a binding loop
@@ -93,9 +113,25 @@ Kirigami.ApplicationWindow {
 
         actions: [recentAction, allAction]
 
+        Binding {
+            target: drawer.background
+            property: "color"
+            when: window.glass && target instanceof Rectangle
+            value: "transparent"
+        }
+
         header: Kirigami.AbstractApplicationHeader {
+            id: drawerHeader
+
             leftPadding: Kirigami.Units.smallSpacing
             rightPadding: Kirigami.Units.smallSpacing
+
+            Binding {
+                target: drawerHeader.background
+                property: "color"
+                when: window.glass && target instanceof Rectangle
+                value: "transparent"
+            }
 
             QQC2.ToolButton {
                 anchors.left: parent.left

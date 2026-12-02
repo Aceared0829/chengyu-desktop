@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -64,7 +65,7 @@ KCMUtils.SimpleKCM {
         anchors.left: parent.left
         anchors.right: parent.right
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: groupingStrategy
             Kirigami.FormData.label: i18nc("@label:listbox how to group tasks", "Group:")
             Layout.fillWidth: true
@@ -75,7 +76,7 @@ KCMUtils.SimpleKCM {
             ]
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: groupedTaskVisualization
             Kirigami.FormData.label: i18nc("@label:listbox completes sentence like: … cycles through tasks", "Clicking grouped task:")
             Layout.fillWidth: true
@@ -125,7 +126,7 @@ KCMUtils.SimpleKCM {
             visible: (Plasmoid.pluginName !== "org.kde.plasma.icontasks")
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: sortingStrategy
             Kirigami.FormData.label: i18nc("@label:listbox sort tasks in grouped task", "Sort:")
             Layout.fillWidth: true
@@ -190,7 +191,7 @@ KCMUtils.SimpleKCM {
             text: i18nc("@option:check Part of a sentence: 'Clicking active task minimizes the task'", "Minimizes the task")
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: middleClickAction
             Kirigami.FormData.label: i18nc("@label:listbox completes sentence like: … does nothing", "Middle-clicking any task:")
             Layout.fillWidth: true
@@ -209,7 +210,7 @@ KCMUtils.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: wheelEnabled
             Kirigami.FormData.label: i18nc("@label:listbox Part of a sentence: 'Scrolling behavior does nothing/cycles through tasks/cycles through the selected task's windows/adjusts the hovered task’s volume''", "Scrolling behavior:")
             Layout.fillWidth: true

@@ -4,6 +4,12 @@ add_subdirectory(kded)
 add_subdirectory(tool)
 
 kcmutils_add_qml_kcm(kcm_lookandfeel)
+qt_add_resources(kcm_lookandfeel "chengyu_lookandfeel_theme_card"
+    PREFIX "/kcm/kcm_lookandfeel"
+    BASE "../../../common/appearance"
+    FILES "../../../common/appearance/ChengyuThemeCard.qml"
+)
+
 target_sources(kcm_lookandfeel PRIVATE
     filedialognamefilters.cpp
     kcm.cpp

@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
+import Chengyu as Chengyu
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.emoji
@@ -228,6 +229,10 @@ Kirigami.ScrollablePage {
         id: variantDialog
         title: i18nc("@title:window A two-tone skin variant can be selected here", "Select Variant")
 
+        background: Chengyu.GlassBackdrop {
+            tint: themeName === "chengyu-light-glass" ? Chengyu.Material.lightDialogTint : Chengyu.Material.darkDialogTint
+        }
+
         ColumnLayout {
             GridView {
                 id: dialogEmojiView
@@ -283,7 +288,7 @@ Kirigami.ScrollablePage {
     Component {
         id: menuComponent
 
-        QQC2.Menu {
+        Chengyu.Menu {
             id: menu
             required property QQC2.ItemDelegate label
 

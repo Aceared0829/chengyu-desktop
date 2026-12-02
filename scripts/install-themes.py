@@ -28,6 +28,15 @@ GLASS_FOREGROUNDS = {
     "ForegroundPositive": "178,255,225",
     "ForegroundVisited": "239,224,253",
 }
+LIGHT_GLASS_FOREGROUNDS = {
+    "ForegroundInactive": "57,68,82",
+    "ForegroundActive": "17,70,111",
+    "ForegroundLink": "16,72,112",
+    "ForegroundNegative": "142,25,38",
+    "ForegroundNeutral": "103,56,10",
+    "ForegroundPositive": "12,77,47",
+    "ForegroundVisited": "93,41,113",
+}
 TERMINAL_LIGHT_COLORS = (
     "42,56,72", "150,34,46", "17,101,65", "111,75,12",
     "26,81,154", "116,58,143", "17,98,106", "55,68,82",
@@ -37,6 +46,10 @@ TERMINAL_DARK_COLORS = (
     GLASS_FOREGROUNDS["ForegroundNeutral"], GLASS_FOREGROUNDS["ForegroundLink"],
     GLASS_FOREGROUNDS["ForegroundVisited"], "183,246,251",
 )
+TERMINAL_LIGHT_GLASS_COLORS = tuple(LIGHT_GLASS_FOREGROUNDS[role] for role in (
+    "ForegroundInactive", "ForegroundNegative", "ForegroundPositive", "ForegroundNeutral",
+    "ForegroundLink", "ForegroundVisited", "ForegroundActive",
+))
 
 
 def remove_obsolete_resources(prefix):
@@ -82,7 +95,11 @@ def install_text(path, text):
     path.write_text(text, encoding="utf-8")
 
 
-def glass_colors(colors, foreground, *, transparent=False):
+def glass_colors(colors, foreground, *, dark, transparent=False):
+    foregrounds = GLASS_FOREGROUNDS if dark else LIGHT_GLASS_FOREGROUNDS
+    window_colors = colors.partition("[Colors:Window]\n")[2].partition("\n[")[0]
+    window_backgrounds = dict(line.split("=", 1) for line in window_colors.splitlines()
+                              if line.startswith("Background"))
     lines = []
     section = ""
     for line in colors.splitlines():
@@ -93,7 +110,9 @@ def glass_colors(colors, foreground, *, transparent=False):
             if key == "ForegroundNormal":
                 value = foreground
             else:
-                value = GLASS_FOREGROUNDS.get(key, value)
+                value = foregrounds.get(key, value)
+            if not dark and section == "Colors:Complementary":
+                value = window_backgrounds.get(key, value)
             if transparent and section in SETTINGS_SURFACES and key in ("BackgroundNormal", "BackgroundAlternate"):
                 value += ",0"
             line = key + separator + value
@@ -113,6 +132,32 @@ def frame_geometry(frame, radius, edge_width, element_prefix=""):
     return frame
 
 
+def glass_line_edit(frame, tint, edge, material):
+    # The field is drawn over a window that already carries the main glass tint.
+    window_alpha = float(material["Opacity"])
+    field_alpha = (float(material["DialogOpacity"]) - window_alpha) / (1 - window_alpha) if window_alpha < 1 else 0
+    field_alpha = max(0, min(1, field_alpha))
+    base = frame_geometry(frame, 6, 1, "base-").replace("@GLASS_TINT@", tint)
+    base = (base.replace("@GLASS_OPACITY@", f"{field_alpha:.4g}").replace("@EDGE_COLOR@", edge)
+            .replace("@EDGE_OPACITY@", material["DividerOpacity"]))
+    header, _, body = base.partition("\n")
+    bodies = [body.removesuffix("</svg>\n")]
+    accent_frame = frame.replace('fill="#@EDGE_COLOR@"', 'class="ColorScheme-Highlight" fill="currentColor"')
+    for prefix, opacity in (("hover-", "0.45"), ("focus-", "1")):
+        overlay = frame_geometry(accent_frame, 6, 1, prefix)
+        _, _, overlay = overlay.partition("\n")
+        bodies.append(overlay.removesuffix("</svg>\n").replace("@GLASS_TINT@", tint)
+                      .replace("@GLASS_OPACITY@", "0").replace("@EDGE_OPACITY@", opacity))
+
+    hints = ['  <rect id="hint-focus-over-base" width="1" height="1" fill="none"/>']
+    for prefix, horizontal, vertical in (("base-", 8, 5), ("hover-", 1, 1), ("focus-", 1, 1)):
+        for side in ("left", "right", "top", "bottom"):
+            width, height = (horizontal, 1) if side in ("left", "right") else (1, vertical)
+            hints.append(f'  <rect id="{prefix}hint-{side}-margin" width="{width}" height="{height}" fill="none"/>')
+    colors = '  <style id="current-color-scheme" type="text/css">.ColorScheme-Highlight { color: #3daee9; }</style>'
+    return "\n".join([header, colors, *bodies, *hints, "</svg>", ""])
+
+
 def main(prefix):
     share = prefix / "share"
     material = dict(line.split("=", 1) for line in
@@ -123,11 +168,10 @@ def main(prefix):
     heading = (DEFAULTS / "appearance/plasmoidheading.svg.in").read_text()
     terminal = (DEFAULTS / "konsole/ChengyuGlass.colorscheme.in").read_text()
     base_defaults = (BASE / "contents/defaults").read_text()
-    dark_colors = (BASE / "contents/colors").read_text()
-    glass_foreground = ",".join(str(int(material["Foreground"][index:index + 2], 16)) for index in (0, 2, 4))
-    plasma_glass_colors = glass_colors(dark_colors, glass_foreground)
-    install_text(share / "chengyu/appearance/settings-glass.colors",
-                 glass_colors(dark_colors, glass_foreground, transparent=True))
+    glass_foregrounds = {
+        dark: ",".join(str(channel) for channel in bytes.fromhex(material[key]))
+        for dark, key in ((True, "Foreground"), (False, "LightForeground"))
+    }
     for variant, name, chinese, dark, glass in PRESETS:
         package_id = "org.chengyu.desktop" if variant == "dark-glass" else f"org.chengyu.{variant}"
         plasma_id = f"chengyu-{variant}"
@@ -156,11 +200,17 @@ def main(prefix):
             "KPlugin": {"Id": plasma_id, "Name": f"Chengyu {name}", "Name[zh_CN]": f"澄屿{chinese}", "Version": "1"},
             "X-Plasma-API": "5.0",
         }, ensure_ascii=False, indent=4) + "\n")
-        install_text(theme / "colors", plasma_glass_colors if glass else colors)
+        if glass:
+            foreground = glass_foregrounds[dark]
+            install_text(theme / "colors", glass_colors(colors, foreground, dark=dark))
+            settings_colors = "settings-glass.colors" if dark else "settings-light-glass.colors"
+            install_text(share / "chengyu/appearance" / settings_colors,
+                         glass_colors(colors, foreground, dark=dark, transparent=True))
+        else:
+            install_text(theme / "colors", colors)
         install_text(theme / "plasmarc", "[Settings]\nFallbackTheme=default\n"
                      f"[ContrastEffect]\nenabled=false\n[AdaptiveTransparency]\nenabled={'true' if glass else 'false'}\n")
-        # Both glass presets use dark tints, including the lighter glass.
-        edge = material["EdgeOnDark" if dark or glass else "EdgeOnLight"]
+        edge = material["EdgeOnDark" if dark else "EdgeOnLight"]
         surface = (frame.replace("@GLASS_TINT@", tint).replace("@EDGE_COLOR@", edge)
                    .replace("@EDGE_OPACITY@", material["EdgeOpacity"]))
         general_frame = frame_geometry(surface, 10, 1)
@@ -177,6 +227,8 @@ def main(prefix):
                 surface_opacity = "1" if variant_dir == "solid" and is_panel else opacity
                 install_text(theme / variant_dir / target, target_frame.replace("@GLASS_OPACITY@", surface_opacity))
         install_text(theme / "widgets/translucentbackground.svg", general_frame.replace("@GLASS_OPACITY@", opacity))
+        if glass:
+            install_text(theme / "widgets/lineedit.svg", glass_line_edit(frame, tint, edge, material))
         for target, template in (("widgets/line.svg", line), ("widgets/plasmoidheading.svg", heading)):
             install_text(theme / target, template.replace("@EDGE_COLOR@", edge)
                          .replace("@EDGE_OPACITY@", material["DividerOpacity"]))
@@ -185,9 +237,14 @@ def main(prefix):
         terminal_scheme = terminal_scheme.replace("Description=Chengyu Glass", f"Description=Chengyu {name}")
         if not glass:
             terminal_scheme = terminal_scheme.replace("Blur=true", "Blur=false")
-        terminal_foreground = "25,35,48" if not (dark or glass) else glass_foreground
+        terminal_foreground = glass_foregrounds[dark] if glass or dark else "25,35,48"
         terminal_scheme = terminal_scheme.replace("@FOREGROUND@", terminal_foreground)
-        terminal_colors = (*TERMINAL_DARK_COLORS, glass_foreground) if dark or glass else TERMINAL_LIGHT_COLORS
+        if dark:
+            terminal_colors = (*TERMINAL_DARK_COLORS, terminal_foreground)
+        elif glass:
+            terminal_colors = (*TERMINAL_LIGHT_GLASS_COLORS, terminal_foreground)
+        else:
+            terminal_colors = TERMINAL_LIGHT_COLORS
         for index, color in enumerate(terminal_colors):
             terminal_scheme += f"\n[Color{index}]\nColor={color}\n\n[Color{index}Intense]\nColor={color}\n"
         install_text(share / "konsole" / f"{plasma_id}.colorscheme", terminal_scheme)

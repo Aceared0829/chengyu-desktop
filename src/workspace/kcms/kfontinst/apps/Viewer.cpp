@@ -3,6 +3,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include "../../../../common/glass/widgetapplication.h"
+
 #include "Viewer.h"
 #include "KfiConstants.h"
 #include "config-workspace.h"
@@ -105,6 +107,7 @@ public:
     ViewerApplication(int &argc, char **argv)
         : QApplication(argc, argv)
     {
+        Chengyu::setupWidgetApplicationMaterial();
         cmdParser.addPositionalArgument(QLatin1String("[URL]"), i18n("URL to open"));
     }
 
