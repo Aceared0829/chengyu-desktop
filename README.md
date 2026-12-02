@@ -2,7 +2,9 @@
 
 澄屿基于 KDE Plasma 和 KWin，使用原生桌面组件提供顶部全局菜单、底部 Dock、快速搜索和自由叠放的窗口。澄屿自行维护默认体验和核心源码版本。
 
-澄屿桌面及其应用由 ChengYuLinux 维护。 [Beta 下载](https://github.com/ChengYuLinux/chengyu-desktop/releases) · [应用源码](https://github.com/ChengYuLinux)
+澄屿桌面及其应用由 ChengYuLinux 维护。 [下载稳定版](https://github.com/ChengYuLinux/chengyu-desktop/releases/latest) · [安装与升级](docs/install.md) · [Install in English](docs/install.en.md) · [应用源码](https://github.com/ChengYuLinux)
+
+发行包面向兼容的 x86-64 Arch Linux 和 CachyOS。首次使用、从旧版升级和通过虚拟机试用的步骤都在安装指南里。
 
 ## 仓库结构
 
