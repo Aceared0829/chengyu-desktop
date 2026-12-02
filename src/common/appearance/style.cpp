@@ -51,8 +51,8 @@ bool isGlassWindow(const QWidget *widget)
 
 const QString &glassColorScheme(bool light)
 {
-    static const QString darkPath = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/settings-glass.colors"));
-    static const QString lightPath = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/settings-light-glass.colors"));
+    static const QString darkPath = Chengyu::appearanceFile(u"settings-glass.colors");
+    static const QString lightPath = Chengyu::appearanceFile(u"settings-light-glass.colors");
     return light ? lightPath : darkPath;
 }
 

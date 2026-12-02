@@ -29,13 +29,15 @@ class DefaultResourcesTest(unittest.TestCase):
             shutil.copy2(ROOT / "sessions/start-chengyu", launcher)
             session = prefix / "bin/startplasma-wayland"
             session.write_text("#!/bin/sh\nset -e\n"
+                               'test "$CHENGYU_PREFIX" = "${0%/bin/startplasma-wayland}"\n'
                                "kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage\n"
                                "kreadconfig6 --file plasmarc --group Theme --key name\n"
                                "kreadconfig6 --file startkderc --group General --key systemdBoot\n"
                                "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key ClickMethod\n"
                                "kreadconfig6 --file kcminputrc --group Libinput --group Defaults --group Touchpad --key NaturalScroll\n", encoding="utf-8")
             session.chmod(0o755)
-            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config))
+            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(user_config),
+                       CHENGYU_PREFIX=str(root / "old-install"))
             defaults = subprocess.check_output(["bash", launcher], env=env, text=True)
             self.assertEqual(defaults.splitlines(), ["org.chengyu.desktop", "chengyu-dark-glass", "false", "2", "true"])
             self.assertEqual(list(user_config.iterdir()), [])

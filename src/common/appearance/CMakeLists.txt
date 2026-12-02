@@ -15,3 +15,11 @@ install(TARGETS chengyuappearance LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}/p
 
 include(controls.cmake)
 install(FILES ${chengyu_controls} DESTINATION "${CMAKE_INSTALL_LIBDIR}/qml/Chengyu")
+
+if(BUILD_TESTING)
+    enable_testing()
+    add_executable(chengyu-material-config-test autotests/materialconfig.cpp)
+    target_link_libraries(chengyu-material-config-test PRIVATE Qt6::Gui KF6::ConfigCore)
+    add_test(NAME chengyu-session-material COMMAND chengyu-material-config-test)
+    add_test(NAME chengyu-styles-outside-session COMMAND chengyu-material-config-test --outside-session)
+endif()
