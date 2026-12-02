@@ -20,6 +20,7 @@
 #include <set>
 
 #include "systemsettings_app_debug.h"
+#include "../common/glass/theme.h"
 
 enum MetaDataSource {
     SystemSettings = 1,
@@ -82,6 +83,12 @@ inline QList<KPluginMetaData> findKCMsMetaData(MetaDataSource source)
     std::set<QString> uniquePluginIds;
 
     auto filter = [](const KPluginMetaData &data) {
+        if (Chengyu::isSession()) {
+            const auto id = data.pluginId();
+            if (id == u"kcm_colors" || id == u"kcm_style" || id == u"kcm_desktoptheme" || id == u"kcm_kwindecoration") {
+                return false;
+            }
+        }
         const auto supportedPlatforms = data.value(QStringLiteral("X-KDE-OnlyShowOnQtPlatforms"), QStringList());
         const auto qtPlatformStartsWith = [](const auto &platform) {
             return qGuiApp->platformName().startsWith(platform);

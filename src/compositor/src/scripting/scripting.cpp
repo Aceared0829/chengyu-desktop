@@ -34,6 +34,7 @@
 #include "virtualdesktops.h"
 #include "window.h"
 #include "workspace.h"
+#include "../../../common/glass/theme.h"
 // KDE
 #include <KConfigGroup>
 #include <KConfigPropertyMap>
@@ -713,7 +714,8 @@ LoadScriptList KWin::Scripting::queryScriptsToLoad()
     const auto offers = KPackage::PackageLoader::self()->listPackages(QStringLiteral("KWin/Script"), QStringLiteral("kwin/scripts/"));
     for (const KPluginMetaData &service : offers) {
         const QString value = pluginStates.value(service.pluginId() + QLatin1StringView("Enabled"), QString());
-        const bool enabled = value.isNull() ? service.isEnabledByDefault() : QVariant(value).toBool();
+        const bool legacyAppearanceScript = Chengyu::isSession() && service.pluginId() == u"glass-settings";
+        const bool enabled = !legacyAppearanceScript && (value.isNull() ? service.isEnabledByDefault() : QVariant(value).toBool());
         const bool javaScript = service.value(QStringLiteral("X-Plasma-API")) == QLatin1StringView("javascript");
         const bool declarativeScript = service.value(QStringLiteral("X-Plasma-API")) == QLatin1StringView("declarativescript");
         if (!javaScript && !declarativeScript) {

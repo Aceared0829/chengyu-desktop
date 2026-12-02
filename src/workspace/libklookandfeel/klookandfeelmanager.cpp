@@ -12,6 +12,7 @@
 #include "klookandfeelmanager.h"
 #include "../kcms/colors/colorsapplicator.h"
 #include "../kcms/kcms-common_p.h"
+#include "../../common/glass/theme.h"
 #include <KIO/CommandLauncherJob>
 #include <KIconLoader>
 #include <KPackage/PackageLoader>
@@ -220,7 +221,8 @@ void KLookAndFeelManager::setColors(const QString &scheme, const QString &colorF
     auto kdeGlobalsCfg = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::FullConfig);
 
     if (m_mode == Mode::Apply) {
-        applyScheme(colorFile, kdeGlobalsCfg.data(), KConfig::Notify);
+        const std::optional<QColor> accent = Chengyu::isSession() ? std::optional(QColor(Qt::transparent)) : std::nullopt;
+        applyScheme(colorFile, kdeGlobalsCfg.data(), KConfig::Notify, accent);
     }
 
     writeNewDefaults(*kdeGlobalsCfg, configDefault, QStringLiteral("General"), QStringLiteral("ColorScheme"), scheme, KConfig::Notify);

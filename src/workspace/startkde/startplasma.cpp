@@ -15,6 +15,7 @@
 
 #include <QDir>
 #include <QEventLoop>
+#include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTextStream>
@@ -47,6 +48,7 @@
 #include "debug.h"
 #include "klookandfeelmanager.h"
 #include "lookandfeelsettings.h"
+#include "../../common/glass/theme.h"
 
 using namespace std::chrono_literals;
 using namespace Qt::StringLiterals;
@@ -428,7 +430,17 @@ void setupPlasmaEnvironment()
     qputenv("XDG_CONFIG_DIRS", QByteArray(QFile::encodeName(extraConfigDir) + ':' + currentConfigDirs));
 
     LookAndFeelSettings lookAndFeelSettings;
-    const auto &[lookAndFeelName, lookAndFeelContents] = determineLookAndFeel(lookAndFeelSettings);
+    auto [lookAndFeelName, lookAndFeelContents] = determineLookAndFeel(lookAndFeelSettings);
+    const bool builtinAppearance = Chengyu::isSession();
+    if (builtinAppearance) {
+        if (!Chengyu::isTheme(lookAndFeelName)) {
+            const QString savedPreset = lookAndFeelSettings.lookAndFeelPackage();
+            lookAndFeelName = Chengyu::isTheme(savedPreset) ? savedPreset : u"org.chengyu.desktop"_s;
+        }
+        // Appearance presets must not replace the desktop layout or wallpaper.
+        lookAndFeelContents = KLookAndFeelManager::AppearanceSettings;
+        lookAndFeelContents.setFlag(KLookAndFeelManager::Wallpaper, false);
+    }
     qCDebug(PLASMA_STARTUP) << "Applying" << lookAndFeelName << "global theme";
 
     if (lookAndFeelSettings.lookAndFeelPackage() != lookAndFeelName) {
@@ -443,15 +455,22 @@ void setupPlasmaEnvironment()
         lnfManager.setMode(KLookAndFeelManager::Mode::Defaults);
         lnfManager.save(package, lookAndFeelContents);
     }
-    // Keep a saved Chengyu palette when an update replaces a bundled color scheme.
-    if (qEnvironmentVariableIntValue("CHENGYU_SESSION") == 1) {
-        const KConfig userGlobals(QStringLiteral("kdeglobals"), KConfig::SimpleConfig);
-        const bool hasCustomColors = std::ranges::any_of(userGlobals.groupList(), [](const QString &group) {
-            return group.startsWith(u"Colors:") || group.startsWith(u"ColorEffects:");
-        });
-        if (hasCustomColors || userGlobals.group(QStringLiteral("General")).hasKey("ColorSchemeHash")) {
-            return;
+    if (builtinAppearance) {
+        KLookAndFeelManager lnfManager;
+        const QString plasmaTheme = Chengyu::plasmaThemeForPreset(lookAndFeelName).toString();
+        const KConfig plasmaConfig(u"plasmarc"_s, KConfig::NoGlobals);
+        if (plasmaConfig.group(u"Theme"_s).readEntry("name", QString()) != plasmaTheme) {
+            lnfManager.setPlasmaTheme(plasmaTheme);
         }
+
+        const bool light = plasmaTheme == u"chengyu-light" || plasmaTheme == u"chengyu-light-glass";
+        const QString scheme = light ? u"ChengyuLight"_s : u"ChengyuDark"_s;
+        const QString prefix = qEnvironmentVariable("CHENGYU_PREFIX");
+        const QString colors = prefix + u"/share/color-schemes/"_s + scheme + u".colors"_s;
+        if (!prefix.isEmpty() && QFileInfo::exists(colors)) {
+            lnfManager.setColors(scheme, colors);
+        }
+        return;
     }
 
     // check if colors changed, if so apply them and discard plasma cache
