@@ -1,5 +1,5 @@
 pkgname=chengyu-desktop
-pkgver=1.0.2
+pkgver=1.0.3
 pkgrel=1
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')

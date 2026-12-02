@@ -1,7 +1,7 @@
 {
-  "desktop": "chengyu-desktop=1.0.2-1",
+  "desktop": "chengyu-desktop=1.0.3-1",
   "runtime_version": "6.8.3",
-  "runtime_pkgrel": 9,
+  "runtime_pkgrel": 10,
   "runtime": [
     {
       "name": "attica",
@@ -973,8 +973,8 @@
       "version": "26.08.3-1",
       "filename": "gwenview-26.08.3-1-x86_64.pkg.tar.zst",
       "sha256": "eda75dd0521b38188bc654551ac82a1239a77f3469bb213f89ff461aa6a130c7",
-      "commit": "f0dfb71a4240df689670aa0b14bd5d541cff07f6",
-      "pkgrel": 2
+      "commit": "b0d9551ad84beffd07f04ce375ae6cc48354cd04",
+      "pkgrel": 3
     },
     "konsole": {
       "name": "konsole",
@@ -1009,8 +1009,8 @@
       "version": "26.08.3-1",
       "filename": "okular-26.08.3-1-x86_64.pkg.tar.zst",
       "sha256": "4946df8e37526784a516e5a2dab95229b0bde8950fb3003b7d33a37cc5621e10",
-      "commit": "71bbaf322189968e236d113241e3158092bf0ad3",
-      "pkgrel": 2
+      "commit": "0d07f7853d52eb191d14f1e8a9cfd7f53e85dfc9",
+      "pkgrel": 3
     },
     "partitionmanager": {
       "name": "partitionmanager",
@@ -1027,8 +1027,8 @@
       "version": "6.8.3-1",
       "filename": "plasma-systemmonitor-6.8.3-1-x86_64.pkg.tar.zst",
       "sha256": "59ecab91b706951599e218212b88fccf43f10b2486771284fde9fa5f6d8ba7ba",
-      "commit": "0ff91f85f9d7ea14eeac7659e48cd719fd6da4cb",
-      "pkgrel": 2
+      "commit": "a80ec08bc625818becfb9ec6802f22dace4f4cf3",
+      "pkgrel": 3
     },
     "spectacle": {
       "name": "spectacle",
