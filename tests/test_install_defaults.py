@@ -15,6 +15,66 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class DefaultResourcesTest(unittest.TestCase):
+    def test_session_archives_only_shadowed_preset_resources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix = root / "install"
+            data = root / "user-data"
+            cache = root / "cache"
+            state = root / "state"
+            config = root / "config"
+            config.mkdir()
+            appearance = "[Theme]\nname=chengyu-light-glass\n[Wallpapers]\nusersWallpapers=custom.jpg\n"
+            (config / "plasmarc").write_text(appearance, encoding="utf-8")
+            subprocess.run(["bash", ROOT / "scripts/install-defaults.sh", prefix], check=True)
+            launcher = prefix / "bin/start-chengyu"
+            shutil.copy2(ROOT / "sessions/start-chengyu", launcher)
+            session = prefix / "bin/startplasma-wayland"
+            session.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            session.chmod(0o755)
+
+            shadowed = (
+                "plasma/desktoptheme/chengyu-light-glass/widgets/panel-background.svg",
+                "plasma/look-and-feel/org.chengyu.light-glass/contents/defaults",
+                "color-schemes/ChengyuLight.colors",
+                "konsole/chengyu-light-glass.colorscheme",
+            )
+            unrelated = (
+                "plasma/desktoptheme/custom/colors",
+                "plasma/look-and-feel/org.example.desktop/contents/defaults",
+                "color-schemes/Custom.colors",
+                "konsole/ChengyuGlass.profile",
+            )
+            for name in (*shadowed, *unrelated):
+                path = data / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name, encoding="utf-8")
+            installed_text = {name: (prefix / "share" / name).read_bytes() for name in shadowed}
+            valid_link = data / "color-schemes/ChengyuDark.colors"
+            valid_link.symlink_to(prefix / "share/color-schemes/ChengyuDark.colors")
+            cache.mkdir()
+            stale_cache = cache / "plasma_theme_chengyu-light-glass.kcache"
+            stale_cache.write_bytes(b"old panel image")
+            unrelated_cache = cache / "plasma_theme_custom.kcache"
+            unrelated_cache.write_bytes(b"other panel image")
+
+            env = dict(os.environ, HOME=str(root), XDG_CONFIG_HOME=str(config), XDG_DATA_HOME=str(data),
+                       XDG_CACHE_HOME=str(cache), XDG_STATE_HOME=str(state), DBUS_SESSION_BUS_ADDRESS="test:address")
+            for _ in range(2):
+                subprocess.run(["bash", launcher], env=env, check=True)
+            backup, = (state / "chengyu").glob("appearance-backup.*")
+            for name in shadowed:
+                self.assertFalse((data / name).exists())
+                self.assertEqual((backup / "data" / name).read_text(encoding="utf-8"), name)
+                self.assertEqual((prefix / "share" / name).read_bytes(), installed_text[name])
+            for name in unrelated:
+                self.assertEqual((data / name).read_text(encoding="utf-8"), name)
+            self.assertTrue(valid_link.is_symlink())
+            self.assertEqual((config / "plasmarc").read_text(encoding="utf-8"), appearance)
+            self.assertFalse(stale_cache.exists())
+            self.assertEqual((backup / "cache" / stale_cache.name).read_bytes(), b"old panel image")
+            self.assertEqual(unrelated_cache.read_bytes(), b"other panel image")
+
     @unittest.skipUnless(shutil.which("kreadconfig6") and shutil.which("dbus-run-session"),
                          "requires KDE Plasma session tooling")
     def test_session_start_preserves_user_preferences(self):
