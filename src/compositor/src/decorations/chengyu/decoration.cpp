@@ -11,7 +11,6 @@
 #include <KPluginFactory>
 #include <QFontMetricsF>
 #include <QPainter>
-#include <QPainterPath>
 
 namespace
 {
@@ -82,6 +81,7 @@ public:
         : Decoration(parent, args)
     {
         setProperty("chengyuInsetOutline", true);
+        setProperty("chengyuUseWindowClip", true);
     }
 
     bool init() override
@@ -109,17 +109,7 @@ public:
     void paint(QPainter *painter, const QRectF &repaintArea) override
     {
         const QRectF bar = titleBar();
-        if (window()->adjacentScreenEdges() || window()->isMaximized()) {
-            painter->fillRect(repaintArea, m_tint);
-        } else {
-            QPainterPath shape;
-            shape.addRoundedRect(bar.adjusted(0, 0, 0, windowRadius), windowRadius, windowRadius);
-            painter->save();
-            painter->setRenderHint(QPainter::Antialiasing);
-            painter->setClipRect(bar, Qt::IntersectClip);
-            painter->fillPath(shape, m_tint);
-            painter->restore();
-        }
+        painter->fillRect(repaintArea, m_tint);
         const QRectF bounds = titleBar().adjusted(m_buttons->geometry().right() + 8, 0, -12, 0);
         if (bounds.width() > 0) {
             painter->setPen(m_foreground);

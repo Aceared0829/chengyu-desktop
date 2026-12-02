@@ -41,6 +41,12 @@ export QT_PLUGIN_PATH="$prefix/lib/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
 export QML_IMPORT_PATH="$prefix/lib/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="$prefix/lib/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
 
+appearance_migrator="$prefix/libexec/chengyu-session-appearance"
+if [[ -x $appearance_migrator ]]; then
+    "$appearance_migrator" "$prefix" ||
+        printf '%s\n' 'Chengyu could not archive older copies of its preset resources.' >&2
+fi
+
 # Update saved factory shortcuts before KGlobalAccel loads the active profile.
 shortcut_migrator="$prefix/libexec/chengyu-shortcuts"
 if [[ -x $shortcut_migrator ]]; then

@@ -88,6 +88,7 @@ public:
 
     Atlas *atlas(RenderDevice *device) const;
     Window *window() const;
+    bool usesWindowClip() const;
 
     RegionF shape() const override final;
     RegionF opaque() const override final;

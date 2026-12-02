@@ -288,6 +288,11 @@ Window *DecorationItem::window() const
     return m_window;
 }
 
+bool DecorationItem::usesWindowClip() const
+{
+    return m_decoration->property("chengyuUseWindowClip").toBool();
+}
+
 WindowQuadList DecorationItem::buildQuads(ItemRenderer *renderer) const
 {
     if (m_window->frameMargins().isNull()) {

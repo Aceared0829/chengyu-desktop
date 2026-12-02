@@ -179,6 +179,17 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
 
     context->opacityStack.push(context->opacityStack.top() * item->opacity());
 
+    const bool hasInheritedClip = !context->cornerStack.isEmpty();
+    if (hasInheritedClip) {
+        const auto &parentClip = std::as_const(context->cornerStack).top();
+        context->cornerStack.push({
+            .box = matrix.inverted().mapRect(parentClip.box),
+            .radius = parentClip.radius,
+        });
+    }
+
+    // Below-surface children share the ancestor's clip in this item's
+    // coordinates, even though they are drawn before this item's own shape.
     for (Item *childItem : sortedChildItems) {
         if (childItem->z() >= 0) {
             break;
@@ -193,15 +204,12 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
     if (const BorderRadius radius = item->borderRadius(); !radius.isNull()) {
         const RectF nativeRect = item->rect().scaled(context->renderTargetScale).rounded();
         const BorderRadius nativeRadius = radius.scaled(context->renderTargetScale).rounded();
+        if (hasInheritedClip) {
+            context->cornerStack.pop();
+        }
         context->cornerStack.push({
             .box = nativeRect,
             .radius = nativeRadius,
-        });
-    } else if (!context->cornerStack.isEmpty()) {
-        const auto &top = std::as_const(context->cornerStack).top();
-        context->cornerStack.push({
-            .box = matrix.inverted().mapRect(top.box),
-            .radius = top.radius,
         });
     }
 
@@ -261,6 +269,9 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
                     .paintHole = hole,
                 });
                 renderNode.geometry.postProcessTextureCoordinates(atlas->texture()->matrix(UnnormalizedCoordinates));
+                if (decorationItem->usesWindowClip() && !context->cornerStack.isEmpty()) {
+                    applyRoundedClip(renderNode);
+                }
             }
         }
     } else if (auto surfaceItem = qobject_cast<SurfaceItem *>(item)) {
