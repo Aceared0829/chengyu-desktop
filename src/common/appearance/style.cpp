@@ -99,6 +99,7 @@ public:
 
     void polish(QWidget *widget) override
     {
+        m_sidebar.saveAutoFillBackground(widget);
         // Popups publish their own rounded blur region and draw their own frame.
         if (!isPopup(widget)) {
             QProxyStyle::polish(widget);
@@ -146,7 +147,6 @@ public:
     {
         widget->removeEventFilter(this);
         updateTerminalGlass(widget, false);
-        m_sidebar.unpolish(widget);
         if (isGlassWindow(widget) && !usesProfileBlur(widget)) {
             if (auto *window = widget->windowHandle()) {
                 KWindowEffects::enableBlurBehind(window, false);
@@ -155,6 +155,7 @@ public:
         if (!isPopup(widget)) {
             QProxyStyle::unpolish(widget);
         }
+        m_sidebar.unpolish(widget);
     }
 
     int pixelMetric(PixelMetric metric, const QStyleOption *option, const QWidget *widget) const override
@@ -218,7 +219,7 @@ public:
                 auto label = *item;
                 if (item->state.testFlag(State_Selected)) {
                     for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
-                        label.palette.setBrush(group, QPalette::Text, item->palette.brush(group, QPalette::HighlightedText));
+                        label.palette.setBrush(group, QPalette::Text, item->palette.brush(QPalette::Active, QPalette::HighlightedText));
                     }
                 }
                 label.state &= ~(State_Selected | State_MouseOver | State_HasFocus);
@@ -237,8 +238,21 @@ public:
                 return;
             }
         }
+        if ((element == CE_TabBarTab || element == CE_TabBarTabShape) && m_sidebar.rootFor(widget)) {
+            if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(option)) {
+                m_sidebar.drawItemBackground(*painter, *tab);
+                if (element == CE_TabBarTab) {
+                    auto label = *tab;
+                    if (tab->state.testFlag(State_Selected)) {
+                        label.palette.setColor(QPalette::WindowText, tab->palette.color(QPalette::Active, QPalette::HighlightedText));
+                    }
+                    QProxyStyle::drawControl(CE_TabBarTabLabel, &label, painter, widget);
+                }
+                return;
+            }
+        }
         if ((element == CE_TabBarTab || element == CE_TabBarTabShape)
-            && (m_sidebar.rootFor(widget) || (glassControls() && (isFileDialogContent(widget) || settingsGlass() || isTerminalControl(widget))))) {
+            && glassControls() && (isFileDialogContent(widget) || settingsGlass() || isTerminalControl(widget))) {
             if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(option)) {
                 auto face = *tab;
                 face.state.setFlag(State_On, tab->state.testFlag(State_Selected));
@@ -436,6 +450,9 @@ public:
         if ((element == PE_FrameDockWidget || element == PE_FrameTabWidget
              || (element == PE_Frame && qobject_cast<const QAbstractScrollArea *>(widget)))
             && m_sidebar.rootFor(widget)) {
+            return;
+        }
+        if (element == PE_FrameTabBarBase && m_sidebar.rootFor(widget)) {
             return;
         }
         if (element == PE_FrameMenu) {
@@ -928,6 +945,13 @@ private:
         for (auto *window : QApplication::topLevelWidgets()) {
             if (isGlassWindow(window)) {
                 updateWindowMaterial(window);
+            }
+        }
+        if (m_sidebar.isEnabled()) {
+            for (auto *widget : QApplication::allWidgets()) {
+                if (m_sidebar.rootFor(widget)) {
+                    widget->update();
+                }
             }
         }
         if (m_application == Application::Suite) {

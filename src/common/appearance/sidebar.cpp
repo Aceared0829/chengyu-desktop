@@ -53,7 +53,7 @@ const SidebarMetrics &sidebarMetrics()
 
 Chengyu::SidebarStyle::SidebarStyle(Application application)
     : m_application(application)
-    , m_enabled(isSession() && (application == Application::Dolphin || application == Application::Terminal || application == Application::Suite))
+    , m_enabled(isSession() && application != Application::Shell)
 {
 }
 
@@ -65,11 +65,19 @@ bool Chengyu::SidebarStyle::isRoot(const QWidget *widget) const
     const auto &name = widget->objectName();
     switch (m_application) {
     case Application::Dolphin:
-        return (name == u"placesDock" || name == u"foldersDock" || name == u"infoDock") && widget->inherits("DolphinDockWidget");
+        return (name == u"placesDock" || name == u"foldersDock" || name == u"infoDock" || name == u"terminalDock") && widget->inherits("DolphinDockWidget");
     case Application::Terminal:
         return (name == u"QuickCommandsDock" || name == u"SSHManagerDock") && qobject_cast<const QDockWidget *>(widget);
     case Application::Suite:
-        return (name == u"okular_sidebar" && qobject_cast<const QDockWidget *>(widget)) || widget->inherits("Gwenview::SideBar");
+        if (widget->inherits("Gwenview::SideBar")
+            || ((name == u"okular_sidebar" || name == u"m_DockDevices" || name == u"m_DockInformation"
+                 || name == u"m_DockOperations" || name == u"m_DockLog")
+                && qobject_cast<const QDockWidget *>(widget))) {
+            return true;
+        }
+        [[fallthrough]];
+    case Application::Settings:
+        return widget->inherits("KDEPrivate::KPageListView") || widget->inherits("KDEPrivate::KPageTreeView");
     default:
         return false;
     }
@@ -107,6 +115,16 @@ QRect Chengyu::SidebarStyle::insetRect(const QRect &rect) const
     return rect.adjusted(metrics.inset, metrics.inset, -metrics.inset, -metrics.bottomInset);
 }
 
+void Chengyu::SidebarStyle::saveAutoFillBackground(QWidget *widget) const
+{
+    const auto *sidebar = rootFor(widget);
+    const auto *dock = qobject_cast<const QDockWidget *>(sidebar);
+    if (sidebar && (widget == sidebar || (dock && widget == dock->widget()))
+        && !widget->property("_chengyuSavedSidebarAutoFill").isValid()) {
+        widget->setProperty("_chengyuSavedSidebarAutoFill", widget->autoFillBackground());
+    }
+}
+
 void Chengyu::SidebarStyle::polish(QWidget *widget) const
 {
     const auto *sidebar = rootFor(widget);
@@ -117,8 +135,14 @@ void Chengyu::SidebarStyle::polish(QWidget *widget) const
         widget->setProperty("_chengyuSavedSidebarBackground", widget->testAttribute(Qt::WA_StyledBackground));
         widget->setAttribute(Qt::WA_StyledBackground);
     }
-    if (const auto *dock = qobject_cast<const QDockWidget *>(sidebar); dock && widget == dock->widget()
-        && !widget->property("_chengyuSavedSidebarMargins").isValid()) {
+    const auto *dock = qobject_cast<const QDockWidget *>(sidebar);
+    if (widget == sidebar || (dock && widget == dock->widget())) {
+        if (!widget->property("_chengyuSavedSidebarAutoFill").isValid()) {
+            widget->setProperty("_chengyuSavedSidebarAutoFill", widget->autoFillBackground());
+        }
+        widget->setAutoFillBackground(false);
+    }
+    if (dock && widget == dock->widget() && !widget->property("_chengyuSavedSidebarMargins").isValid()) {
         const auto original = widget->contentsMargins();
         widget->setProperty("_chengyuSavedSidebarMargins", QVariant::fromValue(original));
         const auto &metrics = sidebarMetrics();
@@ -127,8 +151,8 @@ void Chengyu::SidebarStyle::polish(QWidget *widget) const
     if (auto *view = qobject_cast<QAbstractScrollArea *>(widget); view && !view->property("_chengyuSavedSidebarViewport").isValid()) {
         view->setProperty("_chengyuSavedSidebarViewport", view->viewport()->autoFillBackground());
         view->viewport()->setAutoFillBackground(false);
-        if (view->inherits("KFilePlacesView")) {
-            // The dock's contents margins do not move QListView's viewport.
+        if (view == sidebar || view->inherits("KFilePlacesView")) {
+            // The frame width insets the viewport independently of the contents margins.
             view->setProperty("_chengyuSavedSidebarFrame", view->frameStyle());
             view->setProperty("_chengyuSavedSidebarFrameWidth", view->lineWidth());
             view->setFrameStyle(QFrame::Box | QFrame::Plain);
@@ -145,6 +169,10 @@ void Chengyu::SidebarStyle::unpolish(QWidget *widget) const
     if (const auto state = widget->property("_chengyuSavedSidebarBackground"); state.isValid()) {
         widget->setAttribute(Qt::WA_StyledBackground, state.toBool());
         widget->setProperty("_chengyuSavedSidebarBackground", {});
+    }
+    if (const auto state = widget->property("_chengyuSavedSidebarAutoFill"); state.isValid()) {
+        widget->setAutoFillBackground(state.toBool());
+        widget->setProperty("_chengyuSavedSidebarAutoFill", {});
     }
     if (const auto margins = widget->property("_chengyuSavedSidebarMargins"); margins.isValid()) {
         widget->setContentsMargins(margins.value<QMargins>());
@@ -172,10 +200,12 @@ void Chengyu::SidebarStyle::drawSurface(QPainter &painter, const QStyleOption &o
     if (rect.isEmpty()) {
         return;
     }
-    QColor fill = glass ? QColor(Qt::white) : option.palette.color(QPalette::AlternateBase);
-    if (glass) {
-        fill.setAlphaF(metrics.surfaceOpacity);
-    }
+    const qreal overlay = !glass && tint.lightnessF() > 0.5 ? 0 : 1;
+    const auto channel = [opacity = metrics.surfaceOpacity, overlay](qreal value) {
+        return (1 - opacity) * value + opacity * overlay;
+    };
+    const QColor fill = glass ? QColor::fromRgbF(1, 1, 1, metrics.surfaceOpacity)
+                              : QColor::fromRgbF(channel(tint.redF()), channel(tint.greenF()), channel(tint.blueF()));
     QColor edge = surfaceEdge(tint);
     edge.setAlphaF(metrics.edgeOpacity);
     painter.save();
@@ -198,16 +228,25 @@ bool Chengyu::SidebarStyle::drawRow(QPainter &painter, const QStyleOptionViewIte
     if (!rootFor(widget)) {
         return false;
     }
+    return drawItemBackground(painter, item);
+}
+
+bool Chengyu::SidebarStyle::drawItemBackground(QPainter &painter, const QStyleOption &item) const
+{
+    if (!(item.state & (QStyle::State_Selected | QStyle::State_MouseOver | QStyle::State_HasFocus)) || !item.state.testFlag(QStyle::State_Enabled)) {
+        return false;
+    }
     const bool selected = item.state.testFlag(QStyle::State_Selected);
     const bool focused = item.state.testFlag(QStyle::State_HasFocus);
     const auto &metrics = sidebarMetrics();
-    QColor background = item.palette.color(selected ? QPalette::Highlight : QPalette::Text);
+    QColor background = selected ? item.palette.color(QPalette::Active, QPalette::Highlight) : item.palette.color(QPalette::Text);
     background.setAlphaF(selected ? (item.state.testFlag(QStyle::State_Sunken) ? metrics.pressedOpacity : metrics.rowOpacity) : metrics.hoverOpacity);
     const QRectF rect = QRectF(item.rect).adjusted(metrics.inset, 1, -metrics.inset, -1);
     painter.save();
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setBrush(background);
-    painter.setPen(focused ? QPen(item.palette.color(selected ? QPalette::HighlightedText : QPalette::Highlight), 0) : QPen(Qt::NoPen));
+    const auto focusColor = item.palette.color(QPalette::Active, selected ? QPalette::HighlightedText : QPalette::Highlight);
+    painter.setPen(focused ? QPen(focusColor, 0) : QPen(Qt::NoPen));
     painter.drawRoundedRect(rect, metrics.rowRadius, metrics.rowRadius);
     painter.restore();
     return true;

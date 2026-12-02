@@ -6,6 +6,8 @@ set(chengyu_controls
     "${chengyu_controls_dir}/ComboBox.qml"
     "${chengyu_controls_dir}/Menu.qml"
     "${chengyu_controls_dir}/GlassBackdrop.qml"
+    "${chengyu_controls_dir}/SidebarSurface.qml"
+    "${chengyu_controls_dir}/SidebarRowBackground.qml"
     "${CMAKE_CURRENT_BINARY_DIR}/Material.qml"
 )
 

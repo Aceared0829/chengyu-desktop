@@ -25,10 +25,12 @@ public:
 
     int inset() const;
     QRect insetRect(const QRect &rect) const;
+    void saveAutoFillBackground(QWidget *widget) const;
     void polish(QWidget *widget) const;
     void unpolish(QWidget *widget) const;
 
     void drawSurface(QPainter &painter, const QStyleOption &option, const QColor &tint, bool glass) const;
+    bool drawItemBackground(QPainter &painter, const QStyleOption &item) const;
     bool drawRow(QPainter &painter, const QStyleOptionViewItem &item, const QWidget *widget) const;
 
 private:

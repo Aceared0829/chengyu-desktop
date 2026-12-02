@@ -5,17 +5,18 @@
 #include <QListWidget>
 #include <QPainter>
 #include <QPluginLoader>
-#include <QStyleOptionViewItem>
+#include <QStyleOptionTab>
 #include <QStylePlugin>
 #include <QTemporaryDir>
 
+#include <cstdio>
 #include <memory>
 
 int main(int argc, char **argv)
 {
     const QTemporaryDir profile;
     if (!profile.isValid()) {
-        qCritical() << profile.errorString();
+        std::fprintf(stderr, "%s\n", qPrintable(profile.errorString()));
         return 1;
     }
     const auto profilePath = profile.path().toUtf8();
@@ -30,19 +31,21 @@ int main(int argc, char **argv)
     QPluginLoader loader(app.arguments().value(1));
     auto *plugin = qobject_cast<QStylePlugin *>(loader.instance());
     if (!plugin) {
-        qCritical() << loader.errorString();
+        std::fprintf(stderr, "%s\n", qPrintable(loader.errorString()));
         return 1;
     }
     const std::unique_ptr<QStyle> terminal(plugin->create(QStringLiteral("ChengyuTerminal")));
     const std::unique_ptr<QStyle> shell(plugin->create(QStringLiteral("ChengyuShell")));
-    if (!terminal || !shell) {
-        qCritical() << "Could not create the Chengyu styles";
+    const std::unique_ptr<QStyle> suite(plugin->create(QStringLiteral("ChengyuSuite")));
+    if (!terminal || !shell || !suite) {
+        std::fputs("Could not create the Chengyu styles\n", stderr);
         return 1;
     }
 
     QWidget window;
     QDockWidget sidebar(&window);
     sidebar.setObjectName(QStringLiteral("SSHManagerDock"));
+    sidebar.setAutoFillBackground(true);
     auto *list = new QListWidget;
     sidebar.setWidget(list);
     const QMargins originalMargins(1, 2, 3, 4);
@@ -59,9 +62,9 @@ int main(int argc, char **argv)
     terminal->polish(&sidebar);
     terminal->polish(list);
     terminal->polish(otherList);
-    if (!sidebar.testAttribute(Qt::WA_StyledBackground) || list->viewport()->autoFillBackground() || list->contentsMargins() == originalMargins
+    if (!sidebar.testAttribute(Qt::WA_StyledBackground) || sidebar.autoFillBackground() || list->viewport()->autoFillBackground() || list->contentsMargins() == originalMargins
         || !otherList->viewport()->autoFillBackground() || otherList->contentsMargins() != otherMargins) {
-        qCritical() << "Sidebar polish did not stay inside the named dock";
+        std::fputs("Sidebar polish did not stay inside the named dock\n", stderr);
         return 1;
     }
 
@@ -73,7 +76,9 @@ int main(int argc, char **argv)
         option.widget = list;
         option.rect = image.rect();
         option.state = state;
-        option.palette.setColor(QPalette::Highlight, QColor(32, 108, 220));
+        option.palette.setColor(QPalette::Active, QPalette::Highlight, QColor(32, 108, 220));
+        option.palette.setColor(QPalette::Inactive, QPalette::Highlight, QColor(30, 33, 38));
+        option.palette.setCurrentColorGroup(QPalette::Inactive);
         style.drawPrimitive(QStyle::PE_PanelItemViewItem, &option, &painter);
         painter.end();
         return image;
@@ -83,15 +88,47 @@ int main(int argc, char **argv)
     if (selectedSidebar.pixelColor(0, 16).alpha() != 0 || selectedSidebar.pixelColor(60, 16).alpha() == 0
         || row(*terminal, otherList, selected) == selectedSidebar || row(*shell, list, selected) == selectedSidebar
         || row(*terminal, list, QStyle::State_Enabled) != row(*shell, list, QStyle::State_Enabled)) {
-        qCritical() << "Inset selection did not stay inside the active sidebar";
+        std::fputs("Inset selection did not stay inside the active sidebar\n", stderr);
         return 1;
+    }
+
+    QDockWidget okularSidebar(&window);
+    okularSidebar.setObjectName(QStringLiteral("okular_sidebar"));
+    const auto tab = [selected](const QStyle &style, const QWidget *parent) {
+        QImage image(120, 32, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        QStyleOptionTab option;
+        option.rect = image.rect();
+        option.state = selected;
+        option.palette.setColor(QPalette::Highlight, QColor(32, 108, 220));
+        style.drawControl(QStyle::CE_TabBarTabShape, &option, &painter, parent);
+        painter.end();
+        return image;
+    };
+    if (tab(*suite, &okularSidebar) != selectedSidebar || tab(*suite, &otherDock) == selectedSidebar) {
+        std::fputs("Sidebar tabs must use the same inset highlight as sidebar rows\n", stderr);
+        return 1;
+    }
+
+    for (const QString &name : {QStringLiteral("m_DockDevices"), QStringLiteral("m_DockInformation"),
+                                 QStringLiteral("m_DockOperations"), QStringLiteral("m_DockLog")}) {
+        QDockWidget dock(&window);
+        dock.setObjectName(name);
+        suite->polish(&dock);
+        if (!dock.testAttribute(Qt::WA_StyledBackground)) {
+            std::fprintf(stderr, "Missing sidebar style for %s\n", qPrintable(name));
+            return 1;
+        }
     }
 
     terminal->unpolish(list);
     terminal->unpolish(&sidebar);
-    if (list->contentsMargins() != originalMargins || !list->viewport()->autoFillBackground()
+    if (list->contentsMargins() != originalMargins || !sidebar.autoFillBackground() || !list->viewport()->autoFillBackground()
         || sidebar.testAttribute(Qt::WA_StyledBackground) != originalStyledBackground) {
-        qCritical() << "Unpolishing did not restore the original widget state";
+        std::fprintf(stderr, "Unpolishing did not restore the original widget state (margins: %d, dock autofill: %d, viewport autofill: %d, styled background: %d)\n",
+                     int(list->contentsMargins() == originalMargins), int(sidebar.autoFillBackground()),
+                     int(list->viewport()->autoFillBackground()), int(sidebar.testAttribute(Qt::WA_StyledBackground) == originalStyledBackground));
         return 1;
     }
     return 0;

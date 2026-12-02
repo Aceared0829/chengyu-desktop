@@ -19,6 +19,10 @@ Kirigami.ScrollablePage {
     Kirigami.Theme.colorSet: Kirigami.Theme.View
     Kirigami.Theme.inherit: false
 
+    background: Rectangle {
+        color: root.chengyuNavigation ? "transparent" : Kirigami.Theme.backgroundColor
+    }
+
     header: Kirigami.AbstractApplicationHeader {
         id: pageHeader
 
@@ -149,7 +153,7 @@ Kirigami.ScrollablePage {
 
         delegate: CategoryItem {
             id: delegate
-            glassNavigation: root.glass
+            chengyuNavigation: root.chengyuNavigation
 
             required property int index
             required property var model

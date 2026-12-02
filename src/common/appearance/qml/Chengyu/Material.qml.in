@@ -19,8 +19,16 @@ QtObject {
     readonly property real sidebarHoverOpacity: @SidebarHoverOpacity@
     readonly property real sidebarPressedOpacity: @SidebarPressedOpacity@
 
+    function isLightSurface(surface: color): bool {
+        return (Math.max(surface.r, surface.g, surface.b) + Math.min(surface.r, surface.g, surface.b)) / 2 > 0.5
+    }
+
+    function sidebarSurface(surface: color, glass: bool): color {
+        const overlay = Qt.alpha(!glass && isLightSurface(surface) ? "black" : "white", sidebarSurfaceOpacity)
+        return glass ? overlay : Qt.tint(Qt.alpha(surface, 1), overlay)
+    }
+
     function edge(surface: color): color {
-        const lightness = (Math.max(surface.r, surface.g, surface.b) + Math.min(surface.r, surface.g, surface.b)) / 2
-        return Qt.alpha(lightness > 0.5 ? "#@EdgeOnLight@" : "#@EdgeOnDark@", @EdgeOpacity@)
+        return Qt.alpha(isLightSurface(surface) ? "#@EdgeOnLight@" : "#@EdgeOnDark@", @EdgeOpacity@)
     }
 }

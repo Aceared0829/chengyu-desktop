@@ -19,8 +19,15 @@ Kirigami.ApplicationItem {
     pageStack.defaultColumnWidth: wideScreen ? root.width / 2 : root.width
 
     property alias searchMode: mainColumn.searchMode
-    property bool glass: false
+    property bool chengyuNavigation: false
     readonly property real headerHeight: mainColumn.header.height
+
+    Binding {
+        target: root.pageStack
+        property: "background"
+        value: null
+        when: root.chengyuNavigation
+    }
 
     CategoriesPage {
         id: mainColumn

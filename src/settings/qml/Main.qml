@@ -18,19 +18,24 @@ Item {
     readonly property real headerHeight: sideBar.headerHeight
     readonly property string plasmaTheme: typeof chengyuPlasmaTheme === "undefined" ? "" : chengyuPlasmaTheme
     readonly property bool glass: plasmaTheme === "chengyu-dark-glass" || plasmaTheme === "chengyu-light-glass"
-    readonly property int inset: glass ? Kirigami.Units.mediumSpacing : 0
-    readonly property color tint: plasmaTheme === "chengyu-light-glass"
-        ? Chengyu.Material.lightDialogTint : Chengyu.Material.darkDialogTint
+    readonly property bool chengyuNavigation: glass || plasmaTheme === "chengyu-dark" || plasmaTheme === "chengyu-light"
+    readonly property int inset: chengyuNavigation ? 2 * Chengyu.Material.sidebarInset : 0
+    readonly property int dividerWidth: chengyuNavigation ? 0 : separator.implicitWidth
+    readonly property color tint: glass
+        ? (plasmaTheme === "chengyu-light-glass" ? Chengyu.Material.lightDialogTint : Chengyu.Material.darkDialogTint)
+        : windowPalette.window
 
     implicitHeight: sideBar.implicitHeight
-    implicitWidth: sideBar.implicitWidth + separator.implicitWidth + 2 * inset
+    implicitWidth: sideBar.implicitWidth + dividerWidth + 2 * inset
 
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
 
+    SystemPalette { id: windowPalette }
+
     // This is the background of the missing part of the sidebar's header
     Rectangle {
-        visible: !root.glass
+        visible: !root.chengyuNavigation
         anchors {
             top: parent.top
             right: parent.right
@@ -42,34 +47,25 @@ Item {
         height: sideBar.pageStack.currentItem?.header.height
     }
 
-    Rectangle {
-        visible: root.glass
-        anchors {
-            fill: parent
-            leftMargin: Chengyu.Material.sidebarInset
-            rightMargin: Chengyu.Material.sidebarInset
-            topMargin: Chengyu.Material.sidebarInset
-            bottomMargin: Chengyu.Material.sidebarBottomInset
-        }
-        radius: Chengyu.Material.sidebarRadius
-        color: Qt.alpha("white", Chengyu.Material.sidebarSurfaceOpacity)
-        border.width: 1 / Screen.devicePixelRatio
-        border.pixelAligned: false
-        border.color: Qt.alpha(Chengyu.Material.edge(root.tint), Chengyu.Material.sidebarEdgeOpacity)
+    Chengyu.SidebarSurface {
+        visible: root.chengyuNavigation
+        anchors.fill: parent
+        surface: root.tint
+        glass: root.glass
     }
 
     SideBarItem {
         id: sideBar
 
-        glass: root.glass
+        chengyuNavigation: root.chengyuNavigation
         anchors.fill: parent
         anchors.leftMargin: root.inset
-        anchors.rightMargin: root.inset + separator.width
+        anchors.rightMargin: root.inset + root.dividerWidth
         anchors.bottomMargin: root.inset
     }
 
     Kirigami.Separator {
-        visible: !root.glass
+        visible: !root.chengyuNavigation
         z: 1
         anchors {
             top: parent.top
@@ -83,7 +79,7 @@ Item {
 
     Kirigami.Separator {
         id: separator
-        visible: !root.glass
+        visible: !root.chengyuNavigation
         z: 1
         anchors {
             top: parent.top

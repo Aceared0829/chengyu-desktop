@@ -14,7 +14,7 @@ ItemDelegate {
     id: delegate
 
     property bool showArrow: false
-    property bool glassNavigation: false
+    property bool chengyuNavigation: false
     property bool selected: delegate.highlighted || delegate.pressed
     property bool isSearching: false
     property real leadingPadding: 0
@@ -27,7 +27,7 @@ ItemDelegate {
     Accessible.onPressAction: clicked()
 
     background: Loader {
-        sourceComponent: delegate.glassNavigation ? glassBackground : desktopBackground
+        sourceComponent: delegate.chengyuNavigation ? chengyuBackground : desktopBackground
     }
 
     Component {
@@ -39,17 +39,17 @@ ItemDelegate {
     }
 
     Component {
-        id: glassBackground
+        id: chengyuBackground
 
-        Rectangle {
-            visible: delegate.enabled && (delegate.selected || delegate.hovered || delegate.visualFocus)
-            radius: Chengyu.Material.sidebarRowRadius
-            color: delegate.selected
-                ? Qt.alpha(Kirigami.Theme.highlightColor, delegate.down ? Chengyu.Material.sidebarPressedOpacity : Chengyu.Material.sidebarRowOpacity)
-                : Qt.alpha(Kirigami.Theme.textColor, Chengyu.Material.sidebarHoverOpacity)
-            border.width: delegate.visualFocus ? 1 / Screen.devicePixelRatio : 0
-            border.pixelAligned: false
-            border.color: delegate.selected ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.highlightColor
+        Chengyu.SidebarRowBackground {
+            enabled: delegate.enabled
+            selected: delegate.selected
+            hovered: delegate.hovered
+            focused: delegate.visualFocus
+            pressed: delegate.down
+            textColor: Kirigami.Theme.textColor
+            highlightColor: Kirigami.Theme.highlightColor
+            highlightedTextColor: Kirigami.Theme.highlightedTextColor
         }
     }
 

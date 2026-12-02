@@ -3,4 +3,6 @@ import org.kde.desktop auto
 ComboBox 1.0 ComboBox.qml
 Menu 1.0 Menu.qml
 GlassBackdrop 1.0 GlassBackdrop.qml
+SidebarSurface 1.0 SidebarSurface.qml
+SidebarRowBackground 1.0 SidebarRowBackground.qml
 singleton Material 1.0 Material.qml
