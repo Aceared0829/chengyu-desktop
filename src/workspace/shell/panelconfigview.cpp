@@ -5,6 +5,8 @@
 */
 
 #include "panelconfigview.h"
+
+#include <utility>
 #include "desktopview.h"
 #include "panelshadows_p.h"
 #include "shellcorona.h"
@@ -221,6 +223,7 @@ PanelConfigView::PanelConfigView(Plasma::Containment *containment, PanelView *pa
 
 PanelConfigView::~PanelConfigView()
 {
+    endSettingsPreview();
     delete mainItem();
 }
 
@@ -323,6 +326,10 @@ void PanelConfigView::keyPressEvent(QKeyEvent *ev)
 
 void PanelConfigView::showEvent(QShowEvent *ev)
 {
+    if (m_panelView && !m_previewStarted) {
+        m_panelView->beginSettingsPreview();
+        m_previewStarted = true;
+    }
     if (m_containment) {
         m_containment->setUserConfiguring(true);
     }
@@ -333,10 +340,18 @@ void PanelConfigView::hideEvent(QHideEvent *ev)
 {
     PopupPlasmaWindow::hideEvent(ev);
 
+    endSettingsPreview();
     if (m_containment) {
         m_containment->setUserConfiguring(false);
     }
     deleteLater();
+}
+
+void PanelConfigView::endSettingsPreview()
+{
+    if (std::exchange(m_previewStarted, false) && m_panelView) {
+        m_panelView->endSettingsPreview();
+    }
 }
 
 void PanelConfigView::moveEvent(QMoveEvent *ev)

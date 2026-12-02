@@ -39,6 +39,13 @@ KCMUtils.SimpleKCM {
             width: Math.max(0, Math.min(chengyuPage.width - 4 * Kirigami.Units.largeSpacing, 34 * Kirigami.Units.gridUnit))
             spacing: Kirigami.Units.largeSpacing
 
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                visible: kcm.themeSaveFailed
+                type: Kirigami.MessageType.Error
+                text: i18n("Could not save the theme.")
+            }
+
             GridLayout {
                 Layout.fillWidth: true
                 columns: appearance.width >= 21 * Kirigami.Units.gridUnit ? 2 : 1

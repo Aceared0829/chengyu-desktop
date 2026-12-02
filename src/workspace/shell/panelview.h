@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include <Plasma/Theme>
 #include <QPointer>
 #include <QPropertyAnimation>
@@ -111,6 +113,7 @@ class PanelView : public PlasmaQuick::ContainmentView
      */
     Q_PROPERTY(bool adaptiveOpacityEnabled READ adaptiveOpacityEnabled NOTIFY adaptiveOpacityEnabledChanged)
     Q_PROPERTY(bool builtinAppearance READ builtinAppearance CONSTANT)
+    Q_PROPERTY(bool settingsPreviewDirty READ settingsPreviewDirty NOTIFY settingsPreviewChanged)
 
     /**
      * Property that determines whether the panel is currently floating or not
@@ -254,6 +257,12 @@ public:
     bool isUserConfiguring() const;
     void restore();
 
+    bool settingsPreviewDirty() const;
+    void beginSettingsPreview();
+    void endSettingsPreview();
+    Q_INVOKABLE bool applySettingsPreview();
+    Q_INVOKABLE void discardSettingsPreview();
+
 protected:
     QSize preferredSize() const;
 
@@ -287,6 +296,7 @@ Q_SIGNALS:
     void lengthModeChanged();
     void adaptiveOpacityEnabledChanged();
     void userConfiguringChanged();
+    void settingsPreviewChanged();
 
 protected Q_SLOTS:
     /**
@@ -312,6 +322,24 @@ private Q_SLOTS:
     void updateTouchingWindow();
 
 private:
+    struct PanelSettings {
+        Qt::Alignment alignment;
+        int offset;
+        int thickness;
+        int minimumLength;
+        int maximumLength;
+        bool floating;
+        bool floatingApplets;
+        VisibilityMode visibility;
+        OpacityMode opacity;
+        LengthMode lengthMode;
+
+        bool operator==(const PanelSettings &) const = default;
+    };
+
+    PanelSettings currentPanelSettings() const;
+    std::optional<PanelSettings> m_savedSettings;
+
     bool defaultFloating() const;
     OpacityMode defaultOpacityMode() const;
     int readConfigValueWithFallBack(const QString &key, int defaultValue);

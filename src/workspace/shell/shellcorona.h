@@ -170,6 +170,7 @@ Q_SIGNALS:
     void screenOrderChanged(QList<QScreen *> screens);
 
     void wallpaperChanged(uint screenNum);
+    void chengyuThemePreviewChanged(const QString &theme);
     void panelBeingConfiguredChanged();
     // Emitted when the shell property is set, but before the new shell is loaded
     void shellAboutToChange(const QString &shell);
@@ -210,8 +211,9 @@ public Q_SLOTS:
     QString evaluateScript(const QString &string);
     void setWallpaper(const QString &wallpaperPlugin, const QVariantMap &parameters, uint screenNum = 0);
     bool previewChengyuTheme(const QString &theme);
-    bool previewProxyConfig(const QVariantMap &settings, bool save);
-    bool previewWallpaperOptions(const QVariantMap &options, uint screen, bool allScreens);
+    QString chengyuThemePreview() const;
+    bool previewWallpaperDrafts(const QVariantMap &drafts);
+    bool applyWallpaper(const QString &wallpaperPlugin, const QVariantMap &parameters, uint screenNum);
     void activateLauncherMenu();
     QRgb color() const;
 
@@ -300,10 +302,8 @@ private:
     KSharedConfig::Ptr m_config;
     QString m_previewTheme;
     Chengyu::SettingsPreview m_themePreview;
-    QList<QPointer<QObject>> m_wallpaperPreviewItems;
+    QMap<QString, QPointer<QQuickItem>> m_wallpaperPreviewItems;
     Chengyu::SettingsPreview m_wallpaperPreview;
-    QVariantMap m_previewProxySettings;
-    Chengyu::SettingsPreview m_proxyPreview;
 
     // Accent color setting
     KConfigWatcher::Ptr m_kdeGlobalsConfigWatcher;

@@ -90,7 +90,10 @@ private:
     void focusVisibilityCheck(QWindow *focusWindow);
 
     Plasma::Containment *m_containment;
+    void endSettingsPreview();
+
     QPointer<PanelView> m_panelView;
+    bool m_previewStarted = false;
     QPointer<QWindow> m_focusWindow;
     std::unique_ptr<PanelRulerView> m_panelRulerView;
     KSvg::FrameSvg::EnabledBorders m_enabledBorders = KSvg::FrameSvg::AllBorders;

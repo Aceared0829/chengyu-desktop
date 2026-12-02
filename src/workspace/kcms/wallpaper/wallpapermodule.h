@@ -33,6 +33,8 @@ class WallpaperModule : public KQuickConfigModule
     Q_PROPERTY(QString wallpaperPluginSource READ wallpaperPluginSource NOTIFY currentWallpaperPluginChanged)
     Q_PROPERTY(PlasmaQuick::ConfigModel *wallpaperConfigModel READ wallpaperConfigModel CONSTANT)
     Q_PROPERTY(bool cachyOSCatalog READ cachyOSCatalog CONSTANT)
+    Q_PROPERTY(QString saveError READ saveError NOTIFY saveErrorChanged)
+    Q_PROPERTY(bool previewsDrafts READ previewsDrafts CONSTANT)
 
     Q_PROPERTY(QScreen *selectedScreen READ selectedScreen NOTIFY selectedScreenChanged)
     Q_PROPERTY(QList<QScreen *> screens READ screens NOTIFY screensChanged)
@@ -42,6 +44,8 @@ public:
     ~WallpaperModule();
     PlasmaQuick::ConfigModel *wallpaperConfigModel();
     bool cachyOSCatalog() const;
+    QString saveError() const;
+    bool previewsDrafts() const { return true; }
 
     QQmlPropertyMap *wallpaperConfiguration() const;
     QString wallpaperPluginSource();
@@ -71,6 +75,8 @@ Q_SIGNALS:
     void screensChanged();
     void allScreensChanged();
     void settingsSaved();
+    void settingsDiscarded();
+    void saveErrorChanged();
 
 public Q_SLOTS:
     void onScreenChanged();
@@ -78,6 +84,17 @@ public Q_SLOTS:
     void setCurrentActivity(const QString &activityId);
 
 private:
+    struct Draft {
+        QString plugin;
+        QVariantMap options;
+        QVariantMap changes;
+        bool changesPlugin = false;
+    };
+
+    QVariantMap wallpaperOptions() const;
+    QMap<QString, Draft> pendingDrafts() const;
+    void updatePreview();
+    void setSaveError(const QString &message);
     void setWallpaperPluginConfiguration(const QString &wallpaperplugin, bool loadDefaults = false);
     void loadConfiguration();
     bool isDefault() const;
@@ -100,7 +117,10 @@ private:
     QString m_defaultWallpaper;
     bool m_allScreens = false;
     bool m_libraryChanged = false;
-    Chengyu::ShellPreview m_preview{QStringLiteral("previewWallpaperOptions"), {QVariantMap(), uint(0), false}};
+    bool m_loadingScreen = false;
+    QMap<QString, Draft> m_drafts;
+    QString m_saveError;
+    Chengyu::ShellPreview m_preview{QStringLiteral("previewWallpaperDrafts"), {QVariantMap()}};
 };
 
 #endif // WALLPAPERMODULE_H

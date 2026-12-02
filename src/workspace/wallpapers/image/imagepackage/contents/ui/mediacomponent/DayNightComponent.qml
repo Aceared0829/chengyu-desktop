@@ -12,6 +12,8 @@ BaseMediaComponent {
     id: dayNightComponent
     blurSource: blurLoader.item
 
+    required property var scheduleConfiguration
+
     readonly property alias status: dayNightView.status
 
     DayNightView {
@@ -23,13 +25,14 @@ BaseMediaComponent {
 
     DayNightWallpaper {
         id: dayNightWallpaper
-        initialState: configuration.DarkLightScheduleState
+        initialState: dayNightComponent.scheduleConfiguration?.DarkLightScheduleState ?? ""
         source: dayNightComponent.source
 
         onStateChanged: () => {
-            if (configuration.DarkLightScheduleState != state) {
-                configuration.DarkLightScheduleState = state;
-                configuration.writeConfig();
+            const config = dayNightComponent.scheduleConfiguration;
+            if (config && config.DarkLightScheduleState !== state) {
+                config.DarkLightScheduleState = state;
+                config.writeConfig();
             }
         }
     }

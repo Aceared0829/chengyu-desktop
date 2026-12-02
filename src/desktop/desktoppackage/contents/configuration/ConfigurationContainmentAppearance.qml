@@ -33,22 +33,32 @@ SimpleKCM {
         configDialog.previewWallpaperOptions({})
     }
 
-    function saveConfig() {
-        if (main.currentItem.saveConfig) {
-            main.currentItem.saveConfig()
-        }
-        configDialog.currentWallpaper = wallpaperComboBox.currentValue
-        appearanceRoot.originalWallpaper = wallpaperComboBox.currentValue
-        configDialog.wallpaperConfiguration.keys().forEach(key => {
-            if (main.currentItem["cfg_" + key] !== undefined && editsWallpaperKey(main.currentItem, key)) {
-                configDialog.wallpaperConfiguration[key] = main.currentItem["cfg_" + key]
+    function wallpaperOptions() {
+        const options = {}
+        const config = configDialog.wallpaperConfiguration
+        const page = main.currentItem
+        config?.keys().forEach(key => {
+            const cfgKey = "cfg_" + key
+            if (page && cfgKey in page && editsWallpaperKey(page, key)) {
+                options[key] = page[cfgKey]
             }
         })
-        configDialog.applyWallpaper()
+        return options
+    }
+
+    function saveConfig() {
+        if (!configDialog.applyWallpaper(wallpaperOptions())) {
+            wallpaperSaveError.visible = true
+            return false
+        }
+        main.currentItem?.saveConfig?.()
+        appearanceRoot.originalWallpaper = configDialog.currentWallpaper
         configDialog.containmentPlugin = pluginComboBox.currentValue
         appearanceRoot.closeContainmentWarning()
         appearanceRoot.libraryChanged = false
         appearanceRoot.unsavedChanges = false
+        wallpaperSaveError.visible = false
+        return true
     }
 
     function editsWallpaperKey(page, key) {
@@ -57,25 +67,12 @@ SimpleKCM {
 
     function checkUnsavedChanges() {
         const wallpaperConfig = configDialog.wallpaperConfiguration
-        const page = main.currentItem
-        const options = {}
-        if (wallpaperConfig && page && configDialog.currentWallpaper === "org.kde.image") {
-            for (const key of ["Image", "FillMode", "Color", "Blur", "ForceImageAnimation"]) {
-                const cfgKey = "cfg_" + key
-                if (cfgKey in page && !ConfigValues.equal(page[cfgKey], wallpaperConfig[key])) {
-                    options[key] = key === "Color" ? String(page[cfgKey]) : page[cfgKey]
-                }
-            }
-        }
-        configDialog.previewWallpaperOptions(options)
-        appearanceRoot.unsavedChanges = libraryChanged
-            || configDialog.currentWallpaper !== appearanceRoot.originalWallpaper
+        const options = wallpaperOptions()
+        const wallpaperChanged = configDialog.currentWallpaper !== appearanceRoot.originalWallpaper
+            || Object.keys(options).some(key => !ConfigValues.equal(options[key], wallpaperConfig[key]))
+        configDialog.previewWallpaperOptions(wallpaperChanged ? options : {})
+        appearanceRoot.unsavedChanges = libraryChanged || wallpaperChanged
             || (pluginComboBox.currentIndex >= 0 && configDialog.containmentPlugin !== pluginComboBox.currentValue)
-            || (!!page && wallpaperConfig?.keys().some(key => {
-                const cfgKey = "cfg_" + key
-                return cfgKey in page && editsWallpaperKey(page, key)
-                    && !ConfigValues.equal(page[cfgKey], wallpaperConfig[key])
-            }) === true)
     }
 
     function closeContainmentWarning() {
@@ -89,6 +86,14 @@ SimpleKCM {
         width: appearanceRoot.availableWidth
         height: Math.max(implicitHeight, appearanceRoot.availableHeight)
         spacing: 0 // unless it's 0 there will be an additional gap between two FormLayouts
+
+        Kirigami.InlineMessage {
+            id: wallpaperSaveError
+            Layout.fillWidth: true
+            visible: false
+            type: Kirigami.MessageType.Error
+            text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "Could not save the wallpaper.")
+        }
 
         Kirigami.InlineMessage {
             visible: Plasmoid.immutable || animating

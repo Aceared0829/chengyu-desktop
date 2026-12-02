@@ -59,6 +59,7 @@ class KCMLandingPage : public KQuickManagedConfigModule
     Q_PROPERTY(LandingPageGlobalsSettings *globalsSettings READ globalsSettings CONSTANT)
     Q_PROPERTY(QString defaultLookAndFeelPackage READ defaultLookAndFeelPackage CONSTANT)
     Q_PROPERTY(bool chengyuSession READ chengyuSession CONSTANT)
+    Q_PROPERTY(bool themeSaveFailed READ themeSaveFailed NOTIFY themeSaveFailedChanged)
     Q_PROPERTY(QVariantList chengyuThemes READ chengyuThemes CONSTANT)
 
 public:
@@ -70,6 +71,7 @@ public:
     LandingPageGlobalsSettings *globalsSettings() const;
     QString defaultLookAndFeelPackage() const;
     bool chengyuSession() const;
+    bool themeSaveFailed() const;
     QVariantList chengyuThemes() const;
 
     Q_INVOKABLE void openKCM(const QString &kcm);
@@ -81,7 +83,13 @@ public Q_SLOTS:
     void load() override;
     void save() override;
 
+Q_SIGNALS:
+    void themeSaveFailedChanged();
+
 private:
+    void setThemeSaveFailed(bool failed);
+
+    bool m_themeSaveFailed = false;
     Chengyu::ShellPreview m_themePreview{QStringLiteral("previewChengyuTheme"), {QString()}};
     LandingPageData *m_data = nullptr;
 

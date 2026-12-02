@@ -419,7 +419,7 @@ ecm_qt_declare_logging_category(kwin
     CATEGORY_NAME kwin_output_config
 )
 
-add_executable(kwin_wayland main_wayland.cpp)
+add_executable(kwin_wayland main_wayland.cpp ../../common/settings/themepreviewwatcher.h)
 
 if(TARGET PkgConfig::libsystemd)
     ecm_qt_declare_logging_category(kwin_wayland
@@ -435,6 +435,7 @@ endif()
 
 target_link_libraries(kwin_wayland
     kwin
+    KF6::ConfigCore
     KF6::Crash
     KF6::I18n
 )

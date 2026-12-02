@@ -28,6 +28,7 @@
 #include "wayland/seat.h"
 #include "wayland_server.h"
 #include "workspace.h"
+#include "../../common/settings/themepreviewwatcher.h"
 
 #if KWIN_BUILD_X11
 #include "backends/x11/x11_windowed_backend.h"
@@ -708,6 +709,9 @@ int main(int argc, char *argv[])
     a.setInputMethodServerToStart(parser.value(inputMethodOption));
     a.start();
 
+    if (Chengyu::isSession()) {
+        new Chengyu::ThemePreviewWatcher(&a);
+    }
     return a.exec();
 }
 

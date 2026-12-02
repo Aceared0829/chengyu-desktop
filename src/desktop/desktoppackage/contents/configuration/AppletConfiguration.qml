@@ -62,13 +62,13 @@ Rectangle {
 
     function saveConfig() {
         if (!app.pageStack.currentItem) {
-            return
+            return true
         }
         const config = Plasmoid.configuration; // type: KConfigPropertyMap
 
         // call applet's own config handling first so it can set cfg_ properties if needed
-        if (app.pageStack.currentItem.saveConfig) {
-            app.pageStack.currentItem.saveConfig()
+        if (app.pageStack.currentItem.saveConfig?.() === false) {
+            return false
         }
 
         config.keys().forEach(key => {
@@ -79,6 +79,16 @@ Rectangle {
         })
 
         plasmoid.configuration.writeConfig();
+        return true
+    }
+
+    function applyCurrentConfig() {
+        if (!saveConfig()) {
+            return false
+        }
+        wasConfigurationChangedSignalSent = false
+        applyButton.enabled = false
+        return true
     }
 
     function isConfigurationChanged() {
@@ -421,7 +431,10 @@ Rectangle {
             subtitle: i18ndc("plasma_shell_org.kde.plasma.desktop", "@label dialog body", "The current page has unsaved changes. Apply the changes or discard them?")
             standardButtons: Kirigami.Dialog.Apply | Kirigami.Dialog.Discard | Kirigami.Dialog.Cancel
             onApplied: {
-                applyAction.trigger()
+                if (!root.applyCurrentConfig()) {
+                    messageDialog.close()
+                    return
+                }
                 if (item) {
                     root.open(item)
                 } else {
@@ -494,20 +507,15 @@ Rectangle {
         QQC2.Action {
             id: acceptAction
             onTriggered: {
-                if (applyButton.enabled) {
-                    applyAction.trigger()
+                if (!applyButton.enabled || root.applyCurrentConfig()) {
+                    configDialog.close()
                 }
-                configDialog.close()
             }
         }
 
         QQC2.Action {
             id: applyAction
-            onTriggered: {
-                root.saveConfig()
-                wasConfigurationChangedSignalSent = false
-                applyButton.enabled = false;
-            }
+            onTriggered: root.applyCurrentConfig()
         }
 
         QQC2.Action {

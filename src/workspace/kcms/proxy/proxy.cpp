@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include "../../../common/glass/theme.h"
 #include "../../../common/settings/proxyconfig.h"
-#include "../../../common/settings/shellpreview.h"
 
 #include <KCModule>
 #include <KLocalizedString>
@@ -13,13 +11,20 @@
 #include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QNetworkAccessManager>
+#include <QNetworkProxy>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QStackedWidget>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 
 #include <array>
+#include <optional>
 
 using namespace Qt::StringLiterals;
 
@@ -80,6 +85,7 @@ QString storedProxy(const QString &input, const QString &oldValue, bool socks)
 class ProxyModule : public KCModule
 {
     Q_OBJECT
+    Q_PROPERTY(bool chengyuCanApply READ canApply NOTIFY canApplyChanged)
 
 public:
     ProxyModule(QObject *parent, const KPluginMetaData &data)
@@ -115,17 +121,20 @@ public:
         m_status->setWordWrap(true);
         layout->addWidget(m_status);
         layout->addWidget(m_pages);
+        m_test = new QPushButton(i18nd("chengyu_proxy", "Test HTTPS Connection"), widget());
+        layout->addWidget(m_test, 0, Qt::AlignLeft);
         layout->addStretch();
+
+        connect(m_test, &QPushButton::clicked, this, &ProxyModule::testConnection);
 
         connect(m_mode, &QComboBox::currentIndexChanged, m_pages, &QStackedWidget::setCurrentIndex);
         connect(m_mode, &QComboBox::currentIndexChanged, this, [this] {
-            update(true);
+            update();
         });
     }
 
     void load() override
     {
-        m_preview.reset();
         m_saved = Chengyu::readProxyConfig();
         populate(m_saved);
     }
@@ -136,19 +145,25 @@ public:
         if (!m_valid || settings == m_saved) {
             return;
         }
-        const bool saved = Chengyu::isSession() ? m_preview.commit({settings, true}) : Chengyu::writeProxyConfig(settings);
-        if (!saved) {
+        if (!Chengyu::writeProxyConfig(settings)) {
             m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
             return;
         }
         m_saved = settings;
-        update(false);
+        update();
     }
+
+    bool canApply() const
+    {
+        return m_valid;
+    }
+
+    Q_SIGNAL void canApplyChanged();
 
     void defaults() override
     {
         populate(Chengyu::proxyDefaults);
-        update(true);
+        update();
     }
 
 private:
@@ -157,10 +172,7 @@ private:
         auto *field = new QLineEdit(parent);
         field->setObjectName(key);
         connect(field, &QLineEdit::textChanged, this, [this] {
-            update(false);
-        });
-        connect(field, &QLineEdit::editingFinished, this, [this] {
-            update(true);
+            update();
         });
         return field;
     }
@@ -195,7 +207,7 @@ private:
                         m_environment[i]->setText(QString::fromLatin1(upper));
                     }
                 }
-                update(true);
+                update();
             });
         } else {
             m_sameProxy = new QCheckBox(i18nd("chengyu_proxy", "Use the HTTP proxy for all protocols"), page);
@@ -204,12 +216,12 @@ private:
                 for (std::size_t i = 1; i < 4; ++i) {
                     m_manual[i]->setDisabled(same);
                 }
-                update(true);
+                update();
             });
             m_reverse = new QCheckBox(i18nd("chengyu_proxy", "Use proxy settings only for addresses in the exceptions list"), page);
             form->addRow(m_reverse);
             connect(m_reverse, &QCheckBox::toggled, this, [this] {
-                update(true);
+                update();
             });
         }
         return page;
@@ -229,7 +241,7 @@ private:
             m_environment[i]->setText(configuredEnvironmentVariable(values, i));
         }
         m_loading = false;
-        update(false);
+        update();
     }
 
     QVariantMap candidate()
@@ -281,27 +293,102 @@ private:
         return values;
     }
 
-    void update(bool preview)
+    static std::optional<QNetworkProxy> testProxy(const QVariantMap &settings)
+    {
+        const int mode = settings.value(modeKey).toInt();
+        if (mode == Direct) {
+            return QNetworkProxy(QNetworkProxy::NoProxy);
+        }
+        if (mode != Manual && mode != Environment) {
+            return std::nullopt;
+        }
+
+        const auto https = settings.value(proxyKeys[1]).toString();
+        const auto socks = settings.value(proxyKeys[3]).toString();
+        const bool useSocks = https.isEmpty() && !socks.isEmpty();
+        const QUrl url(displayUrl(useSocks ? socks : https));
+        if (url.host().isEmpty()) {
+            return std::nullopt;
+        }
+        const auto scheme = url.scheme();
+        if ((!useSocks && scheme != u"http") || (useSocks && scheme != u"socks" && scheme != u"socks5")) {
+            return std::nullopt;
+        }
+
+        // The display form deliberately omits credentials. Decode them only for the test request.
+        const auto stored = useSocks ? socks : https;
+        const auto credentials = QUrl(stored.section(u' ', 0, 0));
+        return QNetworkProxy(useSocks ? QNetworkProxy::Socks5Proxy : QNetworkProxy::HttpProxy,
+                             url.host(),
+                             url.port(useSocks ? 1080 : 80),
+                             credentials.userName(),
+                             credentials.password());
+    }
+
+    void testConnection()
+    {
+        const auto proxy = testProxy(candidate());
+        if (!m_valid || !proxy) {
+            return;
+        }
+        // Use a fresh manager so connection pools cannot reuse a connection from another draft.
+        auto *network = new QNetworkAccessManager(this);
+        network->setProxy(*proxy);
+        QNetworkRequest request(QUrl(u"https://example.com/"_s));
+        request.setTransferTimeout(8000);
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+        auto *reply = network->head(request);
+        m_testReply = reply;
+        m_test->setEnabled(false);
+        m_status->setText(i18nd("chengyu_proxy", "Testing the HTTPS connection…"));
+        QTimer::singleShot(8000, reply, [reply] {
+            if (!reply->isFinished()) {
+                reply->abort();
+            }
+        });
+        connect(reply, &QNetworkReply::finished, this, [this, network, reply] {
+            if (m_testReply == reply) {
+                m_testReply.clear();
+                m_test->setEnabled(true);
+                const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+                m_status->setText(reply->error() == QNetworkReply::NoError && status >= 200 && status < 400
+                                      ? i18nd("chengyu_proxy", "The HTTPS connection succeeded.")
+                                      : i18nd("chengyu_proxy", "The HTTPS connection failed."));
+            }
+            network->deleteLater();
+        });
+    }
+
+    void update()
     {
         if (m_loading) {
             return;
         }
+        if (m_testReply) {
+            auto *reply = m_testReply.data();
+            m_testReply.clear();
+            reply->abort();
+        }
+        const bool wasValid = m_valid;
         const auto settings = candidate();
         const bool changed = settings != m_saved;
         setNeedsSave(changed);
+        if (m_valid != wasValid) {
+            Q_EMIT canApplyChanged();
+        }
         setRepresentsDefaults(m_mode->currentIndex() == Direct);
-        if (!changed) {
-            m_preview.reset();
-            m_status->setText(i18nd("chengyu_proxy", "These settings apply to applications that use KDE network settings."));
-        } else if (!m_valid) {
-            m_preview.reset();
+        const bool testAvailable = m_valid && testProxy(settings).has_value();
+        m_test->setEnabled(testAvailable);
+        m_test->setToolTip(testAvailable
+                               ? i18nd("chengyu_proxy", "Test a direct or proxy HTTPS request without applying the draft.")
+                               : i18nd("chengyu_proxy", "This test needs a direct connection or a supported HTTPS or SOCKS proxy. PAC and auto-detect are used after applying."));
+
+        if (!m_valid) {
             m_status->setText(i18nd("chengyu_proxy", "Enter a valid proxy server, script URL or environment variable before applying."));
-        } else if (Chengyu::isSession() && preview) {
-            m_status->setText(m_preview.update({settings, false})
-                                  ? i18nd("chengyu_proxy", "Proxy changes are in effect for this preview. Apply to keep them.")
-                                  : i18nd("chengyu_proxy", "The proxy configuration could not be previewed."));
-        } else {
+        } else if (changed) {
             m_status->setText(i18nd("chengyu_proxy", "There are unapplied proxy changes."));
+        } else {
+            m_status->setText(i18nd("chengyu_proxy", "These settings apply to applications that use KDE network settings."));
         }
     }
 
@@ -311,10 +398,11 @@ private:
     QCheckBox *m_reverse = nullptr;
     QCheckBox *m_sameProxy = nullptr;
     QLabel *m_status = nullptr;
+    QPushButton *m_test = nullptr;
+    QPointer<QNetworkReply> m_testReply;
     std::array<QLineEdit *, 5> m_manual{};
     std::array<QLineEdit *, 5> m_environment{};
     QVariantMap m_saved;
-    Chengyu::ShellPreview m_preview{QStringLiteral("previewProxyConfig"), {QVariantMap(), false}};
     bool m_loading = false;
     bool m_valid = false;
 };

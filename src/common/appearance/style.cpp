@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "../glass/widgetframe.h"
+#include "../settings/themepreviewwatcher.h"
 #include "style.h"
 
 #include <KWindowEffects>
@@ -75,6 +76,9 @@ public:
             connect(&m_materialRefresh, &QTimer::timeout, this, &GlassStyle::refreshMaterial);
             qApp->installEventFilter(this);
             m_materialRefresh.start(0);
+            if (Chengyu::isSession()) {
+                new Chengyu::ThemePreviewWatcher(this);
+            }
         }
     }
 
