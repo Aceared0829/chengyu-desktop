@@ -2,8 +2,8 @@
 
 #include "../glass/widgetframe.h"
 #include "../settings/themepreviewwatcher.h"
-#include "style.h"
 #include "sidebar.h"
+#include "style.h"
 
 #include <KWindowEffects>
 #include <KColorScheme>
@@ -16,10 +16,8 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDialog>
-#include <QDockWidget>
 #include <QDynamicPropertyChangeEvent>
 #include <QEvent>
-#include <QGraphicsView>
 #include <QHeaderView>
 #include <QMainWindow>
 #include <QMenu>
@@ -66,6 +64,7 @@ public:
     explicit GlassStyle(Application application)
         : QProxyStyle(QStringLiteral("Breeze"))
         , m_application(application)
+        , m_sidebar(application)
     {
         if (followsTheme()) {
             readMaterial();
@@ -126,7 +125,7 @@ public:
             }
         }
         updateTerminalGlass(widget);
-        updateSidebarWidget(widget);
+        m_sidebar.polish(widget);
         if (!isGlassWindow(widget)) {
             return;
         }
@@ -147,7 +146,7 @@ public:
     {
         widget->removeEventFilter(this);
         updateTerminalGlass(widget, false);
-        restoreSidebarWidget(widget);
+        m_sidebar.unpolish(widget);
         if (isGlassWindow(widget) && !usesProfileBlur(widget)) {
             if (auto *window = widget->windowHandle()) {
                 KWindowEffects::enableBlurBehind(window, false);
@@ -179,21 +178,20 @@ public:
 
     QRect subElementRect(SubElement element, const QStyleOption *option, const QWidget *widget) const override
     {
-        if (m_application == Application::Suite && widget && widget->inherits("Gwenview::SideBar") && isSidebar(widget)) {
-            switch (element) {
-            case SE_TabWidgetTabBar:
-            case SE_TabWidgetTabContents:
-            case SE_TabWidgetTabPane:
+        switch (element) {
+        case SE_TabWidgetTabBar:
+        case SE_TabWidgetTabContents:
+        case SE_TabWidgetTabPane:
+            if (m_sidebar.usesInsetTabs(widget)) {
                 if (const auto *tabs = qstyleoption_cast<const QStyleOptionTabWidgetFrame *>(option)) {
                     auto insetTabs = *tabs;
-                    const auto &metrics = Chengyu::sidebarMetrics();
-                    insetTabs.rect.adjust(metrics.inset, metrics.inset, -metrics.inset, -metrics.bottomInset);
+                    insetTabs.rect = m_sidebar.insetRect(tabs->rect);
                     return QProxyStyle::subElementRect(element, &insetTabs, widget);
                 }
-                break;
-            default:
-                break;
             }
+            break;
+        default:
+            break;
         }
         return QProxyStyle::subElementRect(element, option, widget);
     }
@@ -211,12 +209,12 @@ public:
 
     void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
-        if (element == CE_ShapedFrame && qobject_cast<const QAbstractItemView *>(widget) && sidebarFor(widget)) {
+        if (element == CE_ShapedFrame && qobject_cast<const QAbstractItemView *>(widget) && m_sidebar.rootFor(widget)) {
             return;
         }
-        if (element == CE_ItemViewItem) {
+        if (element == CE_ItemViewItem && m_sidebar.isEnabled()) {
             const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-            if (item && sidebarFor(itemWidget(*item, painter, widget)) && drawSidebarRow(*painter, *item)) {
+            if (item && m_sidebar.drawRow(*painter, *item, widget)) {
                 auto label = *item;
                 if (item->state.testFlag(State_Selected)) {
                     for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
@@ -230,17 +228,17 @@ public:
                 return;
             }
         }
-        if (element == CE_DockWidgetTitle && sidebarFor(widget)) {
+        if (element == CE_DockWidgetTitle && m_sidebar.rootFor(widget)) {
             if (const auto *dock = qstyleoption_cast<const QStyleOptionDockWidget *>(option)) {
                 auto title = *dock;
-                const int inset = Chengyu::sidebarMetrics().inset;
+                const int inset = m_sidebar.inset();
                 title.rect.adjust(inset, 0, -inset, 0);
                 QProxyStyle::drawControl(element, &title, painter, widget);
                 return;
             }
         }
         if ((element == CE_TabBarTab || element == CE_TabBarTabShape)
-            && (sidebarFor(widget) || (glassControls() && (isFileDialogContent(widget) || settingsGlass() || isTerminalControl(widget))))) {
+            && (m_sidebar.rootFor(widget) || (glassControls() && (isFileDialogContent(widget) || settingsGlass() || isTerminalControl(widget))))) {
             if (const auto *tab = qstyleoption_cast<const QStyleOptionTab *>(option)) {
                 auto face = *tab;
                 face.state.setFlag(State_On, tab->state.testFlag(State_Selected));
@@ -425,19 +423,19 @@ public:
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
     {
-        if (element == PE_Widget && isSidebar(widget)) {
-            drawSidebarSurface(*painter, *option);
+        if (element == PE_Widget && m_sidebar.isRoot(widget)) {
+            m_sidebar.drawSurface(*painter, *option, surface(option), glassActive());
             return;
         }
-        if (element == PE_PanelItemViewItem) {
+        if (element == PE_PanelItemViewItem && m_sidebar.isEnabled()) {
             if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-                item && sidebarFor(itemWidget(*item, painter, widget)) && drawSidebarRow(*painter, *item)) {
+                item && m_sidebar.drawRow(*painter, *item, widget)) {
                 return;
             }
         }
         if ((element == PE_FrameDockWidget || element == PE_FrameTabWidget
              || (element == PE_Frame && qobject_cast<const QAbstractScrollArea *>(widget)))
-            && sidebarFor(widget)) {
+            && m_sidebar.rootFor(widget)) {
             return;
         }
         if (element == PE_FrameMenu) {
@@ -627,7 +625,7 @@ protected:
         }
         auto *window = qobject_cast<QWidget *>(object);
         if (event->type() == QEvent::Show && window) {
-            updateSidebarWidget(window);
+            m_sidebar.polish(window);
         }
         if (!isGlassWindow(window) || window->rect().isEmpty() || usesProfileBlur(window)) {
             return false;
@@ -644,143 +642,6 @@ protected:
     }
 
 private:
-    bool isSidebar(const QWidget *widget) const
-    {
-        if (!widget || !Chengyu::isSession()) {
-            return false;
-        }
-        if (m_application == Application::Dolphin && widget->inherits("DolphinDockWidget")) {
-            const auto &name = widget->objectName();
-            return name == u"placesDock" || name == u"foldersDock" || name == u"infoDock";
-        }
-        if (m_application == Application::Terminal && qobject_cast<const QDockWidget *>(widget)) {
-            const auto &name = widget->objectName();
-            return name == u"QuickCommandsDock" || name == u"SSHManagerDock";
-        }
-        return m_application == Application::Suite
-            && (widget->inherits("Gwenview::SideBar") || (widget->objectName() == u"okular_sidebar" && qobject_cast<const QDockWidget *>(widget)));
-    }
-
-    const QWidget *sidebarFor(const QWidget *widget) const
-    {
-        for (auto *parent = widget; parent; parent = parent->parentWidget()) {
-            if (isSidebar(parent)) {
-                return parent;
-            }
-            if (parent->isWindow()) {
-                break;
-            }
-        }
-        return nullptr;
-    }
-
-    static const QWidget *itemWidget(const QStyleOptionViewItem &item, const QPainter *painter, const QWidget *widget)
-    {
-        if (widget) {
-            return widget;
-        }
-        // Some delegates, including KFilePlacesView, call the application style
-        // without its QWidget argument.
-        return item.widget ? item.widget : dynamic_cast<const QWidget *>(painter->device());
-    }
-
-    void updateSidebarWidget(QWidget *widget) const
-    {
-        const auto *sidebar = sidebarFor(widget);
-        if (!sidebar) {
-            return;
-        }
-        if (widget == sidebar && !widget->property("_chengyuSavedSidebarBackground").isValid()) {
-            widget->setProperty("_chengyuSavedSidebarBackground", widget->testAttribute(Qt::WA_StyledBackground));
-            widget->setAttribute(Qt::WA_StyledBackground);
-        }
-        if (const auto *dock = qobject_cast<const QDockWidget *>(sidebar); dock && widget == dock->widget()
-            && !widget->property("_chengyuSavedSidebarMargins").isValid()) {
-            const auto original = widget->contentsMargins();
-            widget->setProperty("_chengyuSavedSidebarMargins", QVariant::fromValue(original));
-            const int inset = Chengyu::sidebarMetrics().inset;
-            widget->setContentsMargins(original + QMargins(2 * inset, inset, 2 * inset, Chengyu::sidebarMetrics().bottomInset));
-        }
-        if (auto *view = qobject_cast<QAbstractScrollArea *>(widget); view && !view->property("_chengyuSavedSidebarViewport").isValid()) {
-            view->setProperty("_chengyuSavedSidebarViewport", view->viewport()->autoFillBackground());
-            view->viewport()->setAutoFillBackground(false);
-            if (view->inherits("KFilePlacesView")) {
-                // The dock's contents margins do not move QListView's viewport.
-                view->setProperty("_chengyuSavedSidebarFrame", view->frameStyle());
-                view->setProperty("_chengyuSavedSidebarFrameWidth", view->lineWidth());
-                view->setFrameStyle(QFrame::Box | QFrame::Plain);
-                view->setLineWidth(2 * Chengyu::sidebarMetrics().inset);
-            }
-        }
-    }
-
-    static void restoreSidebarWidget(QWidget *widget)
-    {
-        if (const auto state = widget->property("_chengyuSavedSidebarBackground"); state.isValid()) {
-            widget->setAttribute(Qt::WA_StyledBackground, state.toBool());
-            widget->setProperty("_chengyuSavedSidebarBackground", {});
-        }
-        if (const auto margins = widget->property("_chengyuSavedSidebarMargins"); margins.isValid()) {
-            widget->setContentsMargins(margins.value<QMargins>());
-            widget->setProperty("_chengyuSavedSidebarMargins", {});
-        }
-        if (auto *view = qobject_cast<QAbstractScrollArea *>(widget)) {
-            const auto state = view->property("_chengyuSavedSidebarViewport");
-            if (state.isValid()) {
-                view->viewport()->setAutoFillBackground(state.toBool());
-                view->setProperty("_chengyuSavedSidebarViewport", {});
-            }
-            if (const auto frame = view->property("_chengyuSavedSidebarFrame"); frame.isValid()) {
-                view->setLineWidth(view->property("_chengyuSavedSidebarFrameWidth").toInt());
-                view->setFrameStyle(frame.toInt());
-                view->setProperty("_chengyuSavedSidebarFrame", {});
-                view->setProperty("_chengyuSavedSidebarFrameWidth", {});
-            }
-        }
-    }
-
-    void drawSidebarSurface(QPainter &painter, const QStyleOption &option) const
-    {
-        const auto &metrics = Chengyu::sidebarMetrics();
-        const QRectF rect = QRectF(option.rect).adjusted(metrics.inset, metrics.inset, -metrics.inset, -metrics.bottomInset);
-        if (rect.isEmpty()) {
-            return;
-        }
-        QColor fill = glassActive() ? QColor(Qt::white) : option.palette.color(QPalette::AlternateBase);
-        if (glassActive()) {
-            fill.setAlphaF(metrics.surfaceOpacity);
-        }
-        QColor edge = Chengyu::surfaceEdge(surface(&option));
-        edge.setAlphaF(metrics.edgeOpacity);
-        painter.save();
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setBrush(fill);
-        painter.setPen(QPen(edge, 0));
-        painter.drawRoundedRect(rect, metrics.radius, metrics.radius);
-        painter.restore();
-    }
-
-    static bool drawSidebarRow(QPainter &painter, const QStyleOptionViewItem &item)
-    {
-        const bool selected = item.state.testFlag(State_Selected);
-        const bool hovered = item.state.testFlag(State_MouseOver);
-        const bool focused = item.state.testFlag(State_HasFocus);
-        if (!(selected || hovered || focused) || !item.state.testFlag(State_Enabled)) {
-            return false;
-        }
-        const auto &metrics = Chengyu::sidebarMetrics();
-        QColor background = item.palette.color(selected ? QPalette::Highlight : QPalette::Text);
-        background.setAlphaF(selected ? (item.state.testFlag(State_Sunken) ? metrics.pressedOpacity : metrics.rowOpacity) : metrics.hoverOpacity);
-        const QRectF rect = QRectF(item.rect).adjusted(metrics.inset, 1, -metrics.inset, -1);
-        painter.save();
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setBrush(background);
-        painter.setPen(focused ? QPen(item.palette.color(selected ? QPalette::HighlightedText : QPalette::Highlight), 0) : QPen(Qt::NoPen));
-        painter.drawRoundedRect(rect, metrics.rowRadius, metrics.rowRadius);
-        painter.restore();
-        return true;
-    }
-
     bool isFileDialogContent(const QWidget *widget) const
     {
         return (m_application == Application::Shell || m_application == Application::Dolphin || m_application == Application::Suite)
@@ -1090,6 +951,7 @@ private:
     }
 
     const Application m_application;
+    const Chengyu::SidebarStyle m_sidebar;
     QString m_plasmaTheme;
     QColor m_sessionTint;
     bool m_glass = true;

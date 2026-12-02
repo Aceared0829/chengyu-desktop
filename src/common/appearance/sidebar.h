@@ -2,48 +2,37 @@
 
 #pragma once
 
-#include "../glass/material.h"
+#include "style.h"
+
+class QColor;
+class QPainter;
+class QRect;
+class QStyleOption;
+class QStyleOptionViewItem;
+class QWidget;
 
 namespace Chengyu
 {
-struct SidebarMetrics {
-    int radius;
-    int rowRadius;
-    int inset;
-    int bottomInset;
-    qreal surfaceOpacity;
-    qreal edgeOpacity;
-    qreal rowOpacity;
-    qreal hoverOpacity;
-    qreal pressedOpacity;
-};
-
-inline const SidebarMetrics &sidebarMetrics()
+class SidebarStyle
 {
-    static const SidebarMetrics metrics = [] {
-        const QSettings config(appearanceFile(u"glass.ini"), QSettings::IniFormat);
-        const auto spacing = [&config](const char *key, int defaultValue) {
-            bool valid = false;
-            const int value = config.value(QString::fromLatin1(key), defaultValue).toInt(&valid);
-            return valid && value >= 0 && value <= 32 ? value : defaultValue;
-        };
-        const auto opacity = [&config](const char *key, qreal defaultValue) {
-            bool valid = false;
-            const auto value = config.value(QString::fromLatin1(key), defaultValue).toDouble(&valid);
-            return valid && value >= 0 && value <= 1 ? value : defaultValue;
-        };
-        return SidebarMetrics{
-            spacing("Glass/SidebarRadius", 12),
-            spacing("Glass/SidebarRowRadius", 8),
-            spacing("Glass/SidebarInset", 4),
-            spacing("Glass/SidebarBottomInset", 8),
-            opacity("Glass/SidebarSurfaceOpacity", 0.05),
-            opacity("Glass/SidebarEdgeOpacity", 0.22),
-            opacity("Glass/SidebarRowOpacity", 0.86),
-            opacity("Glass/SidebarHoverOpacity", 0.08),
-            opacity("Glass/SidebarPressedOpacity", 0.95),
-        };
-    }();
-    return metrics;
-}
+public:
+    explicit SidebarStyle(Application application);
+
+    bool isEnabled() const { return m_enabled; }
+    bool isRoot(const QWidget *widget) const;
+    const QWidget *rootFor(const QWidget *widget) const;
+    bool usesInsetTabs(const QWidget *widget) const;
+
+    int inset() const;
+    QRect insetRect(const QRect &rect) const;
+    void polish(QWidget *widget) const;
+    void unpolish(QWidget *widget) const;
+
+    void drawSurface(QPainter &painter, const QStyleOption &option, const QColor &tint, bool glass) const;
+    bool drawRow(QPainter &painter, const QStyleOptionViewItem &item, const QWidget *widget) const;
+
+private:
+    const Application m_application;
+    const bool m_enabled;
+};
 }

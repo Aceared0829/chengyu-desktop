@@ -52,6 +52,7 @@ target_sources(systemsettings PRIVATE
     MenuProxyModel.h
     ModuleView.cpp
     ModuleView.h
+    ../common/appearance/sidebar.cpp
     ../common/appearance/style.cpp
     ../common/settings/themepreviewwatcher.h
 )
