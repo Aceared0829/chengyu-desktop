@@ -240,7 +240,9 @@ def main():
                 if name in claims:
                     raise ValueError(f"{name}: claimed by {claims[name]} and {app}")
                 claims[name] = app
-            planned.append(("chengyu-" + app, component.origin["version"], [component], stage, excluded,
+            upstream_version = component.origin["version"].rsplit("-", 1)[0]
+            package_version = f"{upstream_version}-{component.origin['pkgrel']}"
+            planned.append(("chengyu-" + app, package_version, [component], stage, excluded,
                             ["chengyu-runtime=" + lock["runtime_version"]]))
 
         for item in planned:

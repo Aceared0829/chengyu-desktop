@@ -23,6 +23,7 @@
 #include "decorations/decorationbridge.h"
 #include "effect/effectloader.h"
 #include "effect/offscreenquickview.h"
+#include "effect/quicktiletransition.h"
 #include "effectsadaptor.h"
 #include "input.h"
 #include "input_event.h"
@@ -45,6 +46,7 @@
 #include "wayland_server.h"
 #include "window_property_notify_x11_filter.h"
 #include "workspace.h"
+#include "../../../common/glass/theme.h"
 #if KWIN_BUILD_X11
 #include "x11window.h"
 #endif
@@ -275,6 +277,12 @@ EffectsHandler::EffectsHandler(Compositor *compositor, WorkspaceScene *scene)
 
     connect(scene, &WorkspaceScene::viewRemoved, this, &EffectsHandler::viewRemoved);
 
+    if (Chengyu::isSession()) {
+        auto *transition = new QuickTileTransition;
+        effect_order.insert(transition->requestedEffectChainPosition(),
+                            EffectPair(QString::fromLatin1(QuickTileTransition::name), transition));
+        effectsChanged();
+    }
     reconfigure();
 }
 

@@ -11,6 +11,7 @@ import QtQuick.Layouts
 import org.kde.kwin as KWinComponents
 import org.kde.kwin.private.effects
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.KWin.Effect.WindowView
 
@@ -19,6 +20,8 @@ Item {
 
     readonly property QtObject effect: KWinComponents.SceneView.effect
     readonly property QtObject targetScreen: KWinComponents.SceneView.screen
+    readonly property bool glass: KSvg.ImageSet.imageSetName === "chengyu-light-glass"
+        || KSvg.ImageSet.imageSetName === "chengyu-dark-glass"
 
     property bool animationEnabled: false
     property bool organized: false
@@ -75,10 +78,23 @@ Item {
         }
     }
 
-    Rectangle {
+    Item {
         anchors.fill: parent
-        color: Kirigami.Theme.backgroundColor
-        opacity: container.organized ? 0.75 : 0
+        opacity: container.organized ? 1 : 0
+
+        Rectangle {
+            anchors.fill: parent
+            visible: !container.glass
+            color: Kirigami.Theme.backgroundColor
+            opacity: 0.75
+        }
+
+        KSvg.FrameSvgItem {
+            anchors.fill: parent
+            visible: container.glass
+            imagePath: "widgets/background"
+            enabledBorders: KSvg.FrameSvg.NoBorder
+        }
 
         TapHandler {
             onTapped: effect.deactivate(container.effect.animationDuration);

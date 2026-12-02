@@ -5,6 +5,7 @@
 */
 
 #include "shellcontainmentconfig.h"
+#include "../../common/glass/quickwindow.h"
 
 #include <KLocalizedContext>
 #include <KLocalizedString>
@@ -479,7 +480,8 @@ void ShellContainmentConfig::init()
     load(m_corona->kPackage().fileUrl("containmentmanagementui"));
 
     if (!rootObjects().isEmpty()) {
-        auto *obj = qobject_cast<QWindow *>(rootObjects().constFirst());
+        auto *obj = qobject_cast<QQuickWindow *>(rootObjects().constFirst());
+        Chengyu::setupQuickWindowMaterial(obj, rootContext());
         connect(obj, &QWindow::visibleChanged, this, [this] {
             deleteLater();
         });

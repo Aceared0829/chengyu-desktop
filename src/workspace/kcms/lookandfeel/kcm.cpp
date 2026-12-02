@@ -16,7 +16,7 @@
 #include "lookandfeelnamevalidator.h"
 #include "lookandfeelsettings.h"
 #include "screenshotmaker.h"
-#include "../../../common/glass/theme.h"
+#include "../../../common/settings/themepreview.h"
 
 #include <qqml.h>
 
@@ -283,6 +283,7 @@ KCMLookandFeel::KCMLookandFeel(QObject *parent, const KPluginMetaData &data)
     roles[PackagePathRole] = "packagePath";
     roles[UninstallableRole] = "uninstallable";
     roles[VariantRole] = "variant";
+    roles[ChengyuPreviewRole] = "chengyuPreview";
 
     m_model->setItemRoleNames(roles);
     loadModel();
@@ -481,6 +482,9 @@ void KCMLookandFeel::addKPackageToModel(const KPackage::Package &pkg)
     row->setData(pkg.path().startsWith(writableLocation), UninstallableRole);
 
     row->setData(QVariant::fromValue(KLookAndFeel::colorSchemeVariant(pkg)), VariantRole);
+    if (chengyuSession()) {
+        row->setData(Chengyu::themePreview(pkg.metadata().pluginId()), ChengyuPreviewRole);
+    }
 
     m_model->appendRow(row);
 }

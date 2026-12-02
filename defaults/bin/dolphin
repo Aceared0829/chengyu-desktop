@@ -2,6 +2,11 @@
 set -euo pipefail
 
 if [[ ${CHENGYU_SESSION:-} == 1 ]]; then
+    prefix=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+    preview="$prefix/libexec/chengyu-suite/dolphin"
+    if [[ -x $preview ]]; then
+        exec "$preview" -style ChengyuDolphin "$@"
+    fi
     exec /usr/bin/dolphin -style ChengyuDolphin "$@"
 fi
 exec /usr/bin/dolphin "$@"

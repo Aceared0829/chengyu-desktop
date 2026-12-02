@@ -92,6 +92,7 @@ target_sources(kwin PRIVATE
     dpmsinputeventfilter.cpp
     effect/anidata.cpp
     effect/animationeffect.cpp
+    effect/quicktiletransition.cpp
     effect/effect.cpp
     effect/effectframe.cpp
     effect/effecthandler.cpp

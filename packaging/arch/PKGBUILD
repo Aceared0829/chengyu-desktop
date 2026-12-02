@@ -1,5 +1,5 @@
 pkgname=chengyu-desktop
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')
@@ -13,7 +13,7 @@ depends=(
     'kactivitymanagerd' 'karchive' 'kauth' 'kbookmarks' 'kcmutils' 'kcodecs' 'kcolorscheme' 'kcompletion'
     'kconfig' 'kconfigwidgets' 'kcoreaddons' 'kcrash' 'kdbusaddons' 'kde-cli-tools' 'kdeclarative'
     'kdecoration' 'kded' 'kglobalaccel' 'kglobalacceld' 'kguiaddons' 'kholidays' 'ki18n' 'kiconthemes'
-    'kidletime' 'kio' 'kio-extras' 'kio-fuse' 'kirigami' 'kirigami-addons' 'kitemmodels' 'kjobwidgets'
+    'kidletime' 'kio' 'kio-extras' 'kio-fuse' 'kirigami' 'kirigami-addons' 'kitemmodels' 'kitemviews' 'kjobwidgets'
     'kmenuedit' 'knewstuff' 'knighttime' 'konsole' 'knotifications' 'knotifyconfig' 'kpackage' 'kparts'
     'kpipewire' 'kquickcharts' 'krunner' 'kscreenlocker' 'kservice' 'kstatusnotifieritem' 'ksvg'
     'ksystemstats' 'ktexteditor' 'ktextwidgets' 'kuserfeedback' 'kwallet' 'kwayland' 'kwidgetsaddons'
@@ -76,6 +76,14 @@ build() {
         -DCMAKE_CXX_COMPILER_LAUNCHER="${CHENGYU_COMPILER_LAUNCHER:-}"
     cmake --build "$srcdir/build-appearance" --parallel "${CHENGYU_JOBS:-4}"
     DESTDIR="$stage" cmake --install "$srcdir/build-appearance"
+
+    cmake -S "$_project/src/settings" -B "$srcdir/build-settings" -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$_chengyu_prefix" \
+        -DCMAKE_SKIP_INSTALL_RPATH=ON \
+        -DCMAKE_CXX_COMPILER_LAUNCHER="${CHENGYU_COMPILER_LAUNCHER:-}" \
+        "${linker_args[@]}" -DBUILD_TESTING=OFF
+    cmake --build "$srcdir/build-settings" --parallel "${CHENGYU_JOBS:-4}"
+    DESTDIR="$stage" cmake --install "$srcdir/build-settings"
 }
 
 package() {
@@ -108,7 +116,7 @@ package() {
     install -Dm644 "$_project/sessions/chengyu.desktop" "$session"
     sed -i -e "s|^Exec=.*|Exec=$_chengyu_prefix/bin/start-chengyu|" \
         -e "s|^TryExec=.*|TryExec=$_chengyu_prefix/bin/start-chengyu|" "$session"
-    for component in compositor workspace desktop; do
+    for component in compositor workspace desktop settings; do
         install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/$component" \
             "$_project/src/$component/LICENSES/"*.txt
     done

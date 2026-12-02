@@ -4,6 +4,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -81,7 +82,7 @@ KCM.SimpleKCM {
         Repeater {
             model: configDialog.currentContainmentActionsModel
 
-            QQC2.ComboBox {
+            Chengyu.ComboBox {
                 id: pluginsCombo
                 // "index" argument of onActivated shadows the model index
                 readonly property int pluginIndex: index

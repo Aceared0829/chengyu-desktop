@@ -10,7 +10,7 @@ jobs=${CHENGYU_JOBS:-2}
 mkdir -p "$build_root" "$prefix"
 prefix=$(cd -- "$prefix" && pwd)
 
-for component in common/appearance compositor workspace desktop; do
+for component in common/appearance settings compositor workspace desktop; do
     component_build="$components/${component##*/}"
     cmake -S "$root/src/$component" -B "$component_build" -G Ninja \
         -DCMAKE_BUILD_TYPE=RelWithDebInfo \

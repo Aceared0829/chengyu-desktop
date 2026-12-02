@@ -4,6 +4,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include "../../../../common/glass/widgetapplication.h"
+
 #include "scmeditordialog.h"
 
 #include <QApplication>
@@ -18,6 +20,7 @@ using namespace Qt::StringLiterals;
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
 
     KAboutData aboutData(QStringLiteral("kcolorschemeeditor"),
                          i18n("KColorSchemeEditor"),

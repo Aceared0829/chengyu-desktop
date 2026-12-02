@@ -9,14 +9,18 @@ import QtQuick.Controls as QQC2
 import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 
 import "timer.js" as AutoTriggerTimer
 import "controlsowner.js" as ControlsOwner
 
 Item {
     id: root
+    readonly property bool glass: KSvg.ImageSet.imageSetName === "chengyu-light-glass"
+        || KSvg.ImageSet.imageSetName === "chengyu-dark-glass"
+
     Kirigami.Theme.inherit: false
-    Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+    Kirigami.Theme.colorSet: glass ? Kirigami.Theme.Window : Kirigami.Theme.Complementary
 
     signal logoutRequested()
     signal haltRequested()
@@ -109,13 +113,16 @@ Item {
     }
 
     Rectangle {
-        id: backgroundRect
         anchors.fill: parent
-        // Intentionally hardcoded because any other color looks terrible here.
-        // Any bug reports about illegible text or icons should be considered
-        // a color scheme error and sent back to the user or their distro.
+        visible: !root.glass
         color: "black"
         opacity: 0.85
+    }
+    KSvg.FrameSvgItem {
+        anchors.fill: parent
+        visible: root.glass
+        imagePath: "widgets/background"
+        enabledBorders: KSvg.FrameSvg.NoBorder
     }
     MouseArea {
         anchors.fill: parent

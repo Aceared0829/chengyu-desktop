@@ -7,6 +7,8 @@
 
 */
 
+#include "../../../../common/glass/widgetapplication.h"
+
 #include "config-kwin.h"
 
 #include <sys/types.h>
@@ -123,6 +125,7 @@ int main(int argc, char *argv[])
 {
     KLocalizedString::setApplicationDomain(QByteArrayLiteral("kwin"));
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("tools-report-bug")));
     QCoreApplication::setApplicationName(QStringLiteral("kwin_killer_helper"));
     QCoreApplication::setOrganizationDomain(QStringLiteral("kde.org"));

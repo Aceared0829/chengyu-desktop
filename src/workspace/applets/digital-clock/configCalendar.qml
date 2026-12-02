@@ -14,9 +14,9 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
 import org.kde.kirigami as Kirigami
-import org.kde.kcmutils as KCMUtils
+import Chengyu as Chengyu
 
-KCMUtils.ScrollViewKCM {
+ClockConfigListPage {
     id: calendarPage
 
     signal configurationChanged()
@@ -52,7 +52,7 @@ KCMUtils.ScrollViewKCM {
         }
 
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: firstDayOfWeekCombo
 
             Kirigami.FormData.label: i18nc("@label:listbox", "First day of week:")
@@ -76,13 +76,23 @@ KCMUtils.ScrollViewKCM {
 
     view: ListView {
         id: pluginListView
+        clip: true
         activeFocusOnTab: true
         model: eventPluginsManager.model
         header: Kirigami.InlineViewHeader {
-                text: i18nc("@title:column", "Available Add-Ons")
-                width: pluginListView.width
+            id: addOnHeader
+
+            text: i18nc("@title:column", "Available Add-Ons")
+            width: pluginListView.width
+
+            Binding {
+                target: addOnHeader.background
+                property: "color"
+                when: calendarPage.glass && target instanceof Rectangle
+                value: "transparent"
+            }
         }
-        headerPositioning: ListView.OverlayHeader
+        headerPositioning: calendarPage.glass ? ListView.InlineHeader : ListView.OverlayHeader
         delegate: QQC2.CheckDelegate {
             id: delegate
             required property var model

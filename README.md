@@ -11,6 +11,7 @@ src/
 ├── compositor/   窗口管理、合成与玻璃效果
 ├── workspace/    桌面外壳、面板、全局菜单和工作区服务
 ├── desktop/      启动器、桌面组件和设置模块
+├── settings/     系统设置应用和导航界面
 ├── common/       共享外观组件、玻璃材质和快捷键读取
 └── terminal/     Konsole 启动入口
 defaults/         首次登录布局、主题、配色和品牌资源
@@ -19,7 +20,7 @@ scripts/          构建、资源安装和预览入口
 docs/             源码基线与开发文档
 ```
 
-三个核心组件在 `src/` 下共同维护。初始导入的 KDE 版本和提交记录在[源码基线](docs/source-baseline.md)。
+核心组件和系统设置应用在 `src/` 下共同维护。初始导入的 KDE 版本和提交记录在[源码基线](docs/source-baseline.md)。
 
 ## 当前默认布局
 
@@ -32,8 +33,8 @@ docs/             源码基线与开发文档
 - `Meta+1` 至 `Meta+9` 切换到现有工作区，`Meta+Shift+数字` 把当前窗口移到指定工作区，`Meta+0` 切到前一个工作区。动态工作区在最后一个有窗口的桌面后保留一个空桌面，最多自动扩展到九个。只回收末尾多余的空桌面，当前所在的桌面会等到离开再回收。
 - 系统设置的全局主题页提供澄屿亮色、暗色、亮色玻璃和暗色玻璃四套预设。顶栏、底栏、Dock、托盘弹窗、通知、系统设置和由 KWin 绘制的窗口标题栏随预设切换材质。
 - 首次登录默认使用澄屿暗色玻璃。也可以在系统托盘的「亮度和色彩」里直接切换四套预设，选好的主题会在下次登录时保留。
-- 四套预设的窗口左上角都使用红色关闭、黄色最小化和绿色最大化或还原按钮。鼠标使用 WhiteSur-cursors 指针，安装澄屿的设备需要同时安装这套指针。
-- Konsole 随澄屿预设启动。两套玻璃主题使用同一个不透明度，玻璃底色有轻微差异。应用内容使用预设提供的亮色或暗色配色。
+- 澄屿会话由 KWin 绘制的窗口统一使用澄屿装饰。四套预设的标题栏左上角都使用红色关闭、黄色最小化和绿色最大化或还原按钮。鼠标使用 WhiteSur-cursors 指针，安装澄屿的设备需要同时安装这套指针。
+- Konsole 随澄屿预设启动。亮色玻璃使用偏白底色和深色文字，暗色玻璃使用深蓝底色和浅色文字。
 
 两套玻璃主题使用 76% 的底色不透明度和轻模糊，控制亮背景透过玻璃后的亮度。玻璃底色、文字和边线定义在 [glass.ini](defaults/appearance/glass.ini)，安装时从同一份配置生成桌面表面和 Konsole 配色。
 
@@ -65,7 +66,7 @@ QEMU 验收脚本从虚拟机目录直接加载内核和 initramfs。将包含�
 
 ## 在 CLion 中开发
 
-在 CLion 打开仓库根目录，选择 `clion` CMake 预设。该预设索引和构建合成器、工作区、桌面组件和共享外观插件，用 Ninja 把构建产物放在 `build/clion`。完整会话安装仍可使用 `scripts/build.sh`。
+在 CLion 打开仓库根目录，选择 `clion` CMake 预设。该预设索引和构建合成器、工作区、桌面组件、系统设置和共享外观插件，用 Ninja 把构建产物放在 `build/clion`。完整会话安装仍可使用 `scripts/build.sh`。
 
 ```bash
 cmake --preset clion
@@ -80,13 +81,15 @@ cmake --build --preset clion
 scripts/build.sh
 ```
 
-构建脚本按合成器、工作区、桌面组件、终端样式的顺序构建，默认将产物集中安装到 `build/install/`。组件各自的 CMake 缓存放在 `build/components/`。在 Wayland 会话中运行 `scripts/preview.sh` 时，预览默认读取同一个安装目录。
+构建脚本分别构建合成器、工作区、桌面组件、系统设置和共享外观，默认将产物集中安装到 `build/install/`。组件各自的 CMake 缓存放在 `build/components/`。在 Wayland 会话中运行 `scripts/preview.sh` 时，预览默认读取同一个安装目录。
 
 从空配置登录澄屿会话，检查顶栏是否随 Dolphin 和 Konsole 的焦点切换菜单、Dock 是否按预期隐藏和出现、KRunner 能否呼出、常规窗口能否叠放。修改一项用户设置后重新登录，检查它能否保留。
 
-已准备源码验收虚拟磁盘的机器，可以用 `scripts/start-vm.sh` 打开该虚拟机。它使用 `~/.local/share/chengyu-source-vm` 下的磁盘和启动文件。之前的 `--source-defaults` 命令仍然有效。
+已准备源码验收虚拟磁盘的机器，可以用 `scripts/start-vm.sh` 打开该虚拟机。每次启动都会增量构建当前工作区，并把这次的安装产物作为只读磁盘挂载到虚拟机的澄屿安装目录。若虚拟机正在运行，脚本在构建完成后请求它正常关机，再用新的构建启动。虚拟机磁盘和启动文件位于 `~/.local/share/chengyu-source-vm`。之前的 `--source-defaults` 命令仍然有效。
 
-电源管理依赖系统的 `systemsettings` 和 `powerdevil`。切换电源模式还需要 `power-profiles-daemon` 或提供 `org.freedesktop.UPower.PowerProfiles` 的兼容后端，可选档位由后端和硬件决定。构建完成后会检查默认会话的自启动项和运行时依赖，也可以在目标系统运行 `bash scripts/check-power-management.sh` 重新检查。
+若 `~/Projects/ChengYuLinux/build` 已配置好发行套件九款应用的 CMake 构建，验收机也会增量同步这些应用。用 `CHENGYU_SUITE_BUILDS` 指定其他构建目录，或设为 `off` 仅构建桌面。虚拟机仍需安装相应的配套运行库。
+
+系统设置由澄屿会话启动，应用使用系统安装的 KDE 设置模块。电源管理依赖 `powerdevil`。切换电源模式还需要 `power-profiles-daemon` 或提供 `org.freedesktop.UPower.PowerProfiles` 的兼容后端，可选档位由后端和硬件决定。构建完成后会检查默认会话的自启动项和运行时依赖，也可以在目标系统运行 `bash scripts/check-power-management.sh` 重新检查。
 
 请在正式澄屿会话或源码验收虚拟机里验证电源管理。嵌套预览的私有会话没有 PowerDevil，设置页会显示电源管理服务不可用。预览终端的 `powerprofilesctl` 仍会连接宿主机的系统总线，请在验收环境执行读写命令。
 

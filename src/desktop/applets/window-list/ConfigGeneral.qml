@@ -4,6 +4,7 @@
  *  SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -34,7 +35,7 @@ KCM.SimpleKCM {
         anchors.right: parent.right
         anchors.left: parent.left
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: displayModeComboBox
 
             Kirigami.FormData.label: i18nc("@label:listbox", "For active application, show:")
@@ -170,7 +171,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: sortingStrategy
             Kirigami.FormData.label: i18nc("@label:listbox sort windows is list", "Sort:")
             Layout.fillWidth: true

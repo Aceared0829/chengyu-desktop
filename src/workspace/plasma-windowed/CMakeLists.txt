@@ -21,9 +21,11 @@ target_link_libraries(
     Plasma::PlasmaQuick
     Plasma::Plasma
     KF6::DBusAddons
+    KF6::ConfigCore
     KF6::Notifications
     KF6::Package
     KF6::StatusNotifierItem
+    KF6::WindowSystem
 )
 
 install(TARGETS plasmawindowed ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

@@ -85,7 +85,8 @@ Kirigami.PageRow {
         }
     }
 
-    initialPage: KCMUtils.ScrollViewKCM {
+    initialPage: ClockConfigListPage {
+        id: timeZonesPage
 
         title: timeZonesRow.title
 
@@ -144,9 +145,9 @@ Kirigami.PageRow {
                 font.bold: isCurrent
 
                 // Stripes help the eye line up the text on the left and the button on the right
-                Kirigami.Theme.useAlternateBackgroundColor: true
+                Kirigami.Theme.useAlternateBackgroundColor: !timeZonesPage.glass
 
-                text: model.city
+                text: model.city || model.comment || model.timeZoneId
                 subtitle: {
                     if (configuredTimeZoneList.count > 1) {
                         if (isCurrent) {
@@ -224,7 +225,7 @@ Kirigami.PageRow {
         }
 
         // Re-add separator line between footer and list view
-        extraFooterTopPadding: true
+        forceFooterSeparator: true
         footer: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
 
@@ -260,11 +261,27 @@ Kirigami.PageRow {
     }
 
     property Item addTimeZonePage: Kirigami.Page {
-        padding: 0
+        id: mapPage
+
+        padding: timeZonesPage.glass ? Kirigami.Units.smallSpacing : 0
         title: i18n("Choose Time Zone")
 
         Layout.fillHeight: true
         Layout.fillWidth: true
+
+        Binding {
+            target: mapPage.background
+            property: "color"
+            when: timeZonesPage.glass && target instanceof Rectangle
+            value: "transparent"
+        }
+
+        Binding {
+            target: mapPage.globalToolBarItem?.background ?? null
+            property: "color"
+            when: timeZonesPage.glass && target instanceof Rectangle
+            value: "transparent"
+        }
 
         TimeZone.TimezoneSelector {
             id: timeZoneSelector

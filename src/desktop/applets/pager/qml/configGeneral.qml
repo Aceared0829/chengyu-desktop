@@ -5,6 +5,7 @@
  *  SPDX-License-Identifier: GPL-2.0-or-later
  */
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Controls as QQC2
 
@@ -63,7 +64,7 @@ KCM.SimpleKCM {
         }
 
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: pagerLayout
 
             Kirigami.FormData.label: i18nc("@title:listbox", "Layout:")

@@ -9,6 +9,7 @@
 
 pragma ComponentBehavior: Bound
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -83,7 +84,7 @@ KCM.SimpleKCM {
                 }
             }
 
-            QQC2.Menu {
+            Chengyu.Menu {
                 id: iconMenu
 
                 // Appear below the button
@@ -151,7 +152,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.ComboBox {
+        Chengyu.ComboBox {
             id: appNameFormat
 
             Kirigami.FormData.label: i18nc("@label:listbox", "Show applications as:")

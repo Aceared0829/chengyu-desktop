@@ -7,6 +7,8 @@
 
 #include <csignal>
 
+#include "../../common/glass/widgetapplication.h"
+
 #include <QApplication>
 #include <QCommandLineOption>
 #include <QCommandLineParser>
@@ -48,6 +50,7 @@ int main(int argc, char **argv)
     qputenv("QT_WAYLAND_DISABLE_FIXED_POSITIONS", {});
 
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
     qunsetenv("QT_WAYLAND_DISABLE_FIXED_POSITIONS");
     app.setApplicationVersion(QLatin1String(version));
     app.setOrganizationDomain(QStringLiteral("kde.org"));

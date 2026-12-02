@@ -17,8 +17,6 @@ import org.kde.plasma.private.sessions
 
 Item {
     id: controls
-    Kirigami.Theme.inherit: false
-    Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
     anchors.fill: parent
 
     readonly property Item hostRoot: parent

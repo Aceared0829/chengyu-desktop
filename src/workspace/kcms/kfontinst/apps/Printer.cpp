@@ -3,6 +3,8 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+#include "../../../../common/glass/widgetapplication.h"
+
 #include "Printer.h"
 #include "ActionLabel.h"
 #include "Fc.h"
@@ -317,6 +319,7 @@ void CPrinter::closeEvent(QCloseEvent *e)
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
 
     KLocalizedString::setApplicationDomain(KFI_CATALOGUE);
     KAboutData aboutData(u"kfontprint"_s,

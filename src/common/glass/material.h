@@ -31,7 +31,7 @@ inline QColor glassTint(bool light = false)
     const auto readTint = [](bool lighter) {
         const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
         const int alpha = 194;
-        const QColor fallback = lighter ? QColor(43, 54, 70, alpha) : QColor(19, 29, 46, alpha);
+        const QColor fallback = lighter ? QColor(247, 249, 252, alpha) : QColor(19, 29, 46, alpha);
         if (path.isEmpty()) {
             return fallback;
         }
@@ -77,19 +77,22 @@ inline QColor glassDialogTint(bool light)
     return color;
 }
 
-inline QColor glassForeground()
+inline QColor glassForeground(bool light = false)
 {
-    static const QColor foreground = [] {
+    const auto readForeground = [](bool lighter) {
         const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
-        const QColor fallback(248, 250, 252);
+        const QColor fallback = lighter ? QColor(35, 38, 41) : QColor(248, 250, 252);
         if (path.isEmpty()) {
             return fallback;
         }
         const QSettings material(path, QSettings::IniFormat);
-        const auto color = QColor::fromString(u'#' + material.value(QStringLiteral("Glass/Foreground")).toString());
+        const auto key = lighter ? QStringLiteral("Glass/LightForeground") : QStringLiteral("Glass/Foreground");
+        const auto color = QColor::fromString(u'#' + material.value(key).toString());
         return color.isValid() ? color : fallback;
-    }();
-    return foreground;
+    };
+    static const QColor darkForeground = readForeground(false);
+    static const QColor lightForeground = readForeground(true);
+    return light ? lightForeground : darkForeground;
 }
 
 inline QColor surfaceEdge(const QColor &surface, bool divider = false)

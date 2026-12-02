@@ -4,6 +4,8 @@
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
 
+#include "../../common/glass/widgetapplication.h"
+
 #include "interactiveconsole.h"
 #include <QApplication>
 #include <QCommandLineParser>
@@ -13,6 +15,7 @@ int main(int argc, char **argv)
 {
     QApplication::setDesktopFileName(QStringLiteral("org.kde.plasma-interactiveconsole"));
     QApplication app(argc, argv);
+    Chengyu::setupWidgetApplicationMaterial();
     InteractiveConsole::ConsoleMode mode = InteractiveConsole::PlasmaConsole;
 
     QCommandLineParser parser;

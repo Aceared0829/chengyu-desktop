@@ -90,6 +90,7 @@ PlasmaComponents3.ItemDelegate {
                         Layout.fillWidth: true
                         enabled: !DarkModeControl.applying
                         down: pressed || selected
+                        hoverEnabled: true
                         text: modelData.name
                         font.pixelSize: Math.round(Kirigami.Theme.smallFont.pixelSize)
                         Accessible.name: modelData.name
@@ -102,6 +103,16 @@ PlasmaComponents3.ItemDelegate {
                         topPadding: Kirigami.Units.smallSpacing
                         bottomPadding: Kirigami.Units.smallSpacing
 
+                        background: Rectangle {
+                            radius: Kirigami.Units.cornerRadius
+                            color: themeButton.selected
+                                ? Qt.alpha(Kirigami.Theme.highlightColor, themeButton.pressed ? 0.22 : 0.13)
+                                : Qt.alpha(Kirigami.Theme.textColor, themeButton.hovered ? 0.10 : 0.055)
+                            border.width: themeButton.visualFocus ? 2 : 1
+                            border.color: themeButton.selected || themeButton.visualFocus
+                                ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.24)
+                        }
+
                         contentItem: ColumnLayout {
                             spacing: 3
 
@@ -112,7 +123,7 @@ PlasmaComponents3.ItemDelegate {
                                 radius: 5
                                 color: themeButton.modelData.swatch
                                 border.width: themeButton.selected ? 2 : 1
-                                border.color: themeButton.selected ? Kirigami.Theme.highlightColor : Qt.rgba(1, 1, 1, themeButton.modelData.glass ? 0.45 : 0.18)
+                                border.color: themeButton.selected ? Kirigami.Theme.highlightColor : themeButton.modelData.edge
 
                                 Rectangle {
                                     visible: themeButton.modelData.glass
@@ -121,7 +132,7 @@ PlasmaComponents3.ItemDelegate {
                                     radius: 4
                                     color: Qt.rgba(1, 1, 1, 0.14)
                                     border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.38)
+                                    border.color: themeButton.modelData.edge
                                 }
                             }
 
@@ -132,7 +143,8 @@ PlasmaComponents3.ItemDelegate {
                                 font.pixelSize: Math.round(Kirigami.Theme.smallFont.pixelSize)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
-                                color: themeButton.selected ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                                font.weight: themeButton.selected ? Font.DemiBold : Font.Normal
+                                color: Kirigami.Theme.textColor
                             }
                         }
 

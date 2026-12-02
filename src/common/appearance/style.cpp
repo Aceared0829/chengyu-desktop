@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "../glass/widgetframe.h"
+#include "style.h"
 
 #include <KWindowEffects>
 #include <KColorScheme>
@@ -9,7 +10,11 @@
 #include <QAbstractItemView>
 #include <QAbstractScrollArea>
 #include <QApplication>
+#include <QDBusConnection>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDialog>
+#include <QDynamicPropertyChangeEvent>
 #include <QEvent>
 #include <QHeaderView>
 #include <QMainWindow>
@@ -21,17 +26,19 @@
 #include <QQmlContext>
 #include <QScopedValueRollback>
 #include <QStyleOption>
-#include <QStylePlugin>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTextEdit>
 #include <QTimer>
 #include <QWindow>
+#include <QXmlStreamReader>
 
 #include <algorithm>
 
 namespace
 {
+using Chengyu::Application;
+
 bool isPopup(const QWidget *widget)
 {
     return widget && (widget->windowType() == Qt::Popup || widget->windowType() == Qt::ToolTip);
@@ -42,17 +49,16 @@ bool isGlassWindow(const QWidget *widget)
     return widget && widget->isWindow() && (isPopup(widget) || qobject_cast<const QMainWindow *>(widget) || qobject_cast<const QDialog *>(widget));
 }
 
-const QString &glassColorScheme()
+const QString &glassColorScheme(bool light)
 {
-    static const QString path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/settings-glass.colors"));
-    return path;
+    static const QString darkPath = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/settings-glass.colors"));
+    static const QString lightPath = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/settings-light-glass.colors"));
+    return light ? lightPath : darkPath;
 }
 
 class GlassStyle : public QProxyStyle
 {
 public:
-    enum class Application { Terminal, Settings, Dolphin, Shell };
-
     explicit GlassStyle(Application application)
         : QProxyStyle(QStringLiteral("Breeze"))
         , m_application(application)
@@ -247,7 +253,8 @@ public:
             drawDivider(*painter, QPoint(option->rect.left(), option->rect.bottom()), option->rect.width(), false, widgetTint());
             return;
         }
-        if (settingsGlass() && (element == CE_Header || element == CE_HeaderSection || element == CE_HeaderEmptyArea)) {
+        if ((settingsGlass() || (m_application == Application::Suite && m_glass))
+            && (element == CE_Header || element == CE_HeaderSection || element == CE_HeaderEmptyArea)) {
             const QRect rect = option->rect;
             drawDivider(*painter, rect.bottomLeft(), rect.width(), false, widgetTint());
             if (const auto *header = qstyleoption_cast<const QStyleOptionHeader *>(option)) {
@@ -496,6 +503,19 @@ protected:
         if (followsTheme() && object == qApp && event->type() == QEvent::ApplicationPaletteChange && !m_refreshingMaterial) {
             m_materialRefresh.start(0);
         }
+        if (m_application == Application::Suite) {
+            if (object == qApp && event->type() == QEvent::DynamicPropertyChange
+                && static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == "_chengyuPreservePalette") {
+                m_materialRefresh.start(0);
+            }
+            const bool glassRequestChanged = event->type() == QEvent::DynamicPropertyChange
+                && static_cast<QDynamicPropertyChangeEvent *>(event)->propertyName() == "_chengyuGlassWindow";
+            if (event->type() == QEvent::Show || glassRequestChanged) {
+                if (auto *quick = qobject_cast<QQuickWindow *>(object); isSuiteQuickWindow(quick)) {
+                    updateSuiteQuickWindow(quick);
+                }
+            }
+        }
         if (m_application != Application::Terminal && event->type() == QEvent::Create) {
             auto *widget = qobject_cast<QWidget *>(object);
             if (widget && (widget->windowType() == Qt::Window || widget->windowType() == Qt::Dialog)) {
@@ -510,6 +530,9 @@ protected:
             if (auto *quick = qobject_cast<QQuickWidget *>(object)) {
                 quick->window()->update();
             }
+        }
+        if (m_application == Application::Terminal && event->type() == QEvent::Show && object->inherits("Konsole::TerminalDisplay")) {
+            updateTerminalColorScheme();
         }
         if (event->type() == QEvent::PaletteChange) {
             if (auto *view = qobject_cast<QAbstractItemView *>(object); isFileDialogContent(view)) {
@@ -547,7 +570,7 @@ protected:
 private:
     bool isFileDialogContent(const QWidget *widget) const
     {
-        return (m_application == Application::Shell || m_application == Application::Dolphin)
+        return (m_application == Application::Shell || m_application == Application::Dolphin || m_application == Application::Suite)
             && widget && qobject_cast<const QDialog *>(widget->window());
     }
 
@@ -633,6 +656,9 @@ private:
 
     bool glassActive() const
     {
+        if (m_application == Application::Suite && qApp->property("_chengyuPreservePalette").toBool()) {
+            return false;
+        }
         return followsTheme() ? m_glass : Chengyu::glassEnabled();
     }
 
@@ -669,7 +695,7 @@ private:
                                           QStringLiteral("plasma/desktoptheme/") + m_plasmaTheme + QStringLiteral("/colors"));
         }
         if (m_glass) {
-            return glassColorScheme();
+            return glassColorScheme(m_plasmaTheme == u"chengyu-light-glass");
         }
         if (m_plasmaTheme == u"chengyu-light" || m_plasmaTheme == u"chengyu-dark") {
             // The application can keep its previous palette while KDE reloads the system scheme.
@@ -702,7 +728,10 @@ private:
         auto *context = quick->rootContext();
         const QString propertyName = QStringLiteral("chengyuPlasmaTheme");
         if (context->contextProperty(propertyName).toString() != m_plasmaTheme) {
-            context->setContextProperty(propertyName, m_plasmaTheme);
+            context->setContextProperties({
+                {propertyName, m_plasmaTheme},
+                {QStringLiteral("chengyuDialogTint"), Chengyu::glassDialogTint(m_plasmaTheme == u"chengyu-light-glass")},
+            });
         }
         // The scene graph clears the texture directly and blends it as premultiplied alpha.
         const QColor tint = QColor::fromRgba(qPremultiply(widgetTint().rgba()));
@@ -710,6 +739,29 @@ private:
         if (quick->quickWindow()->color() != color) {
             quick->setClearColor(color);
         }
+    }
+
+    bool isSuiteQuickWindow(const QQuickWindow *window) const
+    {
+        if (!window) {
+            return false;
+        }
+        if (window->property("_chengyuGlassWindow").toBool()) {
+            return true;
+        }
+        return qApp->property("_chengyuGlassQuickWindows").toBool()
+            && (window->type() == Qt::Window || window->type() == Qt::Dialog);
+    }
+
+    void updateSuiteQuickWindow(QQuickWindow *window) const
+    {
+        const bool glass = m_glass
+            && (QGuiApplication::platformName().startsWith(u"wayland") || KWindowEffects::isEffectAvailable(KWindowEffects::BlurBehind));
+        window->setProperty("_chengyuGlassActive", glass);
+        const auto fallbackRole = window->property("_chengyuSolidColorRole");
+        const auto role = fallbackRole.isValid() ? static_cast<QPalette::ColorRole>(fallbackRole.toInt()) : QPalette::Window;
+        window->setColor(glass ? QColor::fromRgba(qPremultiply(widgetTint().rgba())) : QApplication::palette().color(role));
+        KWindowEffects::enableBlurBehind(window, glass);
     }
 
     void readMaterial()
@@ -727,9 +779,60 @@ private:
         return m_sessionTint.isValid() ? m_sessionTint : Chengyu::glassWidgetTint();
     }
 
+    void updateTerminalColorScheme()
+    {
+        if (!Chengyu::isSession() || !Chengyu::isPanelTheme(m_plasmaTheme) || m_terminalSchemePending) {
+            return;
+        }
+        const auto bus = QDBusConnection::sessionBus();
+        if (!bus.isConnected()) {
+            return;
+        }
+
+        // Discover only the Konsole session objects in this process. A profile
+        // property update changes their display without restarting the shells.
+        const auto request = QDBusMessage::createMethodCall(bus.baseService(),
+                                                           QStringLiteral("/Sessions"),
+                                                           QStringLiteral("org.freedesktop.DBus.Introspectable"),
+                                                           QStringLiteral("Introspect"));
+        auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(request), this);
+        m_terminalSchemePending = true;
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, bus](QDBusPendingCallWatcher *pending) {
+            const QDBusPendingReply<QString> reply = *pending;
+            pending->deleteLater();
+            m_terminalSchemePending = false;
+            if (reply.isError() || !Chengyu::isPanelTheme(m_plasmaTheme)) {
+                return;
+            }
+
+            QXmlStreamReader sessions(reply.value());
+            const QString schemeCommand = QStringLiteral("ColorScheme=") + m_plasmaTheme;
+            while (!sessions.atEnd()) {
+                sessions.readNext();
+                if (!sessions.isStartElement() || sessions.name() != u"node") {
+                    continue;
+                }
+                const auto name = sessions.attributes().value(u"name");
+                if (name.isEmpty()) {
+                    continue;
+                }
+                auto *session = bus.objectRegisteredAt(QStringLiteral("/Sessions/") + name.toString());
+                if (session && session->inherits("Konsole::Session")
+                    && session->property("_chengyuColorScheme").toString() != m_plasmaTheme) {
+                    session->setProperty("_chengyuColorScheme", m_plasmaTheme);
+                    QMetaObject::invokeMethod(session, "profileChangeCommandReceived", Qt::DirectConnection, Q_ARG(QString, schemeCommand));
+                }
+            }
+        });
+    }
+
     void refreshMaterial()
     {
+        if (m_application == Application::Suite && qApp->property("_chengyuPreservePalette").toBool()) {
+            return;
+        }
         QScopedValueRollback refreshing(m_refreshingMaterial, true);
+        const QString previousTheme = m_plasmaTheme;
         readMaterial();
         const QString path = colorSchemePath();
         auto config = KSharedConfig::openConfig(path.isEmpty() ? QStringLiteral("kdeglobals") : path);
@@ -741,6 +844,9 @@ private:
             QApplication::setPalette(palette);
         }
         if (m_application == Application::Terminal && Chengyu::isSession()) {
+            if (m_plasmaTheme != previousTheme) {
+                updateTerminalColorScheme();
+            }
             for (auto *widget : QApplication::allWidgets()) {
                 updateTerminalGlass(widget);
             }
@@ -748,6 +854,13 @@ private:
         for (auto *window : QApplication::topLevelWidgets()) {
             if (isGlassWindow(window)) {
                 updateWindowMaterial(window);
+            }
+        }
+        if (m_application == Application::Suite) {
+            for (auto *window : QGuiApplication::topLevelWindows()) {
+                if (auto *quick = qobject_cast<QQuickWindow *>(window); isSuiteQuickWindow(quick)) {
+                    updateSuiteQuickWindow(quick);
+                }
             }
         }
     }
@@ -768,33 +881,13 @@ private:
     QColor m_sessionTint;
     bool m_glass = true;
     bool m_refreshingMaterial = false;
+    bool m_terminalSchemePending = false;
     KConfigWatcher::Ptr m_watcher;
     QTimer m_materialRefresh;
 };
 }
 
-class ChengyuStylePlugin : public QStylePlugin
+QStyle *Chengyu::createAppearanceStyle(Application application)
 {
-    Q_OBJECT
-    Q_PLUGIN_METADATA(IID QStyleFactoryInterface_iid FILE "style.json")
-
-public:
-    QStyle *create(const QString &key) override
-    {
-        if (key.compare(QStringLiteral("ChengyuTerminal"), Qt::CaseInsensitive) == 0) {
-            return new GlassStyle(GlassStyle::Application::Terminal);
-        }
-        if (key.compare(QStringLiteral("ChengyuSettings"), Qt::CaseInsensitive) == 0) {
-            return new GlassStyle(GlassStyle::Application::Settings);
-        }
-        if (key.compare(QStringLiteral("ChengyuDolphin"), Qt::CaseInsensitive) == 0) {
-            return new GlassStyle(GlassStyle::Application::Dolphin);
-        }
-        if (key.compare(QStringLiteral("ChengyuShell"), Qt::CaseInsensitive) == 0) {
-            return new GlassStyle(GlassStyle::Application::Shell);
-        }
-        return nullptr;
-    }
-};
-
-#include "style.moc"
+    return new GlassStyle(application);
+}

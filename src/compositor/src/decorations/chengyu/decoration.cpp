@@ -136,9 +136,9 @@ private:
         const auto theme = Chengyu::plasmaTheme();
         m_glass = Chengyu::isGlass(theme);
         const bool light = theme == u"chengyu-light";
-        m_tint = m_glass ? Chengyu::glassTint(theme == u"chengyu-light-glass")
-                        : Chengyu::solidTint(light);
-        m_foreground = light ? QColor(25, 35, 48) : Chengyu::glassForeground();
+        const bool lightGlass = theme == u"chengyu-light-glass";
+        m_tint = m_glass ? Chengyu::glassTint(lightGlass) : Chengyu::solidTint(light);
+        m_foreground = light ? QColor(25, 35, 48) : Chengyu::glassForeground(lightGlass);
         updateGeometry();
     }
 

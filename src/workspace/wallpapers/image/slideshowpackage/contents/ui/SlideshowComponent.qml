@@ -7,6 +7,7 @@
 */
 pragma ComponentBehavior: Bound
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -52,7 +53,7 @@ ColumnLayout {
             id: slideshowModeRow
             Kirigami.FormData.label: i18nd("plasma_wallpaper_org.kde.image", "Order:")
 
-            QQC2.ComboBox {
+            Chengyu.ComboBox {
                 id: slideshowModeComboBox
 
                 model: [

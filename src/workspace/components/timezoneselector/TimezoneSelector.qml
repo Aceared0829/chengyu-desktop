@@ -16,6 +16,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.workspace.timezoneselector as Workspace
 import org.kde.kirigamiaddons.components as Components
 import org.kde.kirigamiaddons.formcard as FormCard
+import Chengyu as Chengyu
 
 /**
  * @brief An element that shows all available timezones through a map and comboboxes, and allows you to select one.
@@ -279,7 +280,15 @@ Item {
             }
         }
 
+        Chengyu.GlassBackdrop {
+            anchors.fill: zoomButtons
+            anchors.margins: -Kirigami.Units.smallSpacing
+            visible: glass
+        }
+
         RowLayout {
+            id: zoomButtons
+
             spacing: Kirigami.Units.smallSpacing
             anchors {
                 right: parent.right
@@ -322,6 +331,7 @@ Item {
         }
 
         Components.FloatingToolBar {
+            id: mapToolbar
 
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Kirigami.Units.gridUnit
@@ -329,6 +339,18 @@ Item {
 
             width: mainLayout.implicitWidth
             height: mainLayout.implicitHeight + Kirigami.Units.largeSpacing * 2
+
+            Binding {
+                target: mapToolbar
+                property: "background"
+                value: mapToolbarBackdrop
+                when: mapToolbarBackdrop.glass
+            }
+
+            Chengyu.GlassBackdrop {
+                id: mapToolbarBackdrop
+                parent: null
+            }
 
             contentItem: RowLayout {
                 id: mainLayout
@@ -340,7 +362,7 @@ Item {
                     textFormat: Text.PlainText
                 }
 
-                QQC2.ComboBox {
+                Chengyu.ComboBox {
                     id: regionComboBox
                     Layout.rightMargin: Kirigami.Units.largeSpacing
                     model: [chooseText, ...regionsModel]
@@ -379,7 +401,7 @@ Item {
                     textFormat: Text.PlainText
                 }
 
-                QQC2.ComboBox {
+                Chengyu.ComboBox {
                     id: locationComboBox
 
                     visible: regionComboBox.currentText !== regionComboBox.chooseText

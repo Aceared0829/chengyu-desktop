@@ -6,6 +6,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 
+import Chengyu as Chengyu
 import QtQuick
 import QtQuick.Controls as QtControls2
 import QtQuick.Layouts
@@ -167,7 +168,7 @@ ColumnLayout {
             }
         }
 
-        QtControls2.ComboBox {
+        Chengyu.ComboBox {
             id: resizeComboBox
             Kirigami.FormData.label: i18ndc("plasma_wallpaper_org.kde.image", "@label:listbox", "Positioning:")
             model: [
@@ -214,7 +215,7 @@ ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             Kirigami.FormData.label: i18ndc("plasma_wallpaper_org.kde.image", "@label:listbox part of a sentence: 'Switch dynamic wallpapers [based on]'", "Switch dynamic wallpapers:")
 
-            QtControls2.ComboBox {
+            Chengyu.ComboBox {
                 valueRole: "dynamicMode"
                 textRole: "text"
                 model: [

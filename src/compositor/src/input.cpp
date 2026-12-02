@@ -1098,6 +1098,12 @@ public:
             return true;
         }
 
+        // Keypad navigation can use the same shortcuts as the cursor keys when Num Lock is off.
+        if (Chengyu::isSession() && event->modifiersRelevantForGlobalShortcuts == (Qt::MetaModifier | Qt::KeypadModifier)
+            && event->key >= Qt::Key_Left && event->key <= Qt::Key_Down) {
+            return shortcuts->processKey(Qt::MetaModifier, event->key, event->state);
+        }
+
         // XKB consumes Shift when a number-row key produces a symbol,
         // but Chengyu also binds Meta+Shift+digit to moving a window to a desktop.
         constexpr auto desktopModifiers = Qt::MetaModifier | Qt::ShiftModifier;
