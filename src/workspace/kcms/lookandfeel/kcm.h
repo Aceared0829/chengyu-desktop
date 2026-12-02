@@ -125,6 +125,7 @@ class KCMLookandFeel : public KQuickManagedConfigModule
     Q_PROPERTY(LookAndFeelSettings *settings READ settings CONSTANT)
     Q_PROPERTY(QStandardItemModel *model READ model CONSTANT)
     Q_PROPERTY(bool chengyuSession READ chengyuSession CONSTANT)
+    Q_PROPERTY(bool themeSaveFailed READ themeSaveFailed NOTIFY themeSaveFailedChanged)
 
     Q_PROPERTY(KLookAndFeelManager::Contents themeContents READ themeContents NOTIFY themeContentsChanged)
     Q_PROPERTY(KLookAndFeelManager::Contents selectedContents READ selectedContents WRITE setSelectedContents RESET resetSelectedContents NOTIFY
@@ -134,6 +135,7 @@ class KCMLookandFeel : public KQuickManagedConfigModule
 
 public:
     bool chengyuSession() const;
+    bool themeSaveFailed() const;
     enum Roles {
         PluginNameRole = Qt::UserRole + 1,
         ScreenshotRole,
@@ -194,6 +196,7 @@ public Q_SLOTS:
     void saveCurrentTheme(const QString &name, const QUrl &preview);
 
 Q_SIGNALS:
+    void themeSaveFailedChanged();
     void showConfirmation();
     void themeContentsChanged();
     void selectedContentsChanged();
@@ -205,6 +208,9 @@ private:
     void loadModel();
     int pluginIndex(const QString &pluginName) const;
 
+    void setThemeSaveFailed(bool failed);
+
+    bool m_themeSaveFailed = false;
     Chengyu::ShellPreview m_themePreview{QStringLiteral("previewChengyuTheme"), {QString()}};
     LookAndFeelData *const m_data;
     KLookAndFeelManager *const m_lnf;

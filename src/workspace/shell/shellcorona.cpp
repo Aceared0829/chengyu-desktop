@@ -7,9 +7,10 @@
     SPDX-License-Identifier: LGPL-2.0-or-later
 */
 
-#include "../../common/settings/proxyconfig.h"
+#include "../../common/settings/themepreviewstate.h"
 
 #include "shellcorona.h"
+#include "wallpaperpreview.h"
 #include "../../common/desktopshortcuts.h"
 
 #include "config-ktexteditor.h" // HAVE_KTEXTEDITOR
@@ -20,9 +21,12 @@
 #include <QDBusConnection>
 #include <QDBusMetaType>
 #include <QDebug>
+#include <QDir>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMenu>
+#include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickItemGrabResult>
 #include <QScreen>
@@ -1918,9 +1922,14 @@ QVariantMap ShellCorona::wallpaper(uint screenNum)
 
 void ShellCorona::setWallpaper(const QString &wallpaperPlugin, const QVariantMap &parameters, uint screenNum)
 {
+    applyWallpaper(wallpaperPlugin, parameters, screenNum);
+}
+
+bool ShellCorona::applyWallpaper(const QString &wallpaperPlugin, const QVariantMap &parameters, uint screenNum)
+{
     if (wallpaperPlugin.isEmpty()) {
         qCWarning(PLASMASHELL) << "setWallpaper: Missing wallpaperPlugin parameter";
-        return;
+        return false;
     }
 
     auto currentActivity = m_activityController->currentActivity();
@@ -1929,18 +1938,29 @@ void ShellCorona::setWallpaper(const QString &wallpaperPlugin, const QVariantMap
     Plasma::Containment *containment = containmentForScreen(screenNum, currentActivity, QString());
     if (!containment) {
         qCWarning(PLASMASHELL) << "setWallpaper: containment not found for screen" << screenNum << currentActivity;
-        return;
+        return false;
     }
 
+    if (!containment->config().config()->isConfigWritable(false)) {
+        return false;
+    }
+
+    std::unique_ptr<KConfigLoader> storedLoader;
+    std::unique_ptr<KConfigPropertyMap> storedOptions;
     KConfigPropertyMap *config = nullptr;
     if (wallpaperPlugin != containment->wallpaperPlugin()) {
         // we have to construct an independent ConfigPropertyMap when we want to configure wallpapers that are not the current one
         KPackage::Package pkg = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/Generic"));
         pkg.setDefaultPackageRoot(QStringLiteral(PLASMA_RELATIVE_DATA_INSTALL_DIR "/wallpapers"));
         pkg.setPath(wallpaperPlugin);
+        if (!pkg.isValid()) {
+            return false;
+        }
         QFile file(pkg.filePath("config", QStringLiteral("main.xml")));
         KConfigGroup cfg = containment->config().group(u"Wallpaper"_s).group(wallpaperPlugin);
-        config = new KConfigPropertyMap(new KConfigLoader(cfg, &file, this), this);
+        storedLoader = std::make_unique<KConfigLoader>(cfg, &file);
+        storedOptions = std::make_unique<KConfigPropertyMap>(storedLoader.get());
+        config = storedOptions.get();
     } else {
         // update current wallpaper to allow animations
         auto *wallpaperGraphicsObject = containment->property("wallpaperGraphicsObject").value<QObject *>();
@@ -1972,9 +1992,16 @@ void ShellCorona::setWallpaper(const QString &wallpaperPlugin, const QVariantMap
         config->writeConfig();
     }
     containment->setWallpaperPlugin(wallpaperPlugin);
-    containment->config().sync();
-
+    if (!containment->config().sync()) {
+        return false;
+    }
     Q_EMIT wallpaperChanged(screenNum);
+    return true;
+}
+
+QString ShellCorona::chengyuThemePreview() const
+{
+    return m_previewTheme;
 }
 
 bool ShellCorona::previewChengyuTheme(const QString &theme)
@@ -1989,133 +2016,67 @@ bool ShellCorona::previewChengyuTheme(const QString &theme)
         }
         return true;
     }
-    if (theme != u"chengyu-light" && theme != u"chengyu-dark" && !Chengyu::isGlass(theme)) {
+    if (!Chengyu::isPanelTheme(theme)) {
         return false;
     }
 
     if (!m_themePreview.owns(owner)) {
-        m_themePreview.reset();
-        const KConfig local(QStringLiteral("plasmarc"), KConfig::SimpleConfig);
-        const auto localGroup = local.group(QStringLiteral("Theme"));
-        m_themePreview.begin(owner, [this, hadOriginal = localGroup.hasKey("name"), original = localGroup.readEntry("name")] {
-            m_config->reparseConfiguration();
-            const KConfig local(QStringLiteral("plasmarc"), KConfig::SimpleConfig);
-            if (local.group(QStringLiteral("Theme")).readEntry("name", QString()) != m_previewTheme) {
-                return;
-            }
-            auto group = m_config->group(QStringLiteral("Theme"));
-            if (!hadOriginal) {
-                group.revertToDefault("name", KConfig::Notify);
-            } else {
-                group.writeEntry("name", original, KConfig::Notify);
-            }
-            group.sync();
+        m_themePreview.begin(owner, [this] {
+            m_previewTheme.clear();
+            Chengyu::setLocalThemePreview({});
+            Q_EMIT chengyuThemePreviewChanged({});
         });
     }
     m_previewTheme = theme;
-    m_config->reparseConfiguration();
-    auto group = m_config->group(QStringLiteral("Theme"));
-    group.writeEntry("name", theme, KConfig::Notify);
-    return group.sync();
+    Chengyu::setLocalThemePreview(theme);
+    Q_EMIT chengyuThemePreviewChanged(theme);
+    return true;
 }
 
-bool ShellCorona::previewWallpaperOptions(const QVariantMap &options, uint screen, bool allScreens)
+bool ShellCorona::previewWallpaperDrafts(const QVariantMap &drafts)
 {
     if (!calledFromDBus()) {
         return false;
     }
+
     const QString owner = message().service();
-    if (options.isEmpty()) {
+    if (drafts.isEmpty()) {
         if (m_wallpaperPreview.owns(owner)) {
             m_wallpaperPreview.reset();
         }
         return true;
     }
-
-    QList<QPointer<QObject>> items;
-    const auto activity = m_activityController->currentActivity();
-    for (auto *containment : containments()) {
-        if (containment->activity() != activity || containment->screen() == uint(-1)
-            || (!allScreens && uint(containment->screen()) != screen)
-            || containment->wallpaperPlugin() != u"org.kde.image") {
-            continue;
-        }
-        auto *item = containment->property("wallpaperGraphicsObject").value<QObject *>();
-        if (item && item->metaObject()->indexOfProperty("chengyuPreviewOptions") >= 0) {
-            items.append(item);
-        }
-    }
     if (!m_wallpaperPreview.owns(owner)) {
         m_wallpaperPreview.begin(owner, [this] {
             for (const auto &item : std::exchange(m_wallpaperPreviewItems, {})) {
-                if (item) {
-                    item->setProperty("chengyuPreviewOptions", QVariantMap());
-                }
+                delete item.data();
             }
         });
     }
-    for (const auto &item : m_wallpaperPreviewItems) {
-        if (item && !items.contains(item)) {
-            item->setProperty("chengyuPreviewOptions", QVariantMap());
-        }
-    }
-    for (const auto &item : items) {
-        item->setProperty("chengyuPreviewOptions", options);
-    }
-    m_wallpaperPreviewItems = std::move(items);
-    return true;
-}
 
-bool ShellCorona::previewProxyConfig(const QVariantMap &settings, bool save)
-{
-    if (!Chengyu::isSession() || !calledFromDBus()) {
-        return false;
-    }
-    const QString owner = message().service();
-    if (settings.isEmpty()) {
-        if (m_proxyPreview.owns(owner)) {
-            m_proxyPreview.reset();
+    const QString activity = m_activityController->currentActivity();
+    QMap<QString, QPointer<QQuickItem>> previews;
+    for (auto it = m_desktopViewForScreen.cbegin(); it != m_desktopViewForScreen.cend(); ++it) {
+        QScreen *screen = it.value()->screenToFollow();
+        if (!screen || !drafts.contains(screen->name())) {
+            continue;
         }
-        return !save;
-    }
-    if (!m_proxyPreview.owns(owner)) {
-        m_proxyPreview.reset();
-        const KConfig local(Chengyu::proxyConfigFile, KConfig::SimpleConfig);
-        const auto group = local.group(Chengyu::proxyConfigGroup);
-        QMap<QString, QByteArray> original;
-        for (auto it = Chengyu::proxyDefaults.cbegin(); it != Chengyu::proxyDefaults.cend(); ++it) {
-            if (group.hasKey(it.key())) {
-                original.insert(it.key(), group.readEntry(it.key(), QByteArray()));
+        const auto draft = qdbus_cast<QVariantMap>(drafts.value(screen->name()));
+        const QString plugin = draft.value(QStringLiteral("plugin")).toString();
+        const auto options = qdbus_cast<QVariantMap>(draft.value(QStringLiteral("options")));
+        auto *containment = containmentForScreen(it.key(), activity, QString());
+        if (containment) {
+            const auto preview = Chengyu::updateWallpaperPreview(containment, plugin, options, m_wallpaperPreviewItems.take(screen->name()));
+            if (preview) {
+                previews.insert(screen->name(), preview);
             }
         }
-        m_proxyPreview.begin(owner, [this, original] {
-            KConfig config(Chengyu::proxyConfigFile, KConfig::NoGlobals);
-            auto group = config.group(Chengyu::proxyConfigGroup);
-            for (auto it = m_previewProxySettings.cbegin(); it != m_previewProxySettings.cend(); ++it) {
-                if (group.readEntry(it.key(), Chengyu::proxyDefaults.value(it.key())) != it.value()) {
-                    continue;
-                }
-                if (original.contains(it.key())) {
-                    group.writeEntry(it.key(), original.value(it.key()));
-                } else {
-                    group.revertToDefault(it.key());
-                }
-            }
-            m_previewProxySettings.clear();
-            if (group.sync()) {
-                Chengyu::reloadProxyConfig();
-            }
-        });
     }
-    if (!Chengyu::writeProxyConfig(settings)) {
-        return false;
+
+    for (const auto &item : std::exchange(m_wallpaperPreviewItems, std::move(previews))) {
+        delete item.data();
     }
-    m_previewProxySettings.insert(settings);
-    if (save) {
-        m_proxyPreview.commit();
-        m_previewProxySettings.clear();
-    }
-    return true;
+    return !m_wallpaperPreviewItems.isEmpty();
 }
 
 QString ShellCorona::evaluateScript(const QString &script)

@@ -5,6 +5,7 @@
 */
 
 #include "containmentconfigview.h"
+#include "wallpaperpreview.h"
 #include "config-workspace.h"
 #include "currentcontainmentactionsmodel.h"
 #include "shellcorona.h"
@@ -58,9 +59,7 @@ ContainmentConfigView::ContainmentConfigView(Plasma::Containment *cont, QWindow 
 
 ContainmentConfigView::~ContainmentConfigView()
 {
-    if (m_previewWallpaper) {
-        m_previewWallpaper->setProperty("chengyuPreviewOptions", QVariantMap());
-    }
+    delete m_previewWallpaper.data();
 }
 
 void ContainmentConfigView::init()
@@ -174,17 +173,7 @@ QString ContainmentConfigView::currentWallpaper() const
 
 void ContainmentConfigView::previewWallpaperOptions(const QVariantMap &options)
 {
-    auto *item = m_containment->property("wallpaperGraphicsObject").value<QObject *>();
-    if (m_previewWallpaper && (m_previewWallpaper != item || options.isEmpty())) {
-        m_previewWallpaper->setProperty("chengyuPreviewOptions", QVariantMap());
-        m_previewWallpaper.clear();
-    }
-    if (!options.isEmpty() && item && m_currentWallpaperPlugin == u"org.kde.image"
-        && m_containment->wallpaperPlugin() == m_currentWallpaperPlugin
-        && item->metaObject()->indexOfProperty("chengyuPreviewOptions") >= 0) {
-        m_previewWallpaper = item;
-        item->setProperty("chengyuPreviewOptions", options);
-    }
+    m_previewWallpaper = Chengyu::updateWallpaperPreview(m_containment, m_currentWallpaperPlugin, options, m_previewWallpaper);
 }
 
 void ContainmentConfigView::setCurrentWallpaper(const QString &wallpaperPlugin)
@@ -213,27 +202,19 @@ void ContainmentConfigView::setCurrentWallpaper(const QString &wallpaperPlugin)
     Q_EMIT wallpaperConfigurationChanged();
 }
 
-void ContainmentConfigView::applyWallpaper()
+bool ContainmentConfigView::applyWallpaper(const QVariantMap &options)
 {
-    QVariantMap params;
-    for (const auto &key : m_currentWallpaperConfig->keys()) {
-        if (key.endsWith(QLatin1String("Default"))) {
-            continue;
-        }
-        const QVariant value = m_currentWallpaperConfig->value(key); // https://bugreports.qt.io/browse/QTBUG-130038
-        if (value.isValid()) {
-            params.insert(key, value);
+    auto *shell = static_cast<ShellCorona *>(m_containment->corona());
+    if (!shell->applyWallpaper(m_currentWallpaperPlugin, options, m_containment->screen())) {
+        return false;
+    }
+    if (m_currentWallpaperConfig) {
+        for (auto it = options.cbegin(); it != options.cend(); ++it) {
+            m_currentWallpaperConfig->insert(it.key(), it.value());
         }
     }
-
-    if (m_currentWallpaperPlugin == QLatin1String("org.kde.image")) {
-        params.insert(u"Image"_s, m_currentWallpaperConfig->value(u"Image"_s));
-        params.remove(u"PreviewImage"_s);
-    }
-
-    auto shell = static_cast<ShellCorona *>(m_containment->corona());
-    shell->setWallpaper(m_currentWallpaperPlugin, params, m_containment->screen());
     previewWallpaperOptions({});
+    return true;
 }
 
 void ContainmentConfigView::onWallpaperChanged(uint /*screenIdx*/)

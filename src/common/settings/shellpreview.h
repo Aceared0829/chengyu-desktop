@@ -4,21 +4,10 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
-#include <QDBusReply>
+#include <utility>
 
 namespace Chengyu
 {
-inline bool shellPreview(const QString &method, const QVariantList &arguments)
-{
-    auto request = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"),
-                                                  QStringLiteral("/PlasmaShell"),
-                                                  QStringLiteral("org.kde.PlasmaShell"),
-                                                  method);
-    request.setArguments(arguments);
-    const QDBusReply<bool> reply = QDBusConnection::sessionBus().call(request, QDBus::Block, 1500);
-    return reply.isValid() && reply.value();
-}
-
 class ShellPreview
 {
     Q_DISABLE_COPY_MOVE(ShellPreview)
@@ -35,31 +24,30 @@ public:
         reset();
     }
 
-    bool update(const QVariantList &arguments)
+    void update(const QVariantList &arguments)
     {
-        const bool accepted = shellPreview(m_method, arguments);
-        m_active = m_active || accepted;
-        return accepted;
-    }
-
-    bool commit(const QVariantList &arguments)
-    {
-        const bool accepted = shellPreview(m_method, arguments);
-        if (accepted) {
-            m_active = false;
-        }
-        return accepted;
+        m_active = send(arguments) || m_active;
     }
 
     void reset()
     {
-        if (m_active) {
-            shellPreview(m_method, m_resetArguments);
-            m_active = false;
+        if (std::exchange(m_active, false)) {
+            send(m_resetArguments);
         }
     }
 
 private:
+    bool send(const QVariantList &arguments) const
+    {
+        auto request = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"),
+                                                      QStringLiteral("/PlasmaShell"),
+                                                      QStringLiteral("org.kde.PlasmaShell"),
+                                                      m_method);
+        request.setAutoStartService(false);
+        request.setArguments(arguments);
+        return QDBusConnection::sessionBus().send(request);
+    }
+
     const QString m_method;
     const QVariantList m_resetArguments;
     bool m_active = false;

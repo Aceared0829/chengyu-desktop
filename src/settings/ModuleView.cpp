@@ -15,6 +15,7 @@
 #include <QKeyEvent>
 #include <QLoggingCategory>
 #include <QMap>
+#include <QMetaProperty>
 #include <QPainter>
 #include <QPushButton>
 #include <QScrollArea>
@@ -290,6 +291,12 @@ void ModuleView::addModule(MenuItem *item, const QStringList &args)
         kcm->load();
         connect(kcm, &KCModule::needsSaveChanged, this, &ModuleView::stateChanged);
         connect(kcm, &KCModule::buttonsChanged, this, &ModuleView::updateButtons);
+        const int applyPropertyIndex = kcm->metaObject()->indexOfProperty("chengyuCanApply");
+        if (applyPropertyIndex >= 0) {
+            const auto notify = kcm->metaObject()->property(applyPropertyIndex).notifySignal();
+            const auto update = metaObject()->method(metaObject()->indexOfSlot("updateButtons()"));
+            connect(kcm, notify, this, update);
+        }
         connect(kcm, &KCModule::representsDefaultsChanged, this, [this, kcm]() {
             if (kcm == d->mPages.value(d->mPageWidget->currentPage()) && kcm->buttons() & d->mButtonMask & KCModule::Default) {
                 d->mDefault->setEnabled(!kcm->representsDefaults());
@@ -351,6 +358,13 @@ void ModuleView::updatePageIconHeader(KPageWidgetItem *page)
     }
 }
 
+// Modules can keep an invalid draft dirty while disabling Apply.
+static bool canApply(const KCModule *module)
+{
+    const QVariant value = module->property("chengyuCanApply");
+    return !value.isValid() || value.toBool();
+}
+
 bool ModuleView::resolveChanges()
 {
     KCModule *kcm = d->mPages.value(d->mPageWidget->currentPage());
@@ -363,18 +377,23 @@ bool ModuleView::resolveChanges(KCModule *kcm)
         return true;
     }
 
-    // if we are already resolving changes handle it like a cancel
     if (d->mResolvingChangesDialog) {
-        d->mResolvingChangesDialog->reject();
+        return false;
     }
 
     // Let the user decide
-    d->mResolvingChangesDialog = new KMessageDialog(KMessageDialog::WarningTwoActionsCancel,
-                                                    i18n("The current page has unsaved changes.\n"
-                                                         "Apply the changes or discard them?"),
-                                                    this);
+    const bool applyAvailable = canApply(kcm);
+    d->mResolvingChangesDialog =
+        new KMessageDialog(applyAvailable ? KMessageDialog::WarningTwoActionsCancel : KMessageDialog::WarningContinueCancel,
+                           applyAvailable ? i18n("The current page has unsaved changes.\nApply the changes or discard them?")
+                                          : i18n("The current page has changes that cannot be applied. Discard them?"),
+                           this);
     d->mResolvingChangesDialog->setAttribute(Qt::WA_DeleteOnClose);
-    d->mResolvingChangesDialog->setButtons(KStandardGuiItem::apply(), KStandardGuiItem::discard(), KStandardGuiItem::cancel());
+    if (applyAvailable) {
+        d->mResolvingChangesDialog->setButtons(KStandardGuiItem::apply(), KStandardGuiItem::discard(), KStandardGuiItem::cancel());
+    } else {
+        d->mResolvingChangesDialog->setButtons(KStandardGuiItem::discard(), KGuiItem(), KStandardGuiItem::cancel());
+    }
     d->mResolvingChangesDialog->setCaption(i18n("Apply Settings"));
     d->mResolvingChangesDialog->setIcon(QIcon()); // Use default message box warning icon.
     int result = d->mResolvingChangesDialog->exec();
@@ -382,8 +401,10 @@ bool ModuleView::resolveChanges(KCModule *kcm)
 
     switch (result) {
     case KMessageDialog::PrimaryAction:
-        moduleSave(kcm);
-        return true;
+        if (applyAvailable) {
+            return moduleSave(kcm);
+        }
+        [[fallthrough]];
     case KMessageDialog::SecondaryAction:
         kcm->load();
         return true;
@@ -417,10 +438,17 @@ void ModuleView::saveActiveModule()
     moduleSave(moduleProxy);
 }
 
-void ModuleView::moduleSave(KCModule *module)
+bool ModuleView::moduleSave(KCModule *module)
 {
+    if (!canApply(module)) {
+        return false;
+    }
     module->save();
+    if (module->needsSave()) {
+        return false;
+    }
     Q_EMIT moduleSaved();
+    return true;
 }
 
 void ModuleView::moduleLoad()
@@ -540,7 +568,7 @@ void ModuleView::updateButtons()
 
     d->mDefault->setEnabled(!defaulted);
     d->mDefault->setVisible(buttons & KCModule::Default);
-    d->mApply->setEnabled(change);
+    d->mApply->setEnabled(change && canApply(activeModule));
     d->mApply->setVisible(buttons & KCModule::Apply);
     d->mReset->setEnabled(change);
     d->mReset->setVisible(buttons & KCModule::Apply);

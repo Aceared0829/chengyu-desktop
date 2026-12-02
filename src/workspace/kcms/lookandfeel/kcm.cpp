@@ -502,6 +502,7 @@ void KCMLookandFeel::defaults()
 
 void KCMLookandFeel::previewChengyuTheme(const QString &id)
 {
+    setThemeSaveFailed(false);
     if (!chengyuSession() || !Chengyu::isTheme(id) || pluginIndex(id) < 0) {
         return;
     }
@@ -514,8 +515,22 @@ void KCMLookandFeel::previewChengyuTheme(const QString &id)
     }
 }
 
+bool KCMLookandFeel::themeSaveFailed() const
+{
+    return m_themeSaveFailed;
+}
+
+void KCMLookandFeel::setThemeSaveFailed(bool failed)
+{
+    if (m_themeSaveFailed != failed) {
+        m_themeSaveFailed = failed;
+        Q_EMIT themeSaveFailedChanged();
+    }
+}
+
 void KCMLookandFeel::load()
 {
+    setThemeSaveFailed(false);
     m_themePreview.reset();
     KQuickManagedConfigModule::load();
 }
@@ -529,13 +544,16 @@ void KCMLookandFeel::save()
 
     const auto id = settings()->lookAndFeelPackage();
     auto package = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/LookAndFeel"), id);
-    if (!settings()->isSaveNeeded() || !Chengyu::isTheme(id) || package.metadata().pluginId() != id) {
+    if (!settings()->isSaveNeeded()) {
+        return;
+    }
+    if (!Chengyu::isTheme(id) || package.metadata().pluginId() != id
+        || !m_lnf->saveChengyuPreset(package) || !settings()->save()) {
+        setThemeSaveFailed(true);
         return;
     }
     KQuickManagedConfigModule::save();
-    m_lnf->save(package, KLookAndFeelManager::Colors | KLookAndFeelManager::Icons | KLookAndFeelManager::PlasmaTheme
-                | KLookAndFeelManager::WindowDecoration | KLookAndFeelManager::TitlebarLayout
-                | KLookAndFeelManager::Cursors | KLookAndFeelManager::SplashScreen | KLookAndFeelManager::BlendChanges);
+    setThemeSaveFailed(false);
     m_themePreview.reset();
 }
 

@@ -21,6 +21,8 @@ QQC2.StackView {
     required property size sourceSize
     required property /*WallpaperItem*/ QtObject wallpaperInterface // weaker type to support mock object in autotests
 
+    property var dayNightConfiguration: null
+
     readonly property alias mediaProxy: mediaProxy
     readonly property url modelImage: mediaProxy.modelImage
     property bool forceImageAnimation: false
@@ -104,6 +106,8 @@ QQC2.StackView {
         // Only pass forceImageAnimation for AnimatedImageComponent
         if (mediaProxy.backgroundType === Wallpaper.BackgroundType.AnimatedImage) {
             properties.forceImageAnimation = view.forceImageAnimation;
+        } else if (mediaProxy.backgroundType === Wallpaper.BackgroundType.DayNight) {
+            properties.scheduleConfiguration = view.dayNightConfiguration;
         }
         pendingImage = baseImage.createObject(view, properties);
 

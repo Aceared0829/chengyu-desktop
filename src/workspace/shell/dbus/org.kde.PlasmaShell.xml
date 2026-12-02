@@ -47,19 +47,24 @@
       <arg name="theme" type="s" direction="in"/>
       <arg name="accepted" type="b" direction="out"/>
     </method>
-    <method name="previewWallpaperOptions">
-      <arg name="options" type="a{sv}" direction="in"/>
-      <arg name="screen" type="u" direction="in"/>
-      <arg name="allScreens" type="b" direction="in"/>
+    <method name="previewWallpaperDrafts">
+      <arg name="drafts" type="a{sv}" direction="in"/>
       <arg name="accepted" type="b" direction="out"/>
       <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
     </method>
-    <method name="previewProxyConfig">
-      <arg name="settings" type="a{sv}" direction="in"/>
-      <arg name="save" type="b" direction="in"/>
-      <arg name="accepted" type="b" direction="out"/>
-      <annotation name="org.qtproject.QtDBus.QtTypeName.In0" value="QVariantMap"/>
+    <method name="applyWallpaper">
+      <arg name="wallpaperPlugin" type="s" direction="in"/>
+      <arg name="parameters" type="a{sv}" direction="in"/>
+      <arg name="screenNum" type="u" direction="in"/>
+      <arg name="saved" type="b" direction="out"/>
+      <annotation name="org.qtproject.QtDBus.QtTypeName.In1" value="QVariantMap"/>
     </method>
+    <method name="chengyuThemePreview">
+      <arg name="theme" type="s" direction="out"/>
+    </method>
+    <signal name="chengyuThemePreviewChanged">
+      <arg name="theme" type="s" direction="out"/>
+    </signal>
     <signal name="shellChanged">
       <arg name="shell" type="s" direction="out"/>
     </signal>

@@ -21,8 +21,12 @@
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QDBusPendingReply>
+#include <QDir>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QStyle>
 #include <QStyleFactory>
 #include <algorithm>
@@ -354,11 +358,14 @@ void KLookAndFeelManager::writeNewDefaults(KConfigGroup &group,
                                            KConfig::WriteConfigFlags writeFlags)
 {
     defaultGroup.writeEntry(key, value, writeFlags);
-    defaultGroup.sync();
+    if (!defaultGroup.sync()) {
+        m_saveSucceeded = false;
+        return;
+    }
 
     if (m_mode == Mode::Apply) {
         group.revertToDefault(key, writeFlags);
-        group.sync();
+        m_saveSucceeded = group.sync() && m_saveSucceeded;
     }
 }
 
@@ -395,8 +402,28 @@ QString KLookAndFeelManager::colorSchemeFile(const QString &schemeName) const
     return {};
 }
 
-void KLookAndFeelManager::save(const KPackage::Package &package, Contents applyMask)
+bool KLookAndFeelManager::saveChengyuPreset(const KPackage::Package &package)
 {
+    const auto files = {u"kdeglobals"_s, u"plasmarc"_s, u"kwinrc"_s, u"kcminputrc"_s, u"ksplashrc"_s};
+    const auto defaults = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdedefaults"_s;
+    if (!QDir().mkpath(defaults)) {
+        return false;
+    }
+    for (const auto &file : files) {
+        if (!KConfig(file).isConfigWritable(false) || !configDefaults(file).isConfigWritable(false)) {
+            return false;
+        }
+    }
+    const QFileInfo marker(defaults + u"/package"_s);
+    if (marker.exists() && (!marker.isFile() || !marker.isWritable())) {
+        return false;
+    }
+    return save(package, Colors | Icons | PlasmaTheme | WindowDecoration | TitlebarLayout | Cursors | SplashScreen | BlendChanges);
+}
+
+bool KLookAndFeelManager::save(const KPackage::Package &package, Contents applyMask)
+{
+    m_saveSucceeded = true;
     // The items to apply are the package contents filtered with the user selection mask
     const QString packageId = package.metadata().pluginId();
     const Contents itemsToApply = packageContents(package) & applyMask;
@@ -550,12 +577,20 @@ void KLookAndFeelManager::save(const KPackage::Package &package, Contents applyM
             }
         }
 
-        QFile packageFile(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QLatin1String("/kdedefaults/package"));
-        packageFile.open(QIODevice::WriteOnly);
-        packageFile.write(packageId.toUtf8());
-
+        if (!m_saveSucceeded) {
+            return false;
+        }
+        const auto path = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdedefaults"_s;
+        if (!QDir().mkpath(path)) {
+            return false;
+        }
+        QSaveFile packageFile(path + u"/package"_s);
+        const auto packageData = packageId.toUtf8();
+        if (!packageFile.open(QIODevice::WriteOnly) || packageFile.write(packageData) != packageData.size() || !packageFile.commit()) {
+            return false;
+        }
         if (m_mode == Mode::Defaults) {
-            return;
+            return true;
         }
     }
     // Reload KWin if something changed, but only once.
@@ -563,6 +598,7 @@ void KLookAndFeelManager::save(const KPackage::Package &package, Contents applyM
         QDBusMessage message = QDBusMessage::createSignal(QStringLiteral("/KWin"), QStringLiteral("org.kde.KWin"), QStringLiteral("reloadConfig"));
         QDBusConnection::sessionBus().send(message);
     }
+    return true;
 }
 
 bool KLookAndFeelManager::remove(const KPackage::Package &package, KLookAndFeelManager::Contents contentsMask)

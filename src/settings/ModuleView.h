@@ -169,13 +169,13 @@ public Q_SLOTS:
 private:
     bool resolveChanges(KCModule *currentProxy);
     void addModule(MenuItem *item, const QStringList &args);
-    void moduleSave(KCModule *module);
+    bool moduleSave(KCModule *module);
     void updatePageIconHeader(KPageWidgetItem *page);
-    void updateButtons();
     bool eventFilter(QObject *watched, QEvent *event) override;
     void updateScrollAreaFocusPolicy();
 
 private Q_SLOTS:
+    void updateButtons();
     void activeModuleChanged(KPageWidgetItem *current, KPageWidgetItem *previous);
     void stateChanged();
     void authStatusChanged(KAuth::Action::AuthStatus status);

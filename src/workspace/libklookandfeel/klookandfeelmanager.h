@@ -65,7 +65,8 @@ public:
      * Apply the theme represented by @p package. Effects depend upon the Mode of this object.
      * @p applyMask filters the package contents that will be applied.
      */
-    void save(const KPackage::Package &package, Contents applyMask = AllSettings);
+    bool save(const KPackage::Package &package, Contents applyMask = AllSettings);
+    bool saveChengyuPreset(const KPackage::Package &package);
     bool remove(const KPackage::Package &package, Contents contentsMask = Empty);
 
     Contents packageContents(const KPackage::Package &package) const;
@@ -120,6 +121,7 @@ private:
 
     Mode m_mode = Mode::Apply;
     bool m_fontsChanged : 1;
+    bool m_saveSucceeded : 1 = true;
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(KLookAndFeelManager::Contents)

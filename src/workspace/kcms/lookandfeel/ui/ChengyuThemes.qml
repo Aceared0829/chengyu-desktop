@@ -11,38 +11,48 @@ KCM.SimpleKCM {
 
     Item {
         width: parent.width
-        implicitHeight: presets.implicitHeight + 2 * Kirigami.Units.largeSpacing
+        implicitHeight: content.implicitHeight + 2 * Kirigami.Units.largeSpacing
 
-        GridLayout {
-            id: presets
+        ColumnLayout {
+            id: content
 
             anchors.top: parent.top
             anchors.topMargin: Kirigami.Units.largeSpacing
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.max(0, Math.min(parent.width - 4 * Kirigami.Units.largeSpacing, 34 * Kirigami.Units.gridUnit))
-            columns: width >= 21 * Kirigami.Units.gridUnit ? 2 : 1
-            uniformCellWidths: true
-            columnSpacing: Kirigami.Units.largeSpacing
-            rowSpacing: Kirigami.Units.largeSpacing
-
-            Controls.ButtonGroup {
-                id: themes
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                visible: kcm.themeSaveFailed
+                type: Kirigami.MessageType.Error
+                text: i18n("Could not save the theme.")
             }
 
-            Repeater {
-                model: kcm.model
+            GridLayout {
+                Layout.fillWidth: true
+                columns: width >= 21 * Kirigami.Units.gridUnit ? 2 : 1
+                uniformCellWidths: true
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.largeSpacing
 
-                ChengyuThemeCard {
-                    required property var model
+                Controls.ButtonGroup {
+                    id: themes
+                }
 
-                    Layout.fillWidth: true
-                    text: model.display
-                    light: model.chengyuPreview.light
-                    surface: model.chengyuPreview.surface
-                    edge: model.chengyuPreview.edge
-                    checked: model.pluginName === kcm.settings.lookAndFeelPackage
-                    Controls.ButtonGroup.group: themes
-                    onClicked: kcm.previewChengyuTheme(model.pluginName)
+                Repeater {
+                    model: kcm.model
+
+                    ChengyuThemeCard {
+                        required property var model
+
+                        Layout.fillWidth: true
+                        text: model.display
+                        light: model.chengyuPreview.light
+                        surface: model.chengyuPreview.surface
+                        edge: model.chengyuPreview.edge
+                        checked: model.pluginName === kcm.settings.lookAndFeelPackage
+                        Controls.ButtonGroup.group: themes
+                        onClicked: kcm.previewChengyuTheme(model.pluginName)
+                    }
                 }
             }
         }

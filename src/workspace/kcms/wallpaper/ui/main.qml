@@ -77,6 +77,13 @@ Kirigami.ScrollablePage {
 
         spacing: 0
 
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: kcm.saveError.length > 0
+            text: kcm.saveError
+            type: Kirigami.MessageType.Error
+        }
+
         ScreenView {
             visible: !kcm.allScreens && kcm.screens.length > 1
 
@@ -149,6 +156,15 @@ Kirigami.ScrollablePage {
                 enabled: main.currentItem?.hasOwnProperty("saveConfig") ?? false
                 target: kcm
                 function onSettingsSaved() { main.currentItem.saveConfig(); }
+            }
+
+            Connections {
+                target: kcm
+                function onSettingsDiscarded() {
+                    if (main.currentItem) {
+                        main.loadSourceFile()
+                    }
+                }
             }
 
             Connections {

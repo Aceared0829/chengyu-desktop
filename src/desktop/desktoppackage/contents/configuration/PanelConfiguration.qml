@@ -185,12 +185,15 @@ ColumnLayout {
                                  panel.location === PlasmaCore.Types.RightEdge ? "arrow-right" :
                                  panel.location === PlasmaCore.Types.LeftEdge ? "arrow-left": "arrow-down")
                 onClicked: {
-                    setPositionButton.checked = !setPositionButton.checked
-                    setPositionButton.forceActiveFocus()
+                    if (setPositionButton.enabled) {
+                        setPositionButton.checked = !setPositionButton.checked
+                        setPositionButton.forceActiveFocus()
+                    }
                 }
             }
             PC3.Button {
                 id: setPositionButton
+                enabled: !panel.settingsPreviewDirty
                 Layout.minimumHeight: transparencyBox.height
                 Layout.minimumWidth: positionRepresentation.width
                 Layout.alignment: Qt.AlignHCenter
@@ -559,7 +562,7 @@ ColumnLayout {
 
     Instantiator {
         id: dialogInstantiator
-        active: setPositionButton.checked || clonePanelButton.checked
+        active: (setPositionButton.checked || clonePanelButton.checked) && !panel.settingsPreviewDirty
         asynchronous: true
         model: Application.screens
         Item {
@@ -687,6 +690,33 @@ ColumnLayout {
         }
     }
 
+    Kirigami.InlineMessage {
+        id: panelSaveError
+        Layout.fillWidth: true
+        visible: false
+        type: Kirigami.MessageType.Error
+        text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "Could not save the panel settings.")
+    }
+
+    RowLayout {
+        Layout.alignment: Qt.AlignRight
+
+        PC3.Button {
+            text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Discard")
+            enabled: panel.settingsPreviewDirty
+            onClicked: {
+                panel.discardSettingsPreview()
+                panelSaveError.visible = false
+            }
+        }
+
+        PC3.Button {
+            text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Apply")
+            enabled: panel.settingsPreviewDirty
+            onClicked: panelSaveError.visible = !panel.applySettingsPreview()
+        }
+    }
+
     PlasmaExtras.PlasmoidHeading {
         position: PlasmaExtras.PlasmoidHeading.Footer
         Layout.topMargin: Kirigami.Units.smallSpacing
@@ -715,6 +745,7 @@ ColumnLayout {
 
             PC3.ToolButton {
                 id: clonePanelButton
+                enabled: !panel.settingsPreviewDirty
                 text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button Clone the panel", "Clone Panel")
                 icon.name: "edit-copy-symbolic"
                 checkable: true

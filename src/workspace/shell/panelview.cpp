@@ -215,8 +215,11 @@ void PanelView::setAlignment(Qt::Alignment alignment)
 
     m_alignment = alignment;
     // alignment is not resolution dependent, doesn't save to Defaults
-    resolutionIndependentConfig().writeEntry("alignment", (int)m_alignment);
+    if (!m_savedSettings) {
+        resolutionIndependentConfig().writeEntry("alignment", (int)m_alignment);
+    }
     Q_EMIT alignmentChanged();
+    Q_EMIT settingsPreviewChanged();
     positionPanel();
 }
 
@@ -242,11 +245,14 @@ void PanelView::setOffset(int offset)
     }
 
     m_offset = offset;
-    resolutionDependentConfig().writeEntry("offset", m_offset);
-    configDefaults().writeEntry("offset", m_offset);
+    if (!m_savedSettings) {
+        resolutionDependentConfig().writeEntry("offset", m_offset);
+        configDefaults().writeEntry("offset", m_offset);
+        m_corona->requestApplicationConfigSync();
+    }
     positionPanel();
     Q_EMIT offsetChanged();
-    m_corona->requestApplicationConfigSync();
+    Q_EMIT settingsPreviewChanged();
     Q_EMIT m_corona->availableScreenRegionChanged(containment()->screen());
 }
 
@@ -282,10 +288,13 @@ void PanelView::setThickness(int value)
 
     m_thickness = value;
     Q_EMIT thicknessChanged();
+    Q_EMIT settingsPreviewChanged();
 
     // For thickness, always use the default thickness value for horizontal/vertical panel
-    configDefaults().writeEntry("thickness", value);
-    m_corona->requestApplicationConfigSync();
+    if (!m_savedSettings) {
+        configDefaults().writeEntry("thickness", value);
+        m_corona->requestApplicationConfigSync();
+    }
     positionAndResizePanel();
 }
 
@@ -320,11 +329,14 @@ void PanelView::setMaximumLength(int length)
         setMinimumLength(length);
     }
 
-    resolutionDependentConfig().writeEntry("maxLength", length);
-    configDefaults().writeEntry("maxLength", length);
+    if (!m_savedSettings) {
+        resolutionDependentConfig().writeEntry("maxLength", length);
+        configDefaults().writeEntry("maxLength", length);
+        m_corona->requestApplicationConfigSync();
+    }
     m_maxLength = length;
     Q_EMIT maximumLengthChanged();
-    m_corona->requestApplicationConfigSync();
+    Q_EMIT settingsPreviewChanged();
 
     positionAndResizePanel();
 }
@@ -344,11 +356,14 @@ void PanelView::setMinimumLength(int length)
         setMaximumLength(length);
     }
 
-    resolutionDependentConfig().writeEntry("minLength", length);
-    configDefaults().writeEntry("minLength", length);
+    if (!m_savedSettings) {
+        resolutionDependentConfig().writeEntry("minLength", length);
+        configDefaults().writeEntry("minLength", length);
+        m_corona->requestApplicationConfigSync();
+    }
     m_minLength = length;
     Q_EMIT minimumLengthChanged();
-    m_corona->requestApplicationConfigSync();
+    Q_EMIT settingsPreviewChanged();
 
     positionAndResizePanel();
 }
@@ -365,11 +380,12 @@ void PanelView::setFloating(bool floating)
     }
 
     m_floating = floating;
-    if (hasConfig()) {
+    if (!m_savedSettings && hasConfig()) {
         resolutionIndependentConfig().writeEntry("floating", (int)floating);
         m_corona->requestApplicationConfigSync();
     }
     Q_EMIT floatingChanged();
+    Q_EMIT settingsPreviewChanged();
 
     updateFloating();
     updateEnabledBorders();
@@ -388,11 +404,12 @@ void PanelView::setFloatingApplets(bool floatingApplets)
     }
 
     m_floatingApplets = floatingApplets;
-    if (hasConfig()) {
+    if (!m_savedSettings && hasConfig()) {
         resolutionIndependentConfig().writeEntry("floatingApplets", (int)floatingApplets);
         m_corona->requestApplicationConfigSync();
     }
     Q_EMIT floatingAppletsChanged();
+    Q_EMIT settingsPreviewChanged();
 }
 
 int PanelView::minThickness() const
@@ -459,7 +476,7 @@ void PanelView::setVisibilityMode(PanelView::VisibilityMode mode)
         connect(containment(), &Plasma::Applet::activated, this, &PanelView::showTemporarily);
     }
 
-    if (hasConfig()) {
+    if (!m_savedSettings && hasConfig()) {
         // panelVisibility is not resolution dependent, don't write to Defaults
         resolutionIndependentConfig().writeEntry("panelVisibility", (int)mode);
         m_corona->requestApplicationConfigSync();
@@ -468,6 +485,7 @@ void PanelView::setVisibilityMode(PanelView::VisibilityMode mode)
     updateExclusiveZone();
 
     Q_EMIT visibilityModeChanged();
+    Q_EMIT settingsPreviewChanged();
 
     restoreAutoHide();
 }
@@ -507,11 +525,12 @@ void PanelView::setOpacityMode(PanelView::OpacityMode mode)
 {
     if (!builtinAppearance() && m_opacityMode != mode) {
         m_opacityMode = mode;
-        if (hasConfig()) {
+        if (!m_savedSettings && hasConfig()) {
             resolutionIndependentConfig().writeEntry("panelOpacity", (int)mode);
             m_corona->requestApplicationConfigSync();
         }
         Q_EMIT opacityModeChanged();
+        Q_EMIT settingsPreviewChanged();
     }
 }
 
@@ -519,11 +538,12 @@ void PanelView::setLengthMode(PanelView::LengthMode mode)
 {
     if (m_lengthMode != mode) {
         m_lengthMode = mode;
-        if (hasConfig()) {
+        if (!m_savedSettings && hasConfig()) {
             resolutionIndependentConfig().writeEntry("panelLengthMode", (int)mode);
             m_corona->requestApplicationConfigSync();
         }
         Q_EMIT lengthModeChanged();
+        Q_EMIT settingsPreviewChanged();
         positionAndResizePanel();
         Q_EMIT m_corona->availableScreenRegionChanged(containment()->screen());
     }
@@ -821,8 +841,100 @@ QSize PanelView::preferredSize() const
     return targetSize;
 }
 
+PanelView::PanelSettings PanelView::currentPanelSettings() const
+{
+    return {m_alignment, m_offset, m_thickness, m_minLength, m_maxLength, m_floating, m_floatingApplets, m_visibilityMode, m_opacityMode, m_lengthMode};
+}
+
+bool PanelView::settingsPreviewDirty() const
+{
+    return m_savedSettings && currentPanelSettings() != *m_savedSettings;
+}
+
+void PanelView::beginSettingsPreview()
+{
+    if (!m_savedSettings) {
+        m_savedSettings = currentPanelSettings();
+    }
+}
+
+void PanelView::endSettingsPreview()
+{
+    discardSettingsPreview();
+    m_savedSettings.reset();
+}
+
+bool PanelView::applySettingsPreview()
+{
+    if (!settingsPreviewDirty()) {
+        return true;
+    }
+
+    const auto config = m_corona->applicationConfig();
+    if (!hasConfig() || !config->isConfigWritable(false) || !config->sync()) {
+        return false;
+    }
+    const auto &saved = *m_savedSettings;
+    const auto draft = currentPanelSettings();
+    auto independent = resolutionIndependentConfig();
+    auto dependent = resolutionDependentConfig();
+    auto defaults = configDefaults();
+
+    const auto writeChanged = [](KConfigGroup &group, const char *key, auto previous, auto next) {
+        if (previous != next) {
+            group.writeEntry(key, int(next));
+        }
+    };
+    writeChanged(independent, "alignment", saved.alignment, draft.alignment);
+    writeChanged(independent, "floating", saved.floating, draft.floating);
+    writeChanged(independent, "floatingApplets", saved.floatingApplets, draft.floatingApplets);
+    writeChanged(independent, "panelVisibility", saved.visibility, draft.visibility);
+    writeChanged(independent, "panelOpacity", saved.opacity, draft.opacity);
+    writeChanged(independent, "panelLengthMode", saved.lengthMode, draft.lengthMode);
+    for (auto *group : {&dependent, &defaults}) {
+        writeChanged(*group, "offset", saved.offset, draft.offset);
+        writeChanged(*group, "minLength", saved.minimumLength, draft.minimumLength);
+        writeChanged(*group, "maxLength", saved.maximumLength, draft.maximumLength);
+    }
+    writeChanged(defaults, "thickness", saved.thickness, draft.thickness);
+
+    if (!config->sync()) {
+        // The first sync saved the baseline. Reload it so a later layout save
+        // cannot persist a draft whose Apply failed.
+        config->markAsClean();
+        config->reparseConfiguration();
+        return false;
+    }
+    m_savedSettings = draft;
+    Q_EMIT settingsPreviewChanged();
+    return true;
+}
+
+void PanelView::discardSettingsPreview()
+{
+    if (!settingsPreviewDirty() || !m_screenToFollow || !containment()) {
+        return;
+    }
+
+    const auto saved = *m_savedSettings;
+    setAlignment(saved.alignment);
+    setOffset(saved.offset);
+    setMaximumLength(saved.maximumLength);
+    setMinimumLength(saved.minimumLength);
+    setThickness(saved.thickness);
+    setFloating(saved.floating);
+    setFloatingApplets(saved.floatingApplets);
+    setVisibilityMode(saved.visibility);
+    setOpacityMode(saved.opacity);
+    setLengthMode(saved.lengthMode);
+}
+
 void PanelView::restore()
 {
+    if (settingsPreviewDirty()) {
+        positionAndResizePanel();
+        return;
+    }
     KConfigGroup panelConfig = resolutionDependentConfig();
     if (!panelConfig.isValid()) {
         return;
@@ -876,6 +988,10 @@ void PanelView::restore()
     Q_EMIT minimumLengthChanged();
     Q_EMIT offsetChanged();
     Q_EMIT alignmentChanged();
+    if (m_savedSettings) {
+        m_savedSettings = currentPanelSettings();
+        Q_EMIT settingsPreviewChanged();
+    }
 }
 
 void PanelView::showConfigurationInterface(Plasma::Applet *applet)

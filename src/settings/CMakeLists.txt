@@ -53,6 +53,7 @@ target_sources(systemsettings PRIVATE
     ModuleView.cpp
     ModuleView.h
     ../common/appearance/style.cpp
+    ../common/settings/themepreviewwatcher.h
 )
 
 ecm_target_qml_sources(systemsettings SOURCES

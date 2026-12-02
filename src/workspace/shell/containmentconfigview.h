@@ -47,7 +47,7 @@ public:
     QString containmentPlugin() const;
     void setContainmentPlugin(const QString &plugin);
 
-    Q_INVOKABLE void applyWallpaper();
+    Q_INVOKABLE bool applyWallpaper(const QVariantMap &options);
 
 public Q_SLOTS:
     void onWallpaperChanged(uint screenIdx);
@@ -61,7 +61,7 @@ protected:
     void syncWallpaperObjects();
 
 private:
-    QPointer<QObject> m_previewWallpaper;
+    QPointer<QQuickItem> m_previewWallpaper;
     Plasma::Containment *m_containment = nullptr;
     PlasmaQuick::ConfigModel *m_wallpaperConfigModel = nullptr;
     PlasmaQuick::ConfigModel *m_containmentActionConfigModel = nullptr;

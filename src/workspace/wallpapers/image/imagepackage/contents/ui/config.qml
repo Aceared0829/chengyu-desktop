@@ -55,7 +55,8 @@ ColumnLayout {
     signal configurationChanged()
     signal wallpaperLibraryChanged()
 
-    readonly property bool externalPreview: typeof configDialog?.previewWallpaperOptions === "function"
+    readonly property bool externalPreview: configDialog?.previewsDrafts === true
+        || typeof configDialog?.previewWallpaperOptions === "function"
     /**
      * Emitted when the user finishes adding images using the file dialog.
      */
