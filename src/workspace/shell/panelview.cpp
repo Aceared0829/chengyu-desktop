@@ -479,6 +479,9 @@ PanelView::VisibilityMode PanelView::visibilityMode() const
 
 PanelView::OpacityMode PanelView::opacityMode() const
 {
+    if (builtinAppearance()) {
+        return Chengyu::isGlass(m_theme.themeName()) ? Translucent : Opaque;
+    }
     if (!m_theme.adaptiveTransparencyEnabled()) {
         return PanelView::Translucent;
     }
@@ -492,12 +495,17 @@ PanelView::LengthMode PanelView::lengthMode() const
 
 bool PanelView::adaptiveOpacityEnabled()
 {
-    return m_theme.adaptiveTransparencyEnabled();
+    return !builtinAppearance() && m_theme.adaptiveTransparencyEnabled();
+}
+
+bool PanelView::builtinAppearance() const
+{
+    return Chengyu::isSession();
 }
 
 void PanelView::setOpacityMode(PanelView::OpacityMode mode)
 {
-    if (m_opacityMode != mode) {
+    if (!builtinAppearance() && m_opacityMode != mode) {
         m_opacityMode = mode;
         if (hasConfig()) {
             resolutionIndependentConfig().writeEntry("panelOpacity", (int)mode);

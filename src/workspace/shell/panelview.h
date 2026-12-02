@@ -110,6 +110,7 @@ class PanelView : public PlasmaQuick::ContainmentView
      *  Property that determines whether adaptive opacity is used.
      */
     Q_PROPERTY(bool adaptiveOpacityEnabled READ adaptiveOpacityEnabled NOTIFY adaptiveOpacityEnabledChanged)
+    Q_PROPERTY(bool builtinAppearance READ builtinAppearance CONSTANT)
 
     /**
      * Property that determines whether the panel is currently floating or not
@@ -214,6 +215,7 @@ public:
 
     PanelView::OpacityMode opacityMode() const;
     bool adaptiveOpacityEnabled();
+    bool builtinAppearance() const;
     void setOpacityMode(PanelView::OpacityMode mode);
     PanelView::LengthMode lengthMode() const;
     void setLengthMode(PanelView::LengthMode mode);

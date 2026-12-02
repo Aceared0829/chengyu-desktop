@@ -450,6 +450,7 @@ ColumnLayout {
         ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             spacing: Kirigami.Units.mediumSpacing
+            visible: !panel.builtinAppearance
             RowLayout {
                 Layout.alignment: Qt.AlignTop | Qt.AlignHCenter
                 spacing: 0

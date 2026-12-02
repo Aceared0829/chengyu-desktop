@@ -19,6 +19,7 @@
 #include "scripting/scripting.h"
 #include "utils/common.h"
 #include "workspace.h"
+#include "../../../common/glass/theme.h"
 // KDE
 #include <KConfigGroup>
 #include <KPackage/Package>
@@ -36,6 +37,18 @@
 namespace KWin
 {
 
+static bool isAvailableEffect(const KPluginMetaData &effect)
+{
+    if (!Chengyu::isSession()) {
+        return true;
+    }
+
+    const auto id = effect.pluginId();
+    // These older effects replace the compositor's blur and window clip.
+    return id != u"glass" && id != u"kwin4_effect_shapecorners" && id != u"better_blur_dx_local"
+        && (id != u"blur" || effect.isStaticPlugin());
+}
+
 AbstractEffectLoader::AbstractEffectLoader(QObject *parent)
     : QObject(parent)
 {
@@ -52,6 +65,9 @@ void AbstractEffectLoader::setConfig(KSharedConfig::Ptr config)
 
 LoadEffectFlags AbstractEffectLoader::readConfig(const QString &effectName, bool defaultValue) const
 {
+    if (Chengyu::isSession() && effectName == u"blur") {
+        return LoadEffectFlag::Load | LoadEffectFlag::CheckDefaultFunction;
+    }
     Q_ASSERT(m_config);
     KConfigGroup plugins(m_config, QStringLiteral("Plugins"));
 
@@ -225,13 +241,13 @@ void ScriptedEffectLoader::queryAndLoadAll()
 
 QList<KPluginMetaData> ScriptedEffectLoader::findAllEffects() const
 {
-    return KPackage::PackageLoader::self()->listPackages(s_serviceType, QStringLiteral("kwin/effects"));
+    return KPackage::PackageLoader::self()->findPackages(s_serviceType, QStringLiteral("kwin/effects"), isAvailableEffect);
 }
 
 KPluginMetaData ScriptedEffectLoader::findEffect(const QString &name) const
 {
     const auto plugins = KPackage::PackageLoader::self()->findPackages(s_serviceType, QStringLiteral("kwin/effects"), [name](const KPluginMetaData &metadata) {
-        return metadata.pluginId().compare(name, Qt::CaseInsensitive) == 0;
+        return isAvailableEffect(metadata) && metadata.pluginId().compare(name, Qt::CaseInsensitive) == 0;
     });
     if (!plugins.isEmpty()) {
         return plugins.first();
@@ -265,7 +281,7 @@ bool PluginEffectLoader::hasEffect(const QString &name) const
 KPluginMetaData PluginEffectLoader::findEffect(const QString &name) const
 {
     const auto plugins = KPluginMetaData::findPlugins(m_pluginSubDirectory, [name](const KPluginMetaData &data) {
-        return data.pluginId().compare(name, Qt::CaseInsensitive) == 0;
+        return isAvailableEffect(data) && data.pluginId().compare(name, Qt::CaseInsensitive) == 0;
     });
     if (plugins.isEmpty()) {
         return KPluginMetaData();
@@ -393,7 +409,7 @@ void PluginEffectLoader::queryAndLoadAll()
 
 QList<KPluginMetaData> PluginEffectLoader::findAllEffects() const
 {
-    return KPluginMetaData::findPlugins(m_pluginSubDirectory);
+    return KPluginMetaData::findPlugins(m_pluginSubDirectory, isAvailableEffect);
 }
 
 void PluginEffectLoader::setPluginSubDirectory(const QString &directory)

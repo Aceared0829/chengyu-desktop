@@ -13,6 +13,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDebug>
+#include "../../../../common/glass/theme.h"
 
 // Frameworks
 #include <KAboutData>
@@ -70,11 +71,17 @@ int main(int argc, char **argv)
         const QList<KPluginMetaData> pkgs = KPackage::PackageLoader::self()->listPackages(u"Plasma/LookAndFeel"_s);
 
         for (const KPluginMetaData &data : pkgs) {
-            std::cout << data.pluginId().toStdString() << std::endl;
+            if (!Chengyu::isSession() || Chengyu::isTheme(data.pluginId())) {
+                std::cout << data.pluginId().toStdString() << std::endl;
+            }
         }
 
     } else if (parser.isSet(_apply)) {
         QString requestedTheme{parser.value(_apply)};
+        if (Chengyu::isSession() && !Chengyu::isTheme(requestedTheme)) {
+            std::cerr << i18n("Select one of the built-in Chengyu presets.").toStdString() << std::endl;
+            return 1;
+        }
         QFileInfo info(requestedTheme);
         // Check if the theme name passed validates as the absolute path for a folder
         if (info.isDir()) {
@@ -97,7 +104,9 @@ int main(int argc, char **argv)
 
         // By default do not modify the layout, unless explicitly specified
         KLookAndFeelManager::Contents selection = KLookAndFeelManager::AppearanceSettings | KLookAndFeelManager::BlendChanges;
-        if (parser.isSet(_resetLayout)) {
+        if (Chengyu::isSession()) {
+            selection.setFlag(KLookAndFeelManager::Wallpaper, false);
+        } else if (parser.isSet(_resetLayout)) {
             selection |= KLookAndFeelManager::LayoutSettings;
         }
 

@@ -541,6 +541,11 @@ void KCMLookandFeel::save()
 
 void KCMLookandFeel::apply()
 {
+    if (chengyuSession()) {
+        save();
+        return;
+    }
+
     QString newLnfPackage = settings()->lookAndFeelPackage();
     KPackage::Package package = KPackage::PackageLoader::self()->loadPackage(QStringLiteral("Plasma/LookAndFeel"));
     package.setPath(newLnfPackage);
