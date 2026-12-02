@@ -73,7 +73,16 @@ sudo pacman-key --add ./chengyu-release.asc &&
 
 检查 pacman 显示的版本和替换列表。遇到依赖版本不兼容或签名错误时先停止事务，核对系统版本和下载目录中的文件。装完后保存现有会话的工作，从登录页选择 **Chengyu Desktop** Wayland 会话。已有的澄屿主题和用户配置会继续随你的账号加载。
 
+如果你从只有命令行的 Arch 虚拟机开始，而且还没有配置登录管理器，可以安装 SDDM 并让它随系统启动。下次开机后在登录页选择澄屿会话。
+
+```bash
+sudo pacman -S --needed sddm &&
+  sudo systemctl enable sddm.service
+```
+
 ## 安装后检查与求助
+
+完整套件的检查命令如下。
 
 ```bash
 pacman -Q chengyu-desktop chengyu-runtime

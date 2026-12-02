@@ -71,7 +71,16 @@ The suite contains 11 packages. If your machine already trusts the same key, you
 
 Review the versions and replacements displayed by pacman. If you see an incompatible dependency or a signature error, stop and check your distribution version and downloaded files. Save your work after installing, then select **Chengyu Desktop** at the login screen. Existing user settings stay with your account.
 
+If you started with a command-line-only Arch VM and have no display manager configured, install and enable SDDM. On the next boot, select Chengyu Desktop at the login screen.
+
+```bash
+sudo pacman -S --needed sddm &&
+  sudo systemctl enable sddm.service
+```
+
 ## Check the installation and get help
+
+To check the complete suite, run:
 
 ```bash
 pacman -Q chengyu-desktop chengyu-runtime
