@@ -8,6 +8,7 @@
 #include <KConfigWatcher>
 #include <KSharedConfig>
 #include <QColor>
+#include <QFileInfo>
 #include <QSettings>
 #include <QStandardPaths>
 
@@ -26,10 +27,23 @@ inline bool glassEnabled()
     return !isSession() || isGlass(plasmaTheme());
 }
 
+inline QString appearanceFile(QStringView name)
+{
+    const QString resource = QStringLiteral("chengyu/appearance/") + name;
+    const QString prefix = qEnvironmentVariable("CHENGYU_PREFIX");
+    if (isSession() && !prefix.isEmpty()) {
+        // A Chengyu preset owns its material resources. Older user data may
+        // contain files with the same names from a local build.
+        const QString path = prefix + QStringLiteral("/share/") + resource;
+        return QFileInfo(path).isFile() ? path : QString();
+    }
+    return QStandardPaths::locate(QStandardPaths::GenericDataLocation, resource);
+}
+
 inline QColor glassTint(bool light = false)
 {
     const auto readTint = [](bool lighter) {
-        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
+        const auto path = appearanceFile(u"glass.ini");
         const int alpha = 194;
         const QColor fallback = lighter ? QColor(247, 249, 252, alpha) : QColor(19, 29, 46, alpha);
         if (path.isEmpty()) {
@@ -63,7 +77,7 @@ inline QColor glassTint(bool light = false)
 inline QColor glassDialogTint(bool light)
 {
     static const qreal opacity = [] {
-        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
+        const auto path = appearanceFile(u"glass.ini");
         if (path.isEmpty()) {
             return qreal(0.84);
         }
@@ -80,7 +94,7 @@ inline QColor glassDialogTint(bool light)
 inline QColor glassForeground(bool light = false)
 {
     const auto readForeground = [](bool lighter) {
-        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
+        const auto path = appearanceFile(u"glass.ini");
         const QColor fallback = lighter ? QColor(35, 38, 41) : QColor(248, 250, 252);
         if (path.isEmpty()) {
             return fallback;
@@ -105,7 +119,7 @@ inline QColor surfaceEdge(const QColor &surface, bool divider = false)
     };
     static const auto edges = [] {
         Edges colors{QColor(216, 216, 216), QColor(48, 48, 48), 0.38, 0.24};
-        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("chengyu/appearance/glass.ini"));
+        const auto path = appearanceFile(u"glass.ini");
         if (path.isEmpty()) {
             return colors;
         }
