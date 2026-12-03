@@ -10,6 +10,7 @@
 #include "ExternalAppModule.h"
 #include "MenuItem.h"
 
+#include <QApplication>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QKeyEvent>
@@ -71,29 +72,25 @@ CustomTitle::CustomTitle(QWidget *parent)
 
 void CustomTitle::changeEvent(QEvent *event)
 {
-    if (event->type() == QEvent::PaletteChange) {
+    KTitleWidget::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange) {
         colorsChanged();
-        return; // deliberately intercept
     }
-    return KTitleWidget::changeEvent(event);
 }
 
 void CustomTitle::colorsChanged()
 {
-    auto active = KColorScheme(QPalette::Active, KColorScheme::Header);
-    auto inactive = KColorScheme(QPalette::Inactive, KColorScheme::Header);
-    auto disabled = KColorScheme(QPalette::Disabled, KColorScheme::Header);
-
-    QPalette palette = QWidget::palette();
-
-    palette.setBrush(QPalette::Active, QPalette::Window, active.background());
-    palette.setBrush(QPalette::Active, QPalette::WindowText, active.foreground());
-    palette.setBrush(QPalette::Disabled, QPalette::Window, disabled.background());
-    palette.setBrush(QPalette::Disabled, QPalette::WindowText, disabled.foreground());
-    palette.setBrush(QPalette::Inactive, QPalette::Window, inactive.background());
-    palette.setBrush(QPalette::Inactive, QPalette::WindowText, inactive.foreground());
-
-    setPalette(palette);
+    const auto schemePath = qApp->property("KDE_COLOR_SCHEME_PATH").toString();
+    const auto config = schemePath.isEmpty() ? KSharedConfigPtr() : KSharedConfig::openConfig(schemePath);
+    auto colors = palette();
+    for (const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+        const KColorScheme header(group, KColorScheme::Header, config);
+        colors.setBrush(group, QPalette::Window, header.background());
+        colors.setBrush(group, QPalette::WindowText, header.foreground());
+    }
+    if (colors != palette()) {
+        setPalette(colors);
+    }
 }
 
 void CustomTitle::paintEvent(QPaintEvent *event)

@@ -1,0 +1,10 @@
+[Unit]
+Description=Chengyu desktop proxy manager
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.chengyu.Proxy
+ExecStart=@KDE_INSTALL_FULL_LIBEXECDIR@/chengyu-proxy-service
+Restart=on-failure
+UMask=0077

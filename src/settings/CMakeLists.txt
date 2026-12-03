@@ -69,7 +69,8 @@ ecm_target_qml_sources(systemsettings SOURCES
     images/plasma-logo.svg
 )
 
-target_compile_definitions(systemsettings PRIVATE -DPROJECT_VERSION="${PROJECT_VERSION}")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION" chengyu_desktop_version LIMIT_COUNT 1)
+target_compile_definitions(systemsettings PRIVATE CHENGYU_DESKTOP_VERSION="${chengyu_desktop_version}")
 
 target_link_libraries(systemsettings PRIVATE
     systemsettings_debug

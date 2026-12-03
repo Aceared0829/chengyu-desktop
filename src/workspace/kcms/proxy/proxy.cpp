@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "../../../common/settings/proxyconfig.h"
+#include "mihomopage.h"
 
 #include <KCModule>
 #include <KLocalizedString>
@@ -30,7 +31,7 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-enum ProxyMode { Direct, Manual, Script, Discover, Environment };
+enum ProxyMode { Direct, Manual, Script, Discover, Environment, Mihomo };
 const auto modeKey = u"ProxyType"_s;
 const auto scriptKey = u"Proxy Config Script"_s;
 const auto reverseKey = u"ReversedException"_s;
@@ -38,6 +39,20 @@ const std::array<QString, 5> proxyKeys{u"httpProxy"_s, u"httpsProxy"_s, u"ftpPro
 const std::array<QString, 5> environmentKeys{
     u"ChengyuEnvHttp"_s, u"ChengyuEnvHttps"_s, u"ChengyuEnvFtp"_s, u"ChengyuEnvSocks"_s, u"ChengyuEnvExceptions"_s};
 const QRegularExpression environmentVariable(u"^[a-zA-Z_][a-zA-Z_0-9]*$"_s);
+
+bool managedMode()
+{
+    const KConfig config(u"chengyuproxyrc"_s, KConfig::NoGlobals);
+    return config.group(u"Proxy"_s).readEntry(u"Managed"_s, false);
+}
+
+bool saveManagedMode(bool enabled)
+{
+    KConfig config(u"chengyuproxyrc"_s, KConfig::NoGlobals);
+    auto group = config.group(u"Proxy"_s);
+    group.writeEntry(u"Managed"_s, enabled);
+    return group.sync();
+}
 
 QString configuredEnvironmentVariable(const QVariantMap &values, std::size_t index)
 {
@@ -93,16 +108,22 @@ public:
     {
         setButtons(Apply | Default);
         auto *layout = new QVBoxLayout(widget());
+        layout->setContentsMargins(13, 11, 13, 11);
         auto *form = new QFormLayout;
         layout->addLayout(form);
         m_mode = new QComboBox(widget());
         m_mode->setObjectName(u"proxyMode"_s);
-        m_mode->addItems({i18nd("chengyu_proxy", "No proxy"),
-                          i18nd("chengyu_proxy", "Manual proxy"),
-                          i18nd("chengyu_proxy", "Proxy auto-configuration URL"),
-                          i18nd("chengyu_proxy", "Auto-detect proxy settings"),
-                          i18nd("chengyu_proxy", "Use proxy environment variables")});
-        form->addRow(i18nd("chengyu_proxy", "Proxy mode:"), m_mode);
+        m_mode->addItem(i18nd("chengyu_proxy", "No proxy"), Direct);
+        m_mode->addItem(i18nd("chengyu_proxy", "Use Mihomo"), Mihomo);
+        m_mode->addItem(i18nd("chengyu_proxy", "Manual proxy"), Manual);
+        form->addRow(i18nd("chengyu_proxy", "Configuration method:"), m_mode);
+        m_manualMode = new QComboBox(widget());
+        m_manualMode->addItem(i18nd("chengyu_proxy", "Proxy server addresses"), Manual);
+        m_manualMode->addItem(i18nd("chengyu_proxy", "Proxy auto-configuration URL"), Script);
+        m_manualMode->addItem(i18nd("chengyu_proxy", "Auto-detect proxy settings"), Discover);
+        m_manualMode->addItem(i18nd("chengyu_proxy", "Use proxy environment variables"), Environment);
+        form->addRow(i18nd("chengyu_proxy", "Manual configuration:"), m_manualMode);
+        m_manualModeLabel = form->labelForField(m_manualMode);
 
         m_pages = new QStackedWidget(widget());
         m_pages->addWidget(new QWidget(m_pages));
@@ -116,39 +137,71 @@ public:
         m_pages->addWidget(scriptPage);
         m_pages->addWidget(new QWidget(m_pages));
         m_pages->addWidget(proxyFields(m_environment, true));
+        m_mihomo = new MihomoPage(m_pages);
+        m_pages->addWidget(m_mihomo);
 
         m_status = new QLabel(widget());
         m_status->setWordWrap(true);
         layout->addWidget(m_status);
-        layout->addWidget(m_pages);
+        layout->addWidget(m_pages, 1);
         m_test = new QPushButton(i18nd("chengyu_proxy", "Test HTTPS Connection"), widget());
         layout->addWidget(m_test, 0, Qt::AlignLeft);
-        layout->addStretch();
 
         connect(m_test, &QPushButton::clicked, this, &ProxyModule::testConnection);
 
-        connect(m_mode, &QComboBox::currentIndexChanged, m_pages, &QStackedWidget::setCurrentIndex);
-        connect(m_mode, &QComboBox::currentIndexChanged, this, [this] {
-            update();
-        });
+        connect(m_mode, &QComboBox::currentIndexChanged, this, &ProxyModule::update);
+        connect(m_manualMode, &QComboBox::currentIndexChanged, this, &ProxyModule::update);
     }
 
     void load() override
     {
         m_saved = Chengyu::readProxyConfig();
-        populate(m_saved);
+        m_savedManaged = managedMode();
+        if (m_savedManaged) {
+            const auto previous = MihomoPage::previousDesktopProxy();
+            for (auto it = previous.cbegin(); it != previous.cend(); ++it) {
+                m_saved.insert(it.key(), it.value());
+            }
+        }
+        populate(m_saved, m_savedManaged);
     }
 
     void save() override
     {
         const auto settings = candidate();
-        if (!m_valid || settings == m_saved) {
+        if (!m_valid) {
+            return;
+        }
+        if (currentMode() == Mihomo) {
+            if (!m_savedManaged && !saveManagedMode(true)) {
+                m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
+                m_status->show();
+                return;
+            }
+            m_savedManaged = true;
+            update();
+            return;
+        }
+        if (m_savedManaged) {
+            if (const auto error = m_mihomo->stopForModeChange(); !error.isEmpty()) {
+                m_status->setText(error);
+                m_status->show();
+                return;
+            }
+        } else if (settings == m_saved) {
             return;
         }
         if (!Chengyu::writeProxyConfig(settings)) {
             m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
+            m_status->show();
             return;
         }
+        if (m_savedManaged && !saveManagedMode(false)) {
+            m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
+            m_status->show();
+            return;
+        }
+        m_savedManaged = false;
         m_saved = settings;
         update();
     }
@@ -227,11 +280,19 @@ private:
         return page;
     }
 
-    void populate(const QVariantMap &values)
+    int currentMode() const
+    {
+        const int method = m_mode->currentData().toInt();
+        return method == Manual ? m_manualMode->currentData().toInt() : method;
+    }
+
+    void populate(const QVariantMap &values, bool managed = false)
     {
         m_loading = true;
         const int mode = values.value(modeKey).toInt();
-        m_mode->setCurrentIndex(mode >= Direct && mode <= Environment ? mode : Direct);
+        const int method = managed ? Mihomo : (mode >= Manual && mode <= Environment ? Manual : Direct);
+        m_mode->setCurrentIndex(m_mode->findData(method));
+        m_manualMode->setCurrentIndex(qMax(0, m_manualMode->findData(mode)));
         m_script->setText(values.value(scriptKey).toString());
         m_reverse->setChecked(values.value(reverseKey).toBool());
         m_sameProxy->setChecked(false);
@@ -248,7 +309,10 @@ private:
     {
         auto values = m_saved;
         m_valid = true;
-        const int mode = m_mode->currentIndex();
+        const int mode = currentMode();
+        if (mode == Mihomo) {
+            return values;
+        }
         values.insert(modeKey, mode);
         if (mode == Manual || mode == Environment) {
             const auto &fields = mode == Manual ? m_manual : m_environment;
@@ -371,12 +435,20 @@ private:
         }
         const bool wasValid = m_valid;
         const auto settings = candidate();
-        const bool changed = settings != m_saved;
+        const int mode = currentMode();
+        const bool managed = mode == Mihomo;
+        const bool changed = managed != m_savedManaged || (!managed && settings != m_saved);
+        const bool manual = m_mode->currentData().toInt() == Manual;
+        m_pages->setCurrentIndex(mode);
+        m_manualMode->setVisible(manual);
+        m_manualModeLabel->setVisible(manual);
+        m_mihomo->setSelected(managed, m_savedManaged);
+        m_test->setVisible(!managed);
         setNeedsSave(changed);
         if (m_valid != wasValid) {
             Q_EMIT canApplyChanged();
         }
-        setRepresentsDefaults(m_mode->currentIndex() == Direct);
+        setRepresentsDefaults(mode == Direct);
         const bool testAvailable = m_valid && testProxy(settings).has_value();
         m_test->setEnabled(testAvailable);
         m_test->setToolTip(testAvailable
@@ -387,13 +459,19 @@ private:
             m_status->setText(i18nd("chengyu_proxy", "Enter a valid proxy server, script URL or environment variable before applying."));
         } else if (changed) {
             m_status->setText(i18nd("chengyu_proxy", "There are unapplied proxy changes."));
+        } else if (managed) {
+            m_status->clear();
         } else {
             m_status->setText(i18nd("chengyu_proxy", "These settings apply to applications that use KDE network settings."));
         }
+        m_status->setVisible(!m_status->text().isEmpty());
     }
 
     QComboBox *m_mode = nullptr;
+    QComboBox *m_manualMode = nullptr;
+    QWidget *m_manualModeLabel = nullptr;
     QStackedWidget *m_pages = nullptr;
+    MihomoPage *m_mihomo = nullptr;
     QLineEdit *m_script = nullptr;
     QCheckBox *m_reverse = nullptr;
     QCheckBox *m_sameProxy = nullptr;
@@ -404,6 +482,7 @@ private:
     std::array<QLineEdit *, 5> m_environment{};
     QVariantMap m_saved;
     bool m_loading = false;
+    bool m_savedManaged = false;
     bool m_valid = false;
 };
 

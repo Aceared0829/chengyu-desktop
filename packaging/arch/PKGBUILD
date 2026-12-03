@@ -1,5 +1,5 @@
 pkgname=chengyu-desktop
-pkgver=1.0.3
+pkgver=1.1.0preview.1
 pkgrel=1
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')
@@ -9,7 +9,7 @@ provides=('kwin=6.8.3' 'plasma-workspace=6.8.3' 'plasma-desktop=6.8.3')
 conflicts=('kwin' 'plasma-workspace' 'plasma-desktop')
 depends=(
     'accountsservice' 'appstream-qt' 'attica' 'aurorae' 'baloo' 'breeze' 'dbus' 'dolphin' 'emoji-font'
-    'flatpak' 'fontconfig' 'freetype2' 'glibc' 'icu' 'iio-sensor-proxy' 'kaccounts-integration'
+    'flatpak' 'fontconfig' 'freetype2' 'glibc' 'icu' 'iio-sensor-proxy' 'iproute2' 'kaccounts-integration'
     'kactivitymanagerd' 'karchive' 'kauth' 'kbookmarks' 'kcmutils' 'kcodecs' 'kcolorscheme' 'kcompletion'
     'kconfig' 'kconfigwidgets' 'kcoreaddons' 'kcrash' 'kdbusaddons' 'kde-cli-tools' 'kdeclarative'
     'kdecoration' 'kded' 'kglobalaccel' 'kglobalacceld' 'kguiaddons' 'kholidays' 'ki18n' 'kiconthemes'
@@ -19,10 +19,10 @@ depends=(
     'ksystemstats' 'ktexteditor' 'ktextwidgets' 'kuserfeedback' 'kwallet' 'kwayland' 'kwidgetsaddons'
     'kwindowsystem' 'kxmlgui' 'layer-shell-qt=6.8.3' 'lcms2' 'libcanberra' 'libdisplay-info' 'libdrm'
     'libei' 'libepoxy' 'libevdev' 'libgcc' 'libibus' 'libice' 'libinput' 'libkexiv2' 'libksysguard'
-    'libpipewire' 'libplasma=6.8.3' 'libqaccessibilityclient-qt6' 'libqalculate' 'libsm' 'libstdc++'
+    'libpipewire' 'libplasma=6.8.3' 'libqaccessibilityclient-qt6' 'libqalculate' 'libsm' 'libstdc++' 'libyaml'
     'libwacom' 'libx11' 'libxau' 'libxcb' 'libxcrypt' 'libxcvt' 'libxft' 'libxkbcommon' 'libxkbfile'
     'libxtst' 'mesa' 'milou' 'networkmanager-qt' 'ocean-sound-theme' 'pipewire-session-manager'
-    'plasma-activities' 'plasma-activities-stats' 'plasma-integration' 'plasma5support' 'polkit-kde-agent'
+    'nftables' 'plasma-activities' 'plasma-activities-stats' 'plasma-integration' 'plasma5support' 'polkit' 'polkit-kde-agent' 'polkit-qt6'
     'powerdevil' 'prison' 'python' 'qt6-5compat' 'qt6-base=6.12.1' 'qt6-declarative=6.12.1'
     'qt6-location' 'qt6-positioning' 'qt6-svg' 'qt6-tools' 'qt6-virtualkeyboard' 'qt6-wayland=6.12.1'
     'sdl2' 'solid' 'sonnet' 'systemd-libs' 'systemsettings' 'union' 'vulkan-icd-loader' 'wayland'
@@ -33,7 +33,7 @@ makedepends=('cmake' 'ninja' 'pkgconf' 'extra-cmake-modules' 'qcoro' 'plasma-way
              'wayland-protocols' 'vulkan-headers' 'xorgproto')
 optdepends=('sddm: display manager' 'power-profiles-daemon: energy profiles' 'cachyos-wallpapers: wallpapers'
             'whitesur-cursor-theme-git: pointer theme' 'plasma-pa: audio controls' 'plasma-nm: network controls'
-            'bluedevil: Bluetooth controls' 'kscreen: display configuration')
+            'bluedevil: Bluetooth controls' 'kscreen: display configuration' 'mihomo: managed proxy engine')
 options=('!lto' '!debug')
 
 _project=${CHENGYU_SOURCE_DIR:-"$startdir/../.."}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/software/polkit/policyconfig-1.dtd">
+<policyconfig>
+  <action id="org.chengyu.proxy.tun.enable">
+    <description>Enable the Chengyu virtual network interface</description>
+    <description xml:lang="zh_CN">开启 Chengyu 虚拟网卡</description>
+    <message>Administrator authentication is required to enable Chengyu TUN routing.</message>
+    <message xml:lang="zh_CN">开启 Chengyu 虚拟网卡路由需要管理员认证。</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

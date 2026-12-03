@@ -71,3 +71,333 @@ msgstr "无法预览代理设置。"
 
 msgid "There are unapplied proxy changes."
 msgstr "代理设置有尚未应用的更改。"
+
+msgid "Use Mihomo"
+msgstr "使用 Mihomo"
+
+msgid "Configuration method:"
+msgstr "配置方式："
+
+msgid "Manual configuration:"
+msgstr "手动配置："
+
+msgid "Proxy server addresses"
+msgstr "代理服务器地址"
+
+msgid "Overview"
+msgstr "总览"
+
+msgid "Nodes"
+msgstr "节点"
+
+msgid "Subscriptions"
+msgstr "订阅"
+
+msgid "Rules"
+msgstr "规则"
+
+msgid "Connections"
+msgstr "连接"
+
+msgid "Diagnostics"
+msgstr "诊断"
+
+msgid "Recent upload and download rates"
+msgstr "近期上传和下载速度"
+
+msgid "Apply this configuration method to manage Mihomo."
+msgstr "点击「应用」后可管理 Mihomo。"
+
+msgid "Could not stop the Mihomo service."
+msgstr "无法停止 Mihomo 服务。"
+
+msgid "Connection and Routing"
+msgstr "连接与分流"
+
+msgid "Subscription and Traffic"
+msgstr "订阅与流量"
+
+msgid "Core:"
+msgstr "内核："
+
+msgid "Use the local Mihomo port for desktop applications"
+msgstr "让遵循桌面代理设置的应用使用 Mihomo"
+
+msgid "System proxy:"
+msgstr "系统代理："
+
+msgid "The TUN system service is unavailable in this build."
+msgstr "此版本尚未提供 TUN 系统服务。"
+
+msgid "Rule"
+msgstr "规则"
+
+msgid "Global"
+msgstr "全局"
+
+msgid "Direct"
+msgstr "直连"
+
+msgid "Routing:"
+msgstr "分流模式："
+
+msgid "Active subscription:"
+msgstr "当前订阅："
+
+msgid "Current selection:"
+msgstr "当前策略链："
+
+msgid "Traffic:"
+msgstr "流量："
+
+msgid "Import Link…"
+msgstr "导入链接…"
+
+msgid "Import YAML…"
+msgstr "导入 YAML…"
+
+msgid "Activate"
+msgstr "启用"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "Import Subscription"
+msgstr "导入订阅"
+
+msgid "Subscription URL:"
+msgstr "订阅链接："
+
+msgid "Name (optional):"
+msgstr "名称（可选）："
+
+msgid "Import Mihomo Configuration"
+msgstr "导入 Mihomo 配置"
+
+msgid "Select Node"
+msgstr "选择节点"
+
+msgid "Policy group:"
+msgstr "策略组："
+
+msgid "Node:"
+msgstr "节点："
+
+msgid "Current path:"
+msgstr "当前路径："
+
+msgid "Custom Mihomo rules file"
+msgstr "Mihomo 自定义规则文件"
+
+msgid "Effective Rule"
+msgstr "生效规则"
+
+msgid "Target"
+msgstr "目标"
+
+msgid "Save Rules"
+msgstr "保存规则"
+
+msgid "Reload File"
+msgstr "重新读取文件"
+
+msgid "Open File Location"
+msgstr "打开文件位置"
+
+msgid "Destination"
+msgstr "目标地址"
+
+msgid "Outbound Path"
+msgstr "出站路径"
+
+msgid "Website URL"
+msgstr "网站地址"
+
+msgid "Test Website"
+msgstr "测试网站"
+
+msgid "Check Public IP"
+msgstr "检测出口 IP"
+
+msgid "Could not contact the Mihomo service."
+msgstr "无法连接 Mihomo 服务。"
+
+msgid "The Mihomo background service is unavailable."
+msgstr "Mihomo 后台服务不可用。"
+
+msgid "Running · %1 · Port %2"
+msgstr "运行中 · %1 · 端口 %2"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Mihomo executable not found"
+msgstr "找不到 Mihomo 可执行文件"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Start"
+msgstr "启动"
+
+msgid "No subscription imported"
+msgstr "尚未导入订阅"
+
+msgid "Updated %1"
+msgstr "更新于 %1"
+
+msgid "Expires %1"
+msgstr "到期时间 %1"
+
+msgid "Subscription usage %1 / %2"
+msgstr "订阅已用 %1 / %2"
+
+msgid "%1 (active)"
+msgstr "%1（当前）"
+
+msgid "Working…"
+msgstr "正在处理…"
+
+msgid "Import a subscription to create its rules.yaml file."
+msgstr "导入订阅后将创建对应的 rules.yaml。"
+
+msgid "The file changed on disk while you were editing it. Reload the file to use the disk version."
+msgstr "编辑期间磁盘上的文件已更改。重新读取文件可使用磁盘版本。"
+
+msgid "↑ %1   ↓ %2\nUploaded %3 · Downloaded %4 · Core memory %5"
+msgstr "↑ %1   ↓ %2\n已上传 %3 · 已下载 %4 · 内核内存 %5"
+
+msgid "%1 active connections · Core CPU %2"
+msgstr "%1 个活跃连接 · 内核 CPU %2"
+
+msgid "No live connection data"
+msgstr "暂无实时连接数据"
+
+msgid "%1 active connections"
+msgstr "%1 个活跃连接"
+
+msgid "Enter a valid HTTP or HTTPS website URL."
+msgstr "请输入有效的 HTTP 或 HTTPS 网站地址。"
+
+msgid "Testing through the Mihomo local proxy…"
+msgstr "正在通过 Mihomo 本地代理测试…"
+
+msgid "The response did not contain a public IP."
+msgstr "响应中没有公网 IP。"
+
+msgid "Public %1 %2 · Region %3"
+msgstr "公网 %1 %2 · 地区 %3"
+
+msgid "HTTP %1 · %2 ms through the Mihomo port"
+msgstr "经 Mihomo 端口 · HTTP %1 · %2 毫秒"
+
+msgid "Connection failed through the Mihomo port."
+msgstr "通过 Mihomo 端口连接失败。"
+
+msgid "Test HTTPS Connection"
+msgstr "测试 HTTPS 连接"
+
+msgid "Testing the HTTPS connection…"
+msgstr "正在测试 HTTPS 连接…"
+
+msgid "The HTTPS connection succeeded."
+msgstr "HTTPS 连接成功。"
+
+msgid "The HTTPS connection failed."
+msgstr "HTTPS 连接失败。"
+
+msgid "Test a direct or proxy HTTPS request without applying the draft."
+msgstr "直接测试当前配置的 HTTPS 请求，无需先应用。"
+
+msgid "This test needs a direct connection or a supported HTTPS or SOCKS proxy. PAC and auto-detect are used after applying."
+msgstr "测试需要直连或支持的 HTTPS、SOCKS 代理。PAC 和自动检测在应用后生效。"
+
+msgid "Route this user's applications through the virtual network interface"
+msgstr "通过虚拟网卡接管当前用户的应用流量"
+
+msgid "Virtual interface active"
+msgstr "虚拟网卡已开启"
+
+msgid "Enabling TUN requires administrator authentication."
+msgstr "开启 TUN 需要管理员认证。"
+
+msgid "The Chengyu TUN system service is missing."
+msgstr "缺少 Chengyu TUN 系统服务。"
+
+msgid "Active subscription"
+msgstr "当前订阅"
+
+msgid "Manage"
+msgstr "管理"
+
+msgid "Virtual network interface"
+msgstr "虚拟网卡"
+
+msgid "Virtual network interface · TUN"
+msgstr "虚拟网卡 · TUN"
+
+msgid "System proxy"
+msgstr "系统代理"
+
+msgid "Routing mode"
+msgstr "分流模式"
+
+msgid "Live traffic"
+msgstr "实时流量"
+
+msgid "Upload"
+msgstr "上传"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Default path: %1"
+msgstr "默认路径：%1"
+
+msgid "Core total %1"
+msgstr "本次累计 %1"
+
+msgid "%1 active connections · CPU %2 · Memory %3"
+msgstr "%1 个活跃连接 · CPU %2 · 内存 %3"
+
+msgid "Effective Rules"
+msgstr "生效规则"
+
+msgid "Active subscription · %1"
+msgstr "当前订阅 · %1"
+
+msgid "Local YAML"
+msgstr "本地 YAML"
+
+msgid "For apps using desktop proxy settings"
+msgstr "供遵循桌面代理设置的应用使用"
+
+msgid "Download · solid line"
+msgstr "下载 · 实线"
+
+msgid "Upload · dashed line"
+msgstr "上传 · 虚线"
+
+msgid "IP and website tests"
+msgstr "出口 IP 与网站测试"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Showing %1 of %2 active connections"
+msgstr "显示 %1 条活跃连接，共 %2 条"
+
+msgid "%1/s"
+msgstr "%1/s"
+
+msgid "Website connectivity"
+msgstr "网站连通性"
+
+msgid "Send an HTTP request through Mihomo and measure the response time."
+msgstr "通过 Mihomo 发起 HTTP 请求，查看状态码和响应耗时。"
+
+msgid "Outbound address"
+msgstr "出口地址"
+
+msgid "Look up the public IP and region of the current route."
+msgstr "查询当前分流路径的公网 IP 与地区。"
