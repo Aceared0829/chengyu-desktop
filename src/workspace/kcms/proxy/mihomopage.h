@@ -68,6 +68,7 @@ private:
     MihomoTrafficChart *m_chart;
     QBoxLayout *m_takeoverControls = nullptr;
     QCheckBox *m_systemProxy;
+    QLabel *m_systemProxyHint;
     QCheckBox *m_tun;
     QLabel *m_tunHint;
     QComboBox *m_mode;
@@ -79,7 +80,10 @@ private:
     QComboBox *m_profiles;
     QComboBox *m_groups;
     QComboBox *m_nodes;
+    QLabel *m_nodeCount;
+    QTableWidget *m_nodeInventory;
     QPushButton *m_select;
+    QPushButton *m_startForNodes;
     QLabel *m_chain;
     QLabel *m_rulesPath;
     QLabel *m_rulesStatus;
@@ -101,6 +105,9 @@ private:
     QByteArray m_rulesOnDisk;
     QString m_ruleFile;
     QString m_callError;
+    QString m_notice;
+    qsizetype m_importCount = -1;
+    bool m_openNodesAfterImport = false;
     bool m_selected = false;
     bool m_applied = false;
     bool m_pending = false;

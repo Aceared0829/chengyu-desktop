@@ -29,6 +29,7 @@ RULE = "rules:\n  - DOMAIN,www.example.org,REJECT\n"
 
 class Subscription(BaseHTTPRequestHandler):
     payload = PROFILE
+    title = "Fixture from subscription"
 
     def log_message(self, *_args):
         pass
@@ -38,6 +39,7 @@ class Subscription(BaseHTTPRequestHandler):
             self.send_error(406)
             return
         self.send_response(200)
+        self.send_header("Profile-Title", self.title)
         self.send_header("Subscription-Userinfo", "upload=1; download=2; total=1024; expire=0")
         self.send_header("Content-Length", str(len(self.payload)))
         self.end_headers()
@@ -65,6 +67,12 @@ def call(method, signature="", *args):
 
 def state():
     return json.loads(call("State"))
+
+
+def service_registered():
+    command = ["busctl", "--user", "--json=short", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
+               "org.freedesktop.DBus", "NameHasOwner", "s", "org.chengyu.Proxy"]
+    return json.loads(subprocess.check_output(command, text=True))["data"][0]
 
 
 def done():
@@ -102,10 +110,22 @@ def test(service):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            wait(state, "Proxy service did not register on the isolated bus")
-            assert call("Import", "ss", "Integration fixture", f"http://127.0.0.1:{server.server_port}/profile") == ""
+            wait(service_registered, "Proxy service did not register on the isolated bus")
+            Subscription.payload = b"rules: [\n"
+            assert call("Import", "ss", "Invalid fixture", f"http://127.0.0.1:{server.server_port}/profile") == ""
+            rejected = wait(done, "Invalid subscription import did not finish")
+            assert rejected["error"] and not rejected["profiles"]
+            for base in ("XDG_CONFIG_HOME", "XDG_DATA_HOME"):
+                assert not list((Path(os.environ[base]) / "chengyu/proxy/profiles").glob("*"))
+            Subscription.payload = PROFILE
+            print("PASS: a rejected import leaves no subscription or private files behind")
+            assert call("Import", "ss", "", f"http://127.0.0.1:{server.server_port}/profile") == ""
             imported = wait(done, "Subscription import did not finish")
             assert not imported["error"], imported["error"]
+            assert imported["running"] and not imported["tun"] and not imported["systemProxy"]
+            assert imported["profiles"][0]["name"] == "Fixture from subscription"
+            names = {node["name"] for node in imported["nodes"]}
+            assert names == {"Test Direct"}, names
             assert imported["profiles"][0]["usage"]["total"] == 1024
             assert "url" not in imported["profiles"][0]
             profile_id = imported["current"]
@@ -153,6 +173,7 @@ def test(service):
 
             write_proxy("ProxyType", "1")
             write_proxy("httpProxy", "http://external.invalid 8080")
+            assert state()["desktopProxyInUse"] and not state()["systemProxy"]
             assert "already configured" in call("SetSystemProxy", "b", "true")
             write_proxy("ProxyType", "0")
             assert call("SetSystemProxy", "b", "true") == ""
@@ -161,6 +182,21 @@ def test(service):
             assert call("Stop") == ""
             assert not state()["running"] and proxy_type() == "0" and read_proxy("NoProxyFor") == "new.exception"
             print("PASS: desktop proxy ownership, conflict detection and restoration")
+
+            process.terminate()
+            process.wait(timeout=5)
+            manifest_path = Path(os.environ["XDG_DATA_HOME"]) / "chengyu/proxy/subscriptions.json"
+            manifest = json.loads(manifest_path.read_text())
+            manifest["profiles"][profile_id]["updated"] = "2020-01-01T00:00:00Z"
+            manifest_path.write_text(json.dumps(manifest))
+            Subscription.title = "Renamed subscription"
+            Subscription.payload = PROFILE.replace(b"Test Direct", b"Renamed Direct")
+            process = subprocess.Popen([service])
+            wait(service_registered, "Proxy service did not restart")
+            assert call("Start") == ""
+            wait(lambda: {node["name"] for node in state()["nodes"]} == {"Renamed Direct"}, "Expired profile did not update its node list")
+            assert state()["profiles"][0]["name"] == "Renamed subscription"
+            print("PASS: starting an expired subscription refreshes its title and node names automatically")
         finally:
             server.shutdown()
             process.terminate()
@@ -189,6 +225,7 @@ def main():
             "XDG_CONFIG_HOME": str(root / "config"),
             "XDG_CONFIG_DIRS": str(root / "config"),
             "XDG_DATA_HOME": str(root / "data"),
+            "XDG_DATA_DIRS": str(root / "data"),
             "XDG_RUNTIME_DIR": str(root / "runtime"),
         }
         subprocess.run(["dbus-run-session", "--", sys.executable, str(Path(__file__).resolve()), str(args.service.resolve()), "--inside"], env=env, check=True)

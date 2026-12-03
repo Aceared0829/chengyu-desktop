@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QUrl>
 
 #include <yaml.h>
 
@@ -182,6 +183,11 @@ QString rulesPath(const QString &profile)
     return configDirectory() + u"/profiles/" + profile + u"/rules.yaml";
 }
 
+bool validSource(const QUrl &url)
+{
+    return url.isValid() && !url.host().isEmpty() && (url.scheme() == u"https" || url.scheme() == u"http") && url.userInfo().isEmpty();
+}
+
 QByteArray readConfig(const QString &path, QString &error)
 {
     QFile file(path);
@@ -204,8 +210,14 @@ bool writePrivateFile(const QString &path, const QByteArray &data)
         && file.commit();
 }
 
-QByteArray
-combineConfig(const QByteArray &subscription, const QByteArray &rules, const QString &socket, quint16 port, const QString &mode, bool tun, QString &error)
+QByteArray combineConfig(const QByteArray &subscription,
+                         const QByteArray &rules,
+                         const QString &socket,
+                         quint16 port,
+                         const QString &mode,
+                         bool tun,
+                         const QString &underlyingInterface,
+                         QString &error)
 {
     Document source(subscription);
     Document local(rules);
@@ -268,6 +280,9 @@ combineConfig(const QByteArray &subscription, const QByteArray &rules, const QSt
     put(doc, 1, "allow-lan", addScalar(doc, "false"));
     put(doc, 1, "mode", addScalar(doc, mode.toUtf8()));
     put(doc, 1, "external-controller-unix", addScalar(doc, socket.toUtf8(), YAML_DOUBLE_QUOTED_SCALAR_STYLE));
+    if (!underlyingInterface.isEmpty() && !field(doc, 1, "interface-name")) {
+        put(doc, 1, "interface-name", addScalar(doc, underlyingInterface.toUtf8(), YAML_DOUBLE_QUOTED_SCALAR_STYLE));
+    }
     if (tun) {
         put(doc, 1, "log-level", addScalar(doc, "info"));
         const auto network = yaml_document_add_mapping(&doc, nullptr, YAML_BLOCK_MAPPING_STYLE);

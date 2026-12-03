@@ -401,3 +401,42 @@ msgstr "出口地址"
 
 msgid "Look up the public IP and region of the current route."
 msgstr "查询当前分流路径的公网 IP 与地区。"
+
+msgid "Show subscription link"
+msgstr "显示订阅链接"
+
+msgid "Import and Use"
+msgstr "导入并使用"
+
+msgid "Subscription saved."
+msgstr "订阅已保存。"
+
+msgid "Start Mihomo to load nodes"
+msgstr "启动 Mihomo 并加载节点"
+
+msgid "The desktop already uses another proxy."
+msgstr "桌面当前已配置其他代理。"
+
+msgid "Downloading and checking the subscription…"
+msgstr "正在下载并校验订阅…"
+
+msgid "Mihomo timed out while checking the configuration. Check connectivity to its GeoIP and GeoSite download sources."
+msgstr "Mihomo 校验配置超时，请检查 GeoIP 和 GeoSite 下载源是否可达。"
+
+msgid "Node"
+msgstr "节点"
+
+msgid "Provider"
+msgstr "来源"
+
+msgid "Current group"
+msgstr "当前策略组"
+
+msgid "Member"
+msgstr "组内成员"
+
+msgid "Loaded nodes · %1"
+msgstr "已加载节点 · %1"
+
+msgid "Subscription saved, but Mihomo could not activate it: %1"
+msgstr "订阅已保存，但 Mihomo 启用失败：%1"

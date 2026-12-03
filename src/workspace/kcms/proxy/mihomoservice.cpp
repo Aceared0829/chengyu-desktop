@@ -22,10 +22,13 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QNetworkInterface>
 #include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QProcess>
+#include <QScopeGuard>
 #include <QScopedValueRollback>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -36,6 +39,7 @@
 #include <algorithm>
 #include <csignal>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <utility>
 
@@ -62,6 +66,69 @@ QString timestamp()
     return QDateTime::currentDateTime().toString(Qt::ISODate);
 }
 
+QString subscriptionTitle(const QNetworkReply *reply)
+{
+    auto title = reply->rawHeader("profile-title").trimmed();
+    if (title.startsWith("base64:")) {
+        title = QByteArray::fromBase64(title.mid(7), QByteArray::AbortOnBase64DecodingErrors);
+    }
+    return QString::fromUtf8(title.left(384)).simplified().left(96);
+}
+
+#ifdef Q_OS_LINUX
+QJsonArray networkState(const QStringList &arguments)
+{
+    QProcess ip;
+    ip.start(u"/usr/bin/ip"_s, arguments);
+    if (!ip.waitForFinished(800)) {
+        ip.kill();
+        ip.waitForFinished(200);
+        return {};
+    }
+    return ip.exitStatus() == QProcess::NormalExit && ip.exitCode() == 0 ? QJsonDocument::fromJson(ip.readAllStandardOutput()).array() : QJsonArray();
+}
+
+QString underlyingInterface()
+{
+    // Route lookups describe kernel policy without sending packets. A local
+    // proxy layered over another TUN may be unable to reach its own nodes.
+    for (const auto &[family, address] : {std::pair{u"-4"_s, u"1.1.1.1"_s}, std::pair{u"-6"_s, u"2606:4700:4700::1111"_s}}) {
+        const auto probe = networkState({u"-j"_s, family, u"route"_s, u"get"_s, address}).at(0).toObject();
+        const auto device = probe.value(u"dev"_s).toString();
+        const QHostAddress gateway(probe.value(u"gateway"_s).toString());
+        const bool proxyGateway = gateway.isInSubnet(QHostAddress(u"198.18.0.0"_s), 15)
+            || gateway.isInSubnet(QHostAddress(u"fdfe:dcba:9876::"_s), 48);
+        if (!proxyGateway || device.isEmpty() || device == QString::fromLatin1(Chengyu::Tun::device)) {
+            continue;
+        }
+        const auto link = networkState({u"-j"_s, u"-details"_s, u"link"_s, u"show"_s, u"dev"_s, device});
+        const auto kind = link.at(0).toObject().value(u"linkinfo"_s).toObject().value(u"info_kind"_s).toString();
+        if (kind != u"tun") {
+            continue;
+        }
+        const auto routes = networkState({u"-j"_s, family, u"route"_s, u"show"_s, u"table"_s, u"main"_s, u"default"_s});
+        int bestMetric = std::numeric_limits<int>::max();
+        QString best;
+        for (const auto &value : routes) {
+            const auto route = value.toObject();
+            const auto candidate = route.value(u"dev"_s).toString();
+            const auto metric = route.value(u"metric"_s).toInt();
+            const auto interface = QNetworkInterface::interfaceFromName(candidate);
+            const auto flags = interface.flags();
+            if (candidate != device && metric < bestMetric && flags.testFlag(QNetworkInterface::IsUp) && flags.testFlag(QNetworkInterface::IsRunning)
+                && (interface.type() == QNetworkInterface::Ethernet || interface.type() == QNetworkInterface::Wifi)) {
+                bestMetric = metric;
+                best = candidate;
+            }
+        }
+        if (!best.isEmpty()) {
+            return best;
+        }
+    }
+    return {};
+}
+#endif
+
 QDBusMessage tunCall(const char *method, int timeout = 5000)
 {
     const auto name = QString::fromLatin1(Chengyu::Tun::service);
@@ -74,11 +141,6 @@ QString tunOperation(const char *method)
 {
     const QDBusReply<QString> reply(tunCall(method));
     return reply.isValid() ? reply.value() : reply.error().message();
-}
-
-bool validSource(const QUrl &url)
-{
-    return url.isValid() && !url.host().isEmpty() && (url.scheme() == u"https" || url.scheme() == u"http") && url.userInfo().isEmpty();
 }
 
 QVariantMap selectedKeys(const QVariantMap &settings, const QVariantMap &keys)
@@ -96,7 +158,12 @@ class DesktopProxy
 public:
     bool enabled() const
     {
-        return ownsEndpoints(Chengyu::readProxyConfig());
+        return enabled(Chengyu::readProxyConfig());
+    }
+
+    bool enabled(const QVariantMap &settings) const
+    {
+        return ownsEndpoints(settings);
     }
 
     bool recover()
@@ -239,6 +306,7 @@ public:
             const bool unexpected = std::exchange(m_ready, false);
             m_metrics = {};
             m_groups = {};
+            m_nodes = {};
             m_rules = {};
             if (unexpected) {
                 closeTun();
@@ -246,6 +314,19 @@ public:
                 Q_EMIT Changed();
             }
         });
+        m_nodeTimer.setInterval(5000);
+        connect(&m_nodeTimer, &QTimer::timeout, this, [this] {
+            if (m_ready && !m_busy && !m_collecting) {
+                const QScopedValueRollback collecting(m_collecting, true);
+                if (collectGroups()) {
+                    Q_EMIT Changed();
+                }
+            }
+        });
+        m_nodeTimer.start();
+        m_subscriptionTimer.setInterval(60000);
+        connect(&m_subscriptionTimer, &QTimer::timeout, this, &MihomoService::refreshCurrentSubscription);
+        m_subscriptionTimer.start();
         if (!m_proxy.recover()) {
             m_error = u"Could not restore the previous system proxy settings."_s;
         }
@@ -260,6 +341,8 @@ public:
 public Q_SLOTS:
     QString State() const
     {
+        const auto desktopProxy = Chengyu::readProxyConfig();
+        const bool systemProxy = m_proxy.enabled(desktopProxy);
         QJsonArray subscriptions;
         for (auto it = m_profiles.constBegin(); it != m_profiles.constEnd(); ++it) {
             auto details = it.value().toObject();
@@ -274,13 +357,15 @@ public Q_SLOTS:
                      {u"running"_s, m_ready},
                      {u"busy"_s, m_busy},
                      {u"program"_s, !executable().isEmpty()},
-                     {u"systemProxy"_s, m_proxy.enabled()},
+                     {u"systemProxy"_s, systemProxy},
+                     {u"desktopProxyInUse"_s, !systemProxy && desktopProxy.value(u"ProxyType"_s).toInt() != 0},
                      {u"tunAvailable"_s, m_tunAvailable},
                      {u"tun"_s, m_tunActive},
                      {u"previousProxy"_s, m_proxy.originalSettings()},
                      {u"port"_s, m_port},
                      {u"version"_s, m_version},
                      {u"groups"_s, m_groups},
+                     {u"nodes"_s, m_nodes},
                      {u"rules"_s, m_rules},
                      {u"rulesPath"_s, m_current.isEmpty() ? QString() : rulesPath(m_current)},
                      {u"rulesStatus"_s, m_rulesStatus},
@@ -297,6 +382,7 @@ public Q_SLOTS:
             return u"Enter an HTTP or HTTPS subscription URL."_s;
         }
         auto profile = newProfile(name.trimmed().isEmpty() ? url.host() : name.trimmed());
+        profile.insert(u"autoName"_s, name.trimmed().isEmpty());
         profile.insert(u"url"_s, url.toString(QUrl::FullyEncoded));
         fetch({}, profile, url);
         return {};
@@ -307,7 +393,8 @@ public Q_SLOTS:
         return change([this, &path] {
             QString error;
             const auto payload = readConfig(path, error);
-            return error.isEmpty() ? storeSubscription({}, newProfile(QFileInfo(path).completeBaseName()), payload) : error;
+            QString id;
+            return error.isEmpty() ? storeSubscription(id, newProfile(QFileInfo(path).completeBaseName()), payload) : error;
         });
     }
 
@@ -328,44 +415,7 @@ public Q_SLOTS:
     QString Activate(const QString &id)
     {
         return change([this, &id] {
-            if (!m_profiles.contains(id)) {
-                return u"Profile not found."_s;
-            }
-            if (id == m_current) {
-                return QString();
-            }
-            const auto previous = m_current;
-            const auto previousRuleStatus = m_rulesStatus;
-            const auto previousRules = m_lastRules;
-            const bool wasRunning = m_ready;
-            const bool wasProxy = m_proxy.enabled();
-            if (const auto error = stopCore(true); !error.isEmpty()) {
-                return error;
-            }
-            m_current = id;
-            m_rulesStatus.clear();
-            m_lastRules.clear();
-            auto error = wasRunning ? startCore() : QString();
-            if (error.isEmpty() && !persist()) {
-                error = u"Could not save the current subscription."_s;
-            }
-            if (!error.isEmpty()) {
-                stopCore(true);
-                m_current = previous;
-                m_rulesStatus = previousRuleStatus;
-                m_lastRules = previousRules;
-                if (wasRunning && !startCore().isEmpty()) {
-                    error += u" The previous profile could not be restarted."_s;
-                }
-            }
-            if (wasProxy && m_ready) {
-                QString proxyError;
-                if (!m_proxy.acquire(m_port, proxyError)) {
-                    error += u' ' + proxyError;
-                }
-            }
-            watchRules();
-            return error.trimmed();
+            return activateProfile(id);
         });
     }
 
@@ -383,6 +433,50 @@ public Q_SLOTS:
         });
     }
 
+private:
+    QString activateProfile(const QString &id, bool startWhenStopped = false)
+    {
+        if (!m_profiles.contains(id)) {
+            return u"Profile not found."_s;
+        }
+        if (id == m_current) {
+            return startWhenStopped ? startCore() : QString();
+        }
+        const auto previous = m_current;
+        const auto previousRuleStatus = m_rulesStatus;
+        const auto previousRules = m_lastRules;
+        const bool wasRunning = m_ready;
+        const bool wasProxy = m_proxy.enabled();
+        if (const auto error = stopCore(true); !error.isEmpty()) {
+            return error;
+        }
+        m_current = id;
+        m_rulesStatus.clear();
+        m_lastRules.clear();
+        auto error = wasRunning || startWhenStopped ? startCore() : QString();
+        if (error.isEmpty() && !persist()) {
+            error = u"Could not save the current subscription."_s;
+        }
+        if (!error.isEmpty()) {
+            stopCore(true);
+            m_current = previous;
+            m_rulesStatus = previousRuleStatus;
+            m_lastRules = previousRules;
+            if (wasRunning && !startCore().isEmpty()) {
+                error += u" The previous profile could not be restarted."_s;
+            }
+        }
+        if (wasProxy && m_ready) {
+            QString proxyError;
+            if (!m_proxy.acquire(m_port, proxyError)) {
+                error += u' ' + proxyError;
+            }
+        }
+        watchRules();
+        return error.trimmed();
+    }
+
+public Q_SLOTS:
     QString SetTun(bool enabled)
     {
         return change([this, enabled] {
@@ -652,8 +746,21 @@ private:
                 } else {
                     profile.remove(u"usage"_s);
                 }
+                if (profile.value(u"autoName"_s).toBool()) {
+                    const auto title = subscriptionTitle(reply);
+                    if (!title.isEmpty()) {
+                        profile.insert(u"name"_s, title);
+                    }
+                }
                 profile.insert(u"updated"_s, timestamp());
-                m_error = storeSubscription(id, profile, *content);
+                QString savedId = id;
+                m_error = storeSubscription(savedId, profile, *content);
+                if (id.isEmpty() && m_error.isEmpty()) {
+                    const auto activationError = activateProfile(savedId, true);
+                    if (!activationError.isEmpty()) {
+                        m_error = u"Subscription saved, but Mihomo could not activate it: "_s + activationError;
+                    }
+                }
             }
             reply->deleteLater();
             m_busy = false;
@@ -661,12 +768,38 @@ private:
         });
     }
 
-    QString storeSubscription(QString id, const QJsonObject &profile, const QByteArray &payload)
+    void refreshCurrentSubscription()
+    {
+        if (!m_ready || m_busy || m_collecting) {
+            return;
+        }
+        const auto profile = m_profiles.value(m_current).toObject();
+        const auto updated = QDateTime::fromString(profile.value(u"updated"_s).toString(), Qt::ISODate);
+        const auto now = QDateTime::currentDateTime();
+        if ((updated.isValid() && updated.secsTo(now) < 24 * 60 * 60)
+            || (m_autoRefreshProfile == m_current && m_autoRefreshAttempt.secsTo(now) < 15 * 60)) {
+            return;
+        }
+        const QUrl url(profile.value(u"url"_s).toString());
+        if (validSource(url)) {
+            m_autoRefreshProfile = m_current;
+            m_autoRefreshAttempt = now;
+            fetch(m_current, profile, url);
+        }
+    }
+
+    QString storeSubscription(QString &id, const QJsonObject &profile, const QByteArray &payload)
     {
         const bool existing = !id.isEmpty();
         if (!existing) {
             id = QUuid::createUuid().toString(QUuid::Id128);
         }
+        auto discardNewProfile = qScopeGuard([&] {
+            if (!existing) {
+                QDir(profileData(id)).removeRecursively();
+                QFileInfo(rulesPath(id)).dir().removeRecursively();
+            }
+        });
         QString error;
         if (!QDir().mkpath(profileData(id)) || !QDir().mkpath(QFileInfo(rulesPath(id)).absolutePath())) {
             return u"Could not create the subscription directories."_s;
@@ -709,6 +842,7 @@ private:
             }
             return u"Could not save subscription metadata."_s;
         }
+        discardNewProfile.dismiss();
         if (m_current == id) {
             m_lastRules = rules;
             m_rulesStatus = active ? u"Rules loaded."_s : u"Rules validated."_s;
@@ -730,7 +864,13 @@ private:
 
     bool prepare(const QString &id, const QByteArray &source, const QByteArray &rules, QString &error)
     {
-        const auto payload = combineConfig(source, rules, socketPath(), m_port, m_mode, m_tunDescriptor.isValid(), error);
+        QString outbound;
+#ifdef Q_OS_LINUX
+        if (!m_tunDescriptor.isValid()) {
+            outbound = underlyingInterface();
+        }
+#endif
+        const auto payload = combineConfig(source, rules, socketPath(), m_port, m_mode, m_tunDescriptor.isValid(), {}, error);
         if (!error.isEmpty()) {
             return false;
         }
@@ -739,22 +879,46 @@ private:
             error = u"Mihomo is not installed. Install the mihomo executable to validate configurations."_s;
             return false;
         }
-        if (!writePrivateFile(candidatePath(id), payload)) {
+        const auto path = profileData(id) + u"/validation.yaml";
+        if (!writePrivateFile(path, payload)) {
             error = u"Could not save the generated Mihomo configuration."_s;
             return false;
         }
+        const auto cleanup = qScopeGuard([&path] { QFile::remove(path); });
         QProcess test;
         test.setStandardOutputFile(QProcess::nullDevice());
         test.setStandardErrorFile(QProcess::nullDevice());
-        test.start(program, {u"-t"_s, u"-d"_s, profileData(id), u"-f"_s, candidatePath(id)});
-        if (!test.waitForFinished(6000)) {
+        QEventLoop validation;
+        QTimer deadline;
+        deadline.setSingleShot(true);
+        connect(&test, &QProcess::finished, &validation, &QEventLoop::quit);
+        connect(&test, &QProcess::errorOccurred, &validation, [&validation](QProcess::ProcessError reason) {
+            if (reason == QProcess::FailedToStart) {
+                validation.quit();
+            }
+        });
+        connect(&deadline, &QTimer::timeout, &validation, &QEventLoop::quit);
+        test.start(program, {u"-t"_s, u"-d"_s, profileData(id), u"-f"_s, path});
+        // On a new profile Mihomo can fetch GeoIP and GeoSite data during -t.
+        if (test.state() != QProcess::NotRunning) {
+            deadline.start(45000);
+            validation.exec(QEventLoop::ExcludeUserInputEvents);
+        }
+        if (test.state() != QProcess::NotRunning) {
             test.kill();
             test.waitForFinished(1000);
-            error = u"Mihomo could not finish checking the configuration."_s;
+            error = u"Mihomo timed out while checking the configuration. Check connectivity to its GeoIP and GeoSite download sources."_s;
             return false;
         }
-        if (test.exitStatus() != QProcess::NormalExit || test.exitCode() != 0) {
+        if (test.error() == QProcess::FailedToStart || test.exitStatus() != QProcess::NormalExit || test.exitCode() != 0) {
             error = u"Mihomo rejected the configuration. Check the subscription format and names used in rules.yaml."_s;
+            return false;
+        }
+        // Metadata downloads during validation use the existing system route;
+        // only the serving instance needs a separate exit from a proxy TUN.
+        const auto runtime = outbound.isEmpty() ? payload : combineConfig(source, rules, socketPath(), m_port, m_mode, false, outbound, error);
+        if (!error.isEmpty() || !writePrivateFile(candidatePath(id), runtime)) {
+            error = u"Could not save the generated Mihomo configuration."_s;
             return false;
         }
         return true;
@@ -835,6 +999,7 @@ private:
                     writePrivateFile(lastGoodRulesPath(m_current), rules);
                     collectGroups();
                     collectRules();
+                    QTimer::singleShot(0, this, &MihomoService::refreshCurrentSubscription);
                     return {};
                 }
             }
@@ -860,6 +1025,7 @@ private:
         m_ready = false;
         m_metrics = {};
         m_groups = {};
+        m_nodes = {};
         m_rules = {};
         if (m_core.state() != QProcess::NotRunning) {
             m_core.terminate();
@@ -1013,14 +1179,16 @@ private:
 #endif
     }
 
-    void collectGroups()
+    bool collectGroups()
     {
         const auto result = request("GET", u"/proxies"_s);
         if (!result.ok) {
-            return;
+            return false;
         }
         const auto proxies = result.object.value(u"proxies"_s).toObject();
         QJsonArray groups;
+        QJsonArray nodes;
+        const QSet<QString> builtins{u"DIRECT"_s, u"REJECT"_s, u"REJECT-DROP"_s, u"PASS"_s, u"PASS-RULE"_s, u"COMPATIBLE"_s};
         for (auto it = proxies.constBegin(); it != proxies.constEnd(); ++it) {
             const auto object = it.value().toObject();
             if (object.contains(u"all"_s)) {
@@ -1028,9 +1196,39 @@ private:
                                           {u"now"_s, object.value(u"now"_s)},
                                           {u"type"_s, object.value(u"type"_s)},
                                           {u"all"_s, object.value(u"all"_s)}});
+            } else if (!builtins.contains(it.key())) {
+                nodes.append(QJsonObject{{u"name"_s, it.key()}, {u"type"_s, object.value(u"type"_s)}});
             }
         }
-        m_groups = groups;
+        const auto providers = request("GET", u"/providers/proxies"_s);
+        if (providers.ok) {
+            const auto inventory = providers.object.value(u"providers"_s).toObject();
+            for (auto it = inventory.constBegin(); it != inventory.constEnd(); ++it) {
+                const auto provider = it.value().toObject();
+                if (provider.value(u"vehicleType"_s).toString() == u"Compatible") {
+                    continue;
+                }
+                for (const auto &entry : provider.value(u"proxies"_s).toArray()) {
+                    const auto proxy = entry.toObject();
+                    const auto name = proxy.value(u"name"_s).toString();
+                    if (!name.isEmpty()) {
+                        nodes.append(QJsonObject{{u"name"_s, name}, {u"type"_s, proxy.value(u"type"_s)}, {u"provider"_s, it.key()}});
+                    }
+                }
+            }
+        } else {
+            for (const auto &entry : std::as_const(m_nodes)) {
+                if (entry.toObject().contains(u"provider"_s)) {
+                    nodes.append(entry);
+                }
+            }
+        }
+        if (m_groups == groups && m_nodes == nodes) {
+            return false;
+        }
+        m_groups = std::move(groups);
+        m_nodes = std::move(nodes);
+        return true;
     }
 
     void collectRules()
@@ -1073,6 +1271,10 @@ private:
     QProcess m_core;
     QFileSystemWatcher m_watcher;
     QTimer m_ruleTimer;
+    QTimer m_nodeTimer;
+    QTimer m_subscriptionTimer;
+    QDateTime m_autoRefreshAttempt;
+    QString m_autoRefreshProfile;
     DesktopProxy m_proxy;
     QDBusUnixFileDescriptor m_tunDescriptor;
     QDBusServiceWatcher m_tunWatcher;
@@ -1090,6 +1292,7 @@ private:
     QByteArray m_lastRules;
     QJsonObject m_metrics;
     QJsonArray m_groups;
+    QJsonArray m_nodes;
     QJsonArray m_rules;
     QElapsedTimer m_speedClock;
     qint64 m_lastSample = -1;
