@@ -89,6 +89,7 @@ private:
     std::unique_ptr<KeyboardLayout> m_keyboardLayout;
     QList<uint32_t> m_pressedKeys;
     QList<uint32_t> m_filteredKeys;
+    QHash<uint32_t, xkb_keysym_t> m_keypadNavigationKeys;
     std::unique_ptr<KeyboardRepeat> m_keyRepeatSpy;
 };
 

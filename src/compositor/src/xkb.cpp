@@ -7,6 +7,7 @@
     SPDX-License-Identifier: GPL-2.0-or-later
 */
 #include "xkb.h"
+#include "../../common/glass/theme.h"
 #include "dbusproperties_interface.h"
 #include "inputmethod.h"
 #include "utils/c_ptr.h"
@@ -517,12 +518,22 @@ void Xkb::setConfig(const KSharedConfigPtr &config)
     m_configGroup = config->group(QStringLiteral("Layout"));
 }
 
-void Xkb::setNumLockConfig(const KSharedConfigPtr &config)
+void Xkb::setInputConfig(const KSharedConfigPtr &config)
 {
-    m_numLockConfig = config;
+    m_inputConfig = config;
 }
 
 void Xkb::reconfigure()
+{
+    reconfigureKeymap(std::nullopt);
+}
+
+void Xkb::reconfigureKeypad()
+{
+    reconfigureKeymap(m_currentLayout);
+}
+
+void Xkb::reconfigureKeymap(std::optional<xkb_layout_index_t> layout)
 {
     if (!m_context) {
         return;
@@ -541,7 +552,7 @@ void Xkb::reconfigure()
         keymap = loadDefaultKeymap();
     }
     if (keymap) {
-        updateKeymap(std::move(keymap));
+        updateKeymap(std::move(keymap), layout);
     } else {
         qCWarning(KWIN_XKB) << "Could not create default xkb keymap";
     }
@@ -577,6 +588,26 @@ void Xkb::applyEnvironmentRules(xkb_rule_names &ruleNames)
     }
 }
 
+XkbKeymapPtr Xkb::compileKeymap(xkb_rule_names ruleNames)
+{
+    applyEnvironmentRules(ruleNames);
+    QByteArray keypadOptions;
+    m_keypadShiftNavigation = Chengyu::isSession() && m_inputConfig
+        && m_inputConfig->group(QStringLiteral("Keyboard")).readEntry("KeypadShiftNavigation", false);
+    if (m_keypadShiftNavigation) {
+        // Keep every unrelated XKB option, including those inherited from the environment.
+        auto options = QByteArray(ruleNames.options).split(',');
+        options.removeIf([](const QByteArray &option) {
+            return option.isEmpty() || option.startsWith("numpad:");
+        });
+        options.append("numpad:microsoft");
+        keypadOptions = options.join(',');
+        ruleNames.options = keypadOptions.constData();
+    }
+    m_layoutList = QString::fromLatin1(ruleNames.layout).split(QLatin1Char(','));
+    return XkbKeymapPtr(xkb_keymap_new_from_names(m_context, &ruleNames, XKB_KEYMAP_COMPILE_NO_FLAGS));
+}
+
 XkbKeymapPtr Xkb::loadKeymapFromConfig()
 {
     // load config
@@ -600,19 +631,12 @@ XkbKeymapPtr Xkb::loadKeymapFromConfig()
         ruleNames.options = options.constData();
     }
 
-    applyEnvironmentRules(ruleNames);
-
-    m_layoutList = QString::fromLatin1(ruleNames.layout).split(QLatin1Char(','));
-
-    return XkbKeymapPtr(xkb_keymap_new_from_names(m_context, &ruleNames, XKB_KEYMAP_COMPILE_NO_FLAGS));
+    return compileKeymap(ruleNames);
 }
 
 XkbKeymapPtr Xkb::loadDefaultKeymap()
 {
-    xkb_rule_names ruleNames = {};
-    applyEnvironmentRules(ruleNames);
-    m_layoutList = QString::fromLatin1(ruleNames.layout).split(QLatin1Char(','));
-    return XkbKeymapPtr(xkb_keymap_new_from_names(m_context, &ruleNames, XKB_KEYMAP_COMPILE_NO_FLAGS));
+    return compileKeymap({});
 }
 
 XkbKeymapPtr Xkb::loadKeymapFromLocale1()
@@ -633,14 +657,10 @@ XkbKeymapPtr Xkb::loadKeymapFromLocale1()
         .options = options.constData(),
     };
 
-    applyEnvironmentRules(ruleNames);
-
-    m_layoutList = QString::fromLatin1(ruleNames.layout).split(QLatin1Char(','));
-
-    return XkbKeymapPtr(xkb_keymap_new_from_names(m_context, &ruleNames, XKB_KEYMAP_COMPILE_NO_FLAGS));
+    return compileKeymap(ruleNames);
 }
 
-void Xkb::updateKeymap(XkbKeymapPtr &&keymap)
+void Xkb::updateKeymap(XkbKeymapPtr &&keymap, std::optional<xkb_layout_index_t> layout)
 {
     Q_ASSERT(keymap);
     XkbStatePtr state(xkb_state_new(keymap.get()));
@@ -675,6 +695,9 @@ void Xkb::updateKeymap(XkbKeymapPtr &&keymap)
     m_composeLed = xkb_keymap_led_get_index(m_keymap.get(), XKB_LED_NAME_COMPOSE);
     m_kanaLed = xkb_keymap_led_get_index(m_keymap.get(), XKB_LED_NAME_KANA);
 
+    if (layout && *layout < xkb_keymap_num_layouts(m_keymap.get())) {
+        xkb_state_update_mask(m_state.get(), 0, 0, 0, 0, 0, *layout);
+    }
     m_currentLayout = xkb_state_serialize_layout(m_state.get(), XKB_STATE_LAYOUT_EFFECTIVE);
 
     m_modifierState.depressed = xkb_state_serialize_mods(m_state.get(), xkb_state_component(XKB_STATE_MODS_DEPRESSED));
@@ -695,8 +718,8 @@ void Xkb::updateKeymap(XkbKeymapPtr &&keymap)
 
     if (s_startup || qEnvironmentVariableIsSet("KWIN_FORCE_NUM_LOCK_EVALUATION")) {
         s_startup = false;
-        if (m_numLockConfig) {
-            const KConfigGroup config = m_numLockConfig->group(QStringLiteral("Keyboard"));
+        if (m_inputConfig) {
+            const KConfigGroup config = m_inputConfig->group(QStringLiteral("Keyboard"));
             // STATE_ON = 0,  STATE_OFF = 1, STATE_UNCHANGED = 2, see plasma-desktop/kcms/keyboard/kcmmisc.h
             const auto setting = config.readEntry("NumLock", 2);
             if (setting != 2) {
@@ -853,10 +876,40 @@ void Xkb::forwardModifiers()
     if (!m_seat || !m_seat->keyboard()) {
         return;
     }
-    m_seat->notifyKeyboardModifiers(m_modifierState.depressed,
-                                    m_modifierState.latched,
-                                    m_modifierState.locked,
+    const auto mods = clientModifierState();
+    m_seat->notifyKeyboardModifiers(mods.depressed,
+                                    mods.latched,
+                                    mods.locked,
                                     m_currentLayout);
+}
+
+Xkb::ModifierState Xkb::clientModifierState() const
+{
+    if (!m_keypadNavigationForwarding) {
+        return m_modifierState;
+    }
+    // The client's XKB keymap must choose the same navigation symbol without Shift.
+    // Mask the two modifiers only in the delivered state, leaving the seat's locks intact.
+    constexpr auto mask = ~(xkb_mod_mask_t(Shift) | xkb_mod_mask_t(Num));
+    return {m_modifierState.depressed & mask, m_modifierState.latched & mask, m_modifierState.locked & mask};
+}
+
+bool Xkb::usesKeypadShiftNavigation() const
+{
+    return m_keypadShiftNavigation;
+}
+
+void Xkb::setKeypadNavigationForwarding(bool enabled)
+{
+    if (m_keypadNavigationForwarding == enabled) {
+        return;
+    }
+    m_keypadNavigationForwarding = enabled;
+    if (auto *method = kwinApp()->inputMethod(); method && method->keyboardGrab()) {
+        method->forwardModifiers(InputMethod::ForceKeypadModifiers);
+    } else {
+        forwardModifiers();
+    }
 }
 
 QString Xkb::layoutName(xkb_layout_index_t index) const

@@ -3249,10 +3249,13 @@ void InputRedirection::setupInputFilters()
     installInputEventFilter(m_forwardFilter.get());
 }
 
-void InputRedirection::handleInputConfigChanged(const KConfigGroup &group)
+void InputRedirection::handleInputConfigChanged(const KConfigGroup &group, const QByteArrayList &names)
 {
     if (group.name() == QLatin1StringView("Keyboard")) {
         m_keyboard->reconfigure();
+        if (Chengyu::isSession() && names.contains("KeypadShiftNavigation")) {
+            m_keyboard->xkb()->reconfigureKeypad();
+        }
     } else if (group.name() == QLatin1String("Tablet")) {
         const KConfigGroup tabletGroup(kwinApp()->inputConfig(), QStringLiteral("Tablet"));
         m_syncTabletWithMouse = tabletGroup.readEntry(QStringLiteral("SyncWithMouse"), false);

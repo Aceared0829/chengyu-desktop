@@ -296,7 +296,7 @@ Q_SIGNALS:
     void hasTabletModeSwitchChanged(bool set);
 
 private Q_SLOTS:
-    void handleInputConfigChanged(const KConfigGroup &group);
+    void handleInputConfigChanged(const KConfigGroup &group, const QByteArrayList &names);
     void updateScreens();
 
 private:

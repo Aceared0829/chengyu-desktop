@@ -101,7 +101,9 @@ KCM.ScrollViewKCM {
 
         QQC2.ComboBox {
             id: numlockCombobox
-            Kirigami.FormData.label: i18nc("@label:listbox", "NumLock on startup:")
+            objectName: "numLockPolicy"
+            Kirigami.FormData.label: kcm.chengyuSession ? i18nc("@label:listbox", "Num Lock at login:")
+                                                       : i18nc("@label:listbox", "NumLock on startup:")
             Layout.preferredWidth: keyboardModelComboBox.width
             textRole: "text"
             valueRole: "value"
@@ -139,6 +141,23 @@ KCM.ScrollViewKCM {
             KCM.SettingStateBinding {
                 configObject: kcm.miscSettings
                 settingName: "numLock"
+            }
+        }
+
+        QQC2.CheckBox {
+            objectName: "keypadShiftNavigation"
+            visible: kcm.chengyuSession
+            Kirigami.FormData.label: i18nc("@label:checkbox", "Numeric keypad:")
+            text: i18nc("@option:check", "Hold Shift to navigate while Num Lock is on")
+            Accessible.description: QQC2.ToolTip.text
+            checked: kcm.miscSettings.keypadShiftNavigation
+            onToggled: kcm.miscSettings.keypadShiftNavigation = checked
+            QQC2.ToolTip.text: i18nc("@info:tooltip", "For example, Shift + keypad 8 acts as Up. When enabled, this overrides the numeric keypad mode in Key Bindings.")
+            QQC2.ToolTip.visible: hovered
+
+            KCM.SettingStateBinding {
+                configObject: kcm.miscSettings
+                settingName: "keypadShiftNavigation"
             }
         }
 

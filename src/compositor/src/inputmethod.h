@@ -48,6 +48,7 @@ public:
     enum ForwardModifiersForce {
         NoForce = 0,
         Force = 1,
+        ForceKeypadModifiers,
     };
 
     /*!
@@ -301,6 +302,7 @@ private:
     QPointer<InputPanelV1Window> m_panel;
     QPointer<Window> m_trackedWindow;
     QPointer<InputMethodGrabV1> m_keyboardGrab;
+    QList<quint32> m_keypadModifierSerials;
 
     QProcess *m_inputMethodProcess = nullptr;
     QTimer m_inputMethodCrashTimer;
