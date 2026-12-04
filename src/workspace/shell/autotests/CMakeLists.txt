@@ -36,6 +36,7 @@ MACRO(PLASMASHELL_UNIT_TESTS)
                kconfig_add_kcfg_files(test_SRCS ../../kcms/colors/colorssettings.kcfgc GENERATE_MOC)
 
                add_executable(${_testname} ${test_SRCS})
+               add_dependencies(${_testname} plasmashell_osd)
                target_link_libraries(${_testname}
                             Qt::Test
                             Qt::Gui
