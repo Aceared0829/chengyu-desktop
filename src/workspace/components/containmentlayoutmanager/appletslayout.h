@@ -233,6 +233,7 @@ private:
         bool visible = false;
         bool managed = false;
         bool removed = false;
+        bool mutableAtStart = false;
         QPointer<QAction> originalRemoveAction;
         QPointer<QAction> previewRemoveAction;
     };

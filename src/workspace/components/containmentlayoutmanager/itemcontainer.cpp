@@ -5,6 +5,7 @@
 */
 
 #include "itemcontainer.h"
+#include "appletcontainer.h"
 #include "configoverlay.h"
 #include "containmentlayoutmanager_debug.h"
 
@@ -147,8 +148,15 @@ void ItemContainer::setEditMode(bool editMode)
 
 ItemContainer::EditModeCondition ItemContainer::editModeCondition() const
 {
-    if (m_layout && m_layout->editModeCondition() == AppletsLayout::Locked) {
-        return Locked;
+    if (m_layout) {
+        if (m_layout->editModeCondition() == AppletsLayout::Locked) {
+            return Locked;
+        }
+        if (m_layout->desktopWidgetEditing()) {
+            if (const auto *container = qobject_cast<const AppletContainer *>(this); container && !container->isDesktopWidgetMutable()) {
+                return Locked;
+            }
+        }
     }
 
     return m_editModeCondition;
@@ -695,6 +703,9 @@ void ItemContainer::hoverEnterEvent(QHoverEvent *event)
     }
 
     if (m_layout->editMode()) {
+        if (m_layout->desktopWidgetEditing() && editModeCondition() == Locked) {
+            return;
+        }
         setCursor(Qt::OpenHandCursor);
         if (!m_layout->desktopWidgetEditing() || !m_layout->selectedDesktopWidget() || m_layout->selectedDesktopWidget() == this) {
             setEditMode(true);

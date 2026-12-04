@@ -40,6 +40,7 @@ public:
     ~AppletContainer();
 
     PlasmaQuick::AppletQuickItem *applet(); // TODO: appletItem()?
+    bool isDesktopWidgetMutable() const;
     Plasma::Types::BackgroundHints displayBackgroundHints() const;
     Q_INVOKABLE void setBackgroundVisible(bool visible);
     void finishBackgroundPreview(bool apply);

@@ -38,6 +38,11 @@ AppletContainer::AppletContainer(QQuickItem *parent)
         if (m_appletItem) {
             connect(m_appletItem->applet(), &Plasma::Applet::effectiveBackgroundHintsChanged, this, &AppletContainer::displayBackgroundHintsChanged);
             connect(m_appletItem->applet(), &Plasma::Applet::backgroundHintsChanged, this, &AppletContainer::displayBackgroundHintsChanged);
+            connect(m_appletItem->applet(), &Plasma::Applet::immutabilityChanged, this, [this]() {
+                if (layout() && layout()->desktopWidgetEditing()) {
+                    layout()->setDesktopWidgetEditing(false);
+                }
+            });
         }
 
         connectBusyIndicator();
@@ -63,6 +68,12 @@ void AppletContainer::componentComplete()
 PlasmaQuick::AppletQuickItem *AppletContainer::applet()
 {
     return m_appletItem;
+}
+
+bool AppletContainer::isDesktopWidgetMutable() const
+{
+    const auto *applet = m_appletItem ? m_appletItem->applet() : nullptr;
+    return applet && applet->immutability() == Plasma::Types::Mutable;
 }
 
 Plasma::Types::BackgroundHints AppletContainer::displayBackgroundHints() const
@@ -92,6 +103,9 @@ void AppletContainer::setBackgroundVisible(bool visible)
     const auto applicable = visible ? backgrounds : Plasma::Types::BackgroundFlags(Plasma::Types::ShadowBackground);
     const auto hints = (requested & applicable) ? requested : (visible ? Plasma::Types::StandardBackground : Plasma::Types::ShadowBackground);
     if (layout() && layout()->desktopWidgetEditing()) {
+        if (!isDesktopWidgetMutable()) {
+            return;
+        }
         if (visible == bool(applet->effectiveBackgroundHints() & backgrounds)) {
             m_backgroundPreview.reset();
         } else {
@@ -113,7 +127,7 @@ void AppletContainer::finishBackgroundPreview(bool apply)
         return;
     }
     auto *applet = m_appletItem ? m_appletItem->applet() : nullptr;
-    const bool applied = apply && applet && (applet->backgroundHints() & Plasma::Types::ConfigurableBackground);
+    const bool applied = apply && isDesktopWidgetMutable() && (applet->backgroundHints() & Plasma::Types::ConfigurableBackground);
     if (applied) {
         applet->setUserBackgroundHints(*m_backgroundPreview);
     }
@@ -124,8 +138,8 @@ void AppletContainer::finishBackgroundPreview(bool apply)
 QQuickItem *AppletContainer::attachDesktopWidgetConfiguration(QQuickItem *host)
 {
     auto *applet = m_appletItem ? m_appletItem->applet() : nullptr;
-    if (m_finishingDesktopWidgetConfiguration || !host || !layout() || !layout()->desktopWidgetEditing() || !applet || !applet->pluginMetaData().isValid()
-        || !applet->containment() || !applet->containment()->corona()) {
+    if (m_finishingDesktopWidgetConfiguration || !host || !layout() || !layout()->desktopWidgetEditing() || !isDesktopWidgetMutable()
+        || !applet->pluginMetaData().isValid() || !applet->containment() || !applet->containment()->corona()) {
         return nullptr;
     }
     if (!m_desktopWidgetConfigItem) {
@@ -201,7 +215,7 @@ QQuickItem *AppletContainer::createDesktopWidgetConfigurationPage(QQmlComponent 
 void AppletContainer::previewDesktopWidgetSettings(const QVariantMap &values)
 {
     auto *applet = m_appletItem ? m_appletItem->applet() : nullptr;
-    if (m_finishingDesktopWidgetConfiguration || !applet || !layout() || !layout()->desktopWidgetEditing()
+    if (m_finishingDesktopWidgetConfiguration || !isDesktopWidgetMutable() || !layout() || !layout()->desktopWidgetEditing()
         || m_appletItem->metaObject()->indexOfProperty("desktopWidgetSettingsPreview") < 0) {
         return;
     }
@@ -226,6 +240,9 @@ bool AppletContainer::applyDesktopWidgetConfigurationHooks()
 {
     if (!m_desktopWidgetConfigItem) {
         return true;
+    }
+    if (!isDesktopWidgetMutable()) {
+        return false;
     }
     QVariant accepted;
     return QMetaObject::invokeMethod(m_desktopWidgetConfigItem, "applyEmbeddedPageHooks", Q_RETURN_ARG(QVariant, accepted)) && accepted.toBool();
@@ -267,6 +284,9 @@ bool AppletContainer::commitDesktopWidgetConfiguration()
 {
     if (!m_desktopWidgetConfigItem) {
         return true;
+    }
+    if (!isDesktopWidgetMutable()) {
+        return false;
     }
     QVariant accepted;
     return QMetaObject::invokeMethod(m_desktopWidgetConfigItem, "commitEmbeddedApply", Q_RETURN_ARG(QVariant, accepted)) && accepted.toBool();

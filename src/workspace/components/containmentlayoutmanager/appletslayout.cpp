@@ -403,6 +403,14 @@ void AppletsLayout::setDesktopWidgetEditing(bool editing)
         return;
     }
 
+    // Ordinary applet edit overlays may still be open when the desktop editor
+    // is entered. Dismiss them so locked applets cannot reuse an old handle.
+    for (auto *item : std::as_const(m_containerForApplet)) {
+        if (item->editMode()) {
+            item->cancelEdit();
+        }
+    }
+
     const bool savePending = m_saveLayoutTimer->isActive();
     m_saveLayoutTimer->stop();
     m_desktopWidgetEditing = true;
@@ -423,6 +431,7 @@ void AppletsLayout::setDesktopWidgetEditing(bool editing)
         state.rotation = item->rotation();
         state.visible = item->isVisible();
         state.managed = m_layoutManager->itemIsManaged(item);
+        state.mutableAtStart = item->isDesktopWidgetMutable();
 
         if (auto *removeAction = applet->internalAction(QStringLiteral("remove"))) {
             auto *previewAction = new QAction(removeAction->icon(), removeAction->text(), this);
@@ -548,10 +557,12 @@ void AppletsLayout::applyDesktopWidgetChanges()
     }
     const QScopedValueRollback applying(m_applyingDesktopWidgetEditing, true);
     const bool canSave = !m_configKey.isEmpty() && m_containment && m_containment->isUiReady() && m_containment->immutability() == Plasma::Types::Mutable;
-    const bool canRemove = std::ranges::all_of(m_desktopWidgetSnapshot, [](const DesktopWidgetState &state) {
-        return !state.removed || (state.applet && state.applet->immutability() == Plasma::Types::Mutable);
-    });
-    if (!canSave || !canRemove) {
+    const auto lockStateUnchanged = [this]() {
+        return std::ranges::all_of(m_desktopWidgetSnapshot, [](const DesktopWidgetState &state) {
+            return state.applet && state.mutableAtStart == (state.applet->immutability() == Plasma::Types::Mutable);
+        });
+    };
+    if (!canSave || !lockStateUnchanged()) {
         finishDesktopWidgetEditing(false);
         return;
     }
@@ -599,7 +610,7 @@ void AppletsLayout::applyDesktopWidgetChanges()
             return;
         }
     }
-    finishDesktopWidgetEditing(true);
+    finishDesktopWidgetEditing(lockStateUnchanged());
 }
 
 void AppletsLayout::finishDesktopWidgetEditing(bool apply)

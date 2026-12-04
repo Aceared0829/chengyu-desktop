@@ -450,22 +450,27 @@ bool DesktopView::handleKRunnerTextInput(QKeyEvent *e)
 
 void DesktopView::keyPressEvent(QKeyEvent *e)
 {
-    if (m_editingDesktopWidgets && e->key() == Qt::Key_Escape) {
-        cancelDesktopWidgetEditing();
-        e->accept();
-        return;
+    // Focused controls can handle Escape before the layout editor. A mouse
+    // grab during a drag or resize still cancels the draft immediately.
+    const bool cancelWidgetDrag = m_editingDesktopWidgets && e->key() == Qt::Key_Escape && mouseGrabberItem();
+    if (!cancelWidgetDrag) {
+        ContainmentView::keyPressEvent(e);
+        if (e->isAccepted()) {
+            return;
+        }
     }
 
-    ContainmentView::keyPressEvent(e);
-
-    if (e->isAccepted()) {
-        return;
-    }
-
-    if (e->key() == Qt::Key_Escape && KWindowSystem::showingDesktop()) {
-        KWindowSystem::setShowingDesktop(false);
-        e->accept();
-        return;
+    if (e->key() == Qt::Key_Escape) {
+        if (m_editingDesktopWidgets) {
+            cancelDesktopWidgetEditing();
+            e->accept();
+            return;
+        }
+        if (KWindowSystem::showingDesktop()) {
+            KWindowSystem::setShowingDesktop(false);
+            e->accept();
+            return;
+        }
     }
 
     // When a key is pressed on desktop when nothing else is active and type-ahead is disabled in FolderView, forward the key to krunner
