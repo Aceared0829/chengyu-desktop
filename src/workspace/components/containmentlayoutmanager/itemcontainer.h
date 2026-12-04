@@ -144,6 +144,7 @@ protected:
 
     // void classBegin() override;
     void componentComplete() override;
+    void focusInEvent(QFocusEvent *event) override;
     bool childMouseEventFilter(QQuickItem *item, QEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;

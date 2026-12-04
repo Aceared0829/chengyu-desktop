@@ -27,12 +27,14 @@ PlasmoidItem {
 
     readonly property string currentTime: Qt.locale().toString(clockSource.dateTime, Qt.locale().timeFormat(Locale.LongFormat))
     readonly property string currentDate: Qt.locale().toString(clockSource.dateTime, Qt.locale().dateFormat(Locale.LongFormat).replace(/(^dddd.?\s)|(,?\sdddd$)/, ""))
+    readonly property var desktopWidgetLivePreviewKeys: ["showSecondHand", "showTimezoneString"]
+    property var desktopWidgetSettingsPreview: ({})
 
     property int hours: clockSource.dateTime.getHours()
     property int minutes: clockSource.dateTime.getMinutes()
     property int seconds: clockSource.dateTime.getSeconds()
-    property bool showSecondsHand: Plasmoid.configuration.showSecondHand
-    property bool showTimezone: Plasmoid.configuration.showTimezoneString
+    property bool showSecondsHand: desktopWidgetSettingsPreview.showSecondHand ?? Plasmoid.configuration.showSecondHand
+    property bool showTimezone: desktopWidgetSettingsPreview.showTimezoneString ?? Plasmoid.configuration.showTimezoneString
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
@@ -107,7 +109,7 @@ PlasmoidItem {
 
             anchors {
                 top: parent.top
-                bottom: analogclock.showTimezone ? timezoneBg.top : parent.bottom
+                bottom: timezoneBg.visible ? timezoneBg.top : parent.bottom
             }
             width: parent.width
 
@@ -208,7 +210,7 @@ PlasmoidItem {
             }
             width: childrenRect.width + margins.right + margins.left
             height: childrenRect.height + margins.top + margins.bottom
-            visible: analogclock.showTimezone
+            visible: analogclock.showTimezone && timezoneText.text.length > 0
 
             imagePath: "widgets/background"
 
@@ -216,7 +218,7 @@ PlasmoidItem {
                 id: timezoneText
                 x: timezoneBg.margins.left
                 y: timezoneBg.margins.top
-                text: clockSource.timeZone
+                text: clockSource.timeZoneCode || clockSource.timeZoneOffset || Qt.formatDateTime(clockSource.dateTime, "t")
                 textFormat: Text.PlainText
             }
         }

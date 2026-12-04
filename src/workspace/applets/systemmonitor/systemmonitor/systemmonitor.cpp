@@ -44,6 +44,7 @@ void SystemMonitor::init()
     // We have initialized our preset, subsequent calls should use the root-plugin id
     config().writeEntry("CurrentPreset", "org.kde.plasma.systemmonitor");
     m_sensorFaceController->loadPreset(preset);
+    Q_EMIT faceControllerChanged();
 }
 
 KSysGuard::SensorFaceController *SystemMonitor::faceController() const

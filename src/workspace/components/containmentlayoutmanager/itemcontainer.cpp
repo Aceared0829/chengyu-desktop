@@ -5,9 +5,11 @@
 */
 
 #include "itemcontainer.h"
+#include "appletcontainer.h"
 #include "configoverlay.h"
 #include "containmentlayoutmanager_debug.h"
 
+#include <QFocusEvent>
 #include <QGuiApplication>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -146,8 +148,15 @@ void ItemContainer::setEditMode(bool editMode)
 
 ItemContainer::EditModeCondition ItemContainer::editModeCondition() const
 {
-    if (m_layout && m_layout->editModeCondition() == AppletsLayout::Locked) {
-        return Locked;
+    if (m_layout) {
+        if (m_layout->editModeCondition() == AppletsLayout::Locked) {
+            return Locked;
+        }
+        if (m_layout->desktopWidgetEditing()) {
+            if (const auto *container = qobject_cast<const AppletContainer *>(this); container && !container->isDesktopWidgetMutable()) {
+                return Locked;
+            }
+        }
     }
 
     return m_editModeCondition;
@@ -481,6 +490,14 @@ void ItemContainer::loadConfigOverlayItem()
     }
 }
 
+void ItemContainer::focusInEvent(QFocusEvent *event)
+{
+    QQuickItem::focusInEvent(event);
+    if (m_layout && m_layout->desktopWidgetEditing() && (event->reason() == Qt::TabFocusReason || event->reason() == Qt::BacktabFocusReason)) {
+        m_layout->selectDesktopWidget(this);
+    }
+}
+
 bool ItemContainer::childMouseEventFilter(QQuickItem *item, QEvent *event)
 {
     // Don't filter the configoverlay
@@ -510,7 +527,9 @@ bool ItemContainer::childMouseEventFilter(QQuickItem *item, QEvent *event)
         }
 
         const bool wasEditMode = m_editMode;
-        if (m_layout && m_layout->editMode()) {
+        if (m_layout && m_layout->desktopWidgetEditing()) {
+            m_layout->selectDesktopWidget(this);
+        } else if (m_layout && m_layout->editMode()) {
             setEditMode(true);
         } else if (m_editModeCondition == AfterPressAndHold) {
             m_editModeTimer->start(QGuiApplication::styleHints()->mousePressAndHoldInterval());
@@ -563,7 +582,9 @@ void ItemContainer::mousePressEvent(QMouseEvent *event)
         m_configOverlay->setTouchInteraction(m_mouseSynthetizedFromTouch);
     }
 
-    if (m_layout && m_layout->editMode()) {
+    if (m_layout && m_layout->desktopWidgetEditing()) {
+        m_layout->selectDesktopWidget(this);
+    } else if (m_layout && m_layout->editMode()) {
         setEditMode(true);
     }
 
@@ -682,8 +703,13 @@ void ItemContainer::hoverEnterEvent(QHoverEvent *event)
     }
 
     if (m_layout->editMode()) {
+        if (m_layout->desktopWidgetEditing() && editModeCondition() == Locked) {
+            return;
+        }
         setCursor(Qt::OpenHandCursor);
-        setEditMode(true);
+        if (!m_layout->desktopWidgetEditing() || !m_layout->selectedDesktopWidget() || m_layout->selectedDesktopWidget() == this) {
+            setEditMode(true);
+        }
     } else {
         m_editModeTimer->start(QGuiApplication::styleHints()->mousePressAndHoldInterval());
     }
@@ -698,11 +724,16 @@ void ItemContainer::hoverLeaveEvent(QHoverEvent *event)
     }
 
     m_editModeTimer->stop();
+    if (m_layout->desktopWidgetEditing() && m_layout->selectedDesktopWidget() == this) {
+        return;
+    }
     if (!m_closeEditModeTimer) {
         m_closeEditModeTimer = new QTimer(this);
         m_closeEditModeTimer->setSingleShot(true);
         connect(m_closeEditModeTimer, &QTimer::timeout, this, [this]() {
-            setEditMode(false);
+            if (!m_layout || !m_layout->desktopWidgetEditing() || m_layout->selectedDesktopWidget() != this) {
+                setEditMode(false);
+            }
         });
     }
     m_closeEditModeTimer->setInterval(500ms);

@@ -18,6 +18,8 @@ import org.kde.plasma.private.digitalclock
 Item {
     id: toolTipContentItem
 
+    required property int secondsMode
+
     property int minimumTextWidth: Kirigami.Units.gridUnit * 25
     property int maximumTextWidth: Math.max(minimumTextWidth, clocks.implicitWidth)
 
@@ -85,7 +87,7 @@ Item {
             wrapMode: Text.Wrap
 
             property var subText: {
-                if (Plasmoid.configuration.showSeconds === 0) {
+                if (toolTipContentItem.secondsMode === 0) {
                     return Qt.formatDate(clock.dateTime, Qt.locale(), root.dateFormatString);
                 } else {
                     return "%1\n%2"
@@ -149,11 +151,11 @@ Item {
                     Layout.alignment: index % 2 === 0 ? Qt.AlignRight : Qt.AlignLeft
                     text: index % 2 === 0
                         ? i18nc("@label %1 is a city or time zone name", "%1:", tzLabel)
-                        : formatTime(tzClock.dateTime, Plasmoid.configuration.showSeconds > 0) + formatOffset(tzClock.dateTime)
+                        : formatTime(tzClock.dateTime, toolTipContentItem.secondsMode > 0) + formatOffset(tzClock.dateTime)
                     Clock {
                         id: tzClock
                         timeZone: label.modelData
-                        trackSeconds: Plasmoid.configuration.showSeconds
+                        trackSeconds: toolTipContentItem.secondsMode > 0
                     }
 
                     textFormat: Text.PlainText

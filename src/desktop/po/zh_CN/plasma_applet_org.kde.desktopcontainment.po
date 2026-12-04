@@ -442,7 +442,13 @@ msgstr "输入标题…"
 #, kde-format
 msgctxt "@action:button tooltip rotate widget"
 msgid "Click and drag to rotate"
-msgstr "点击并拖拽以移动"
+msgstr "按住并拖动以旋转"
+
+#: package/contents/ui/ConfigOverlay.qml
+#, kde-format
+msgctxt "@action:button tooltip"
+msgid "Widget Properties"
+msgstr "小部件属性"
 
 #: package/contents/ui/ConfigOverlay.qml:183
 #, kde-format

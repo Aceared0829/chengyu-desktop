@@ -131,6 +131,9 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
 
                     onPressed: mouse => {
                         mouse.accepted = true;
+                        if (overlay.itemContainer.layout.desktopWidgetEditing) {
+                            overlay.itemContainer.layout.selectDesktopWidget(overlay.itemContainer);
+                        }
                         startRotation = overlay.itemContainer.rotation;
                         startCenterRelativeAngle = pointAngle(centerRelativePos(mouse.x, mouse.y));
                     }
@@ -168,12 +171,20 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
             }
 
             ActionButton {
+                readonly property var configureAction: applet?.plasmoid.internalAction("configure") ?? null
+                readonly property bool opensInspector: overlay.itemContainer.layout.desktopWidgetEditing
                 icon.name: "configure"
-                visible: qAction && qAction.enabled && (applet && applet.plasmoid.hasConfigurationInterface)
-                qAction: applet ? applet.plasmoid.internalAction("configure") : null
+                visible: opensInspector || (configureAction?.enabled && applet?.plasmoid.hasConfigurationInterface)
+                toolTip: opensInspector ? i18nc("@action:button tooltip", "Widget Properties") : configureAction?.text ?? ""
+                qAction: opensInspector ? null : configureAction
+                onClicked: {
+                    if (opensInspector) {
+                        overlay.itemContainer.layout.focusDesktopWidgetInspector(overlay.itemContainer);
+                    }
+                }
                 Component.onCompleted: {
-                    if (qAction) {
-                        qAction.enabled = true;
+                    if (configureAction) {
+                        configureAction.enabled = true;
                     }
                 }
             }
@@ -181,24 +192,10 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
             ActionButton {
                 icon.name: "show-background"
                 toolTip: checked ? i18nc("@action:button tooltip hide widget background", "Hide Background") : i18nc("@action:button tooltip", "Show Background")
-                visible: (applet.plasmoid.backgroundHints & PlasmaCore.Types.ConfigurableBackground)
-                checked: applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.StandardBackground || applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.TranslucentBackground
+                visible: !overlay.itemContainer.layout.desktopWidgetEditing && (applet.plasmoid.backgroundHints & PlasmaCore.Types.ConfigurableBackground)
+                checked: (appletContainer.displayBackgroundHints & (PlasmaCore.Types.StandardBackground | PlasmaCore.Types.TranslucentBackground)) !== 0
                 checkable: true
-                onClicked: {
-                    if (checked) {
-                        if (applet.plasmoid.backgroundHints & PlasmaCore.Types.StandardBackground || applet.plasmoid.backgroundHints & PlasmaCore.Types.TranslucentBackground) {
-                            applet.plasmoid.userBackgroundHints = applet.plasmoid.backgroundHints;
-                        } else {
-                            applet.plasmoid.userBackgroundHints = PlasmaCore.Types.StandardBackground;
-                        }
-                    } else {
-                        if (applet.plasmoid.backgroundHints & PlasmaCore.Types.ShadowBackground || applet.plasmoid.backgroundHints & PlasmaCore.Types.NoBackground) {
-                            applet.plasmoid.userBackgroundHints = applet.plasmoid.backgroundHints;
-                        } else {
-                            applet.plasmoid.userBackgroundHints = PlasmaCore.Types.ShadowBackground;
-                        }
-                    }
-                }
+                onClicked: appletContainer.setBackgroundVisible(checked)
             }
 
             MouseArea {
@@ -209,6 +206,9 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
                 cursorShape: containsPress ? Qt.DragMoveCursor : Qt.OpenHandCursor
                 hoverEnabled: true
                 onPressed: mouse => {
+                    if (overlay.itemContainer.layout.desktopWidgetEditing) {
+                        overlay.itemContainer.layout.selectDesktopWidget(overlay.itemContainer);
+                    }
                     overlay.itemContainer.layout.releaseSpace(overlay.itemContainer);
                 }
                 onPositionChanged: mouse => {
@@ -242,7 +242,11 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
                 // Q_EMIT a signal here to avoid the applet-gets-removed-before-we-
                 // can-animate it race condition.
                 onClicked: {
-                    removeAnim.restart();
+                    if (overlay.itemContainer.layout.desktopWidgetEditing) {
+                        applet.plasmoid.internalAction("remove").trigger();
+                    } else {
+                        removeAnim.restart();
+                    }
                 }
                 Component.onCompleted: {
                     var a = applet.plasmoid.internalAction("remove");

@@ -38,10 +38,20 @@ ContainmentLayoutManager.ConfigOverlay {
             TouchPoint { id: point2 }
         ]
 
+        function pointInLayout(touchPoint) {
+            const layout = overlay.itemContainer.layout;
+            return layout.desktopWidgetEditing ? layout.mapFromItem(null, touchPoint.sceneX, touchPoint.sceneY) : Qt.point(touchPoint.sceneX, touchPoint.sceneY);
+        }
+
         onPressed: {
-            overlay.itemContainer.layout.releaseSpace(overlay.itemContainer);
-            previousMinX = point1.sceneX;
-            previousMinY = point1.sceneY;
+            const layout = overlay.itemContainer.layout;
+            if (layout.desktopWidgetEditing) {
+                layout.selectDesktopWidget(overlay.itemContainer);
+            }
+            layout.releaseSpace(overlay.itemContainer);
+            const position = pointInLayout(point1);
+            previousMinX = position.x;
+            previousMinY = position.y;
         }
 
         onUpdated: {
@@ -50,15 +60,18 @@ ContainmentLayoutManager.ConfigOverlay {
             let maxX;
             let maxY;
 
+            const first = pointInLayout(point1);
+            const second = pointInLayout(point2);
             if (point1.pressed && point2.pressed) {
-                minX = Math.min(point1.sceneX, point2.sceneX);
-                minY = Math.min(point1.sceneY, point2.sceneY);
+                minX = Math.min(first.x, second.x);
+                minY = Math.min(first.y, second.y);
 
-                maxX = Math.max(point1.sceneX, point2.sceneX);
-                maxY = Math.max(point1.sceneY, point2.sceneY);
+                maxX = Math.max(first.x, second.x);
+                maxY = Math.max(first.y, second.y);
             } else {
-                minX = point1.pressed ? point1.sceneX : point2.sceneX;
-                minY = point1.pressed ? point1.sceneY : point2.sceneY;
+                const position = point1.pressed ? first : second;
+                minX = position.x;
+                minY = position.y;
                 maxX = -1;
                 maxY = -1;
             }

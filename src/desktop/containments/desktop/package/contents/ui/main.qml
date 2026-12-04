@@ -208,6 +208,11 @@ ContainmentItem {
         preventStealing: true
 
         onDragEnter: event => {
+            if (appletsLayout.desktopWidgetEditing && !(root.isFolder && FolderTools.isFileDrag(event))) {
+                event.ignore();
+                return;
+            }
+
             if (root.isContainment && Plasmoid.immutable && !(root.isFolder && FolderTools.isFileDrag(event))) {
                 event.ignore();
             }
@@ -257,12 +262,14 @@ ContainmentItem {
             if (root.isFolder && FolderTools.isFileDrag(event)) {
                 handleDragEnd(folderViewLayer.view);
                 folderViewLayer.view.drop(root, event, mapToItem(folderViewLayer.view, event.x, event.y));
-            } else if (root.isContainment) {
+            } else if (root.isContainment && !appletsLayout.desktopWidgetEditing) {
                 root.processMimeData(event.mimeData,
                     event.x - appletsLayout.placeHolder.width / 2,
                     event.y - appletsLayout.placeHolder.height / 2);
                 event.accept(event.proposedAction);
                 appletsLayout.hidePlaceHolder();
+            } else if (appletsLayout.desktopWidgetEditing) {
+                event.ignore();
             }
         }
 
@@ -307,8 +314,7 @@ ContainmentItem {
                     ? ContainmentLayoutManager.AppletsLayout.Locked
                     : ContainmentLayoutManager.AppletsLayout.AfterPressAndHold
 
-            // Sets the containment in edit mode when we go in edit mode as well
-            onEditModeChanged: Plasmoid.containment.corona.editMode = editMode;
+            onEditModeRequested: Plasmoid.containment.corona.editMode = true
 
             minimumItemWidth: Kirigami.Units.gridUnit * 3
             minimumItemHeight: minimumItemWidth
@@ -332,7 +338,7 @@ ContainmentItem {
                 Connections {
                     target: appletsLayout
                     function onEditModeChanged(): void {
-                        if (!Plasmoid.containment.corona.editMode) {
+                        if (!appletsLayout.editMode) {
                             appletContainer.cancelEdit();
                         }
                     }
@@ -363,6 +369,9 @@ ContainmentItem {
                 }
 
                 onUserDrag: (newPosition, dragCenter) => {
+                    if (appletsLayout.desktopWidgetEditing) {
+                        return;
+                    }
                     const pos = mapToItem(root.parent, dragCenter.x, dragCenter.y);
                     const newCont = root.containmentItemAt(pos.x, pos.y);
                     // User likely touched screen edges, so ignore that.
@@ -382,8 +391,24 @@ ContainmentItem {
                     }
                 }
 
-                ShortDropBehavior on x { }
-                ShortDropBehavior on y { }
+                ShortDropBehavior on x {
+                    id: snapX
+                    enabled: !appletsLayout.desktopWidgetEditing
+                    onEnabledChanged: {
+                        if (!enabled && animation.running) {
+                            appletContainer.x = targetValue
+                        }
+                    }
+                }
+                ShortDropBehavior on y {
+                    id: snapY
+                    enabled: !appletsLayout.desktopWidgetEditing
+                    onEnabledChanged: {
+                        if (!enabled && animation.running) {
+                            appletContainer.y = targetValue
+                        }
+                    }
+                }
             }
 
             placeHolder: ContainmentLayoutManager.PlaceHolder {}

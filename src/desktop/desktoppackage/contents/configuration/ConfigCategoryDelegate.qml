@@ -11,6 +11,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
+import org.kde.ksvg as KSvg
 
 QQC2.ItemDelegate {
     id: delegate
@@ -29,7 +30,8 @@ QQC2.ItemDelegate {
     focus: highlighted // need to actually focus highlighted items for the screen reader to see them
 
     property var item
-    readonly property bool glass: typeof chengyuPlasmaTheme !== "undefined" && chengyuPlasmaTheme.endsWith("-glass")
+    readonly property bool chengyuTheme: typeof chengyuPlasmaTheme !== "undefined"
+        && (chengyuPlasmaTheme.startsWith("chengyu-") || KSvg.ImageSet.imageSetName.startsWith("chengyu-"))
 //END properties
 
 //BEGIN connections
@@ -44,12 +46,12 @@ QQC2.ItemDelegate {
 
 //BEGIN UI components
     Binding on background {
-        when: delegate.glass
-        value: glassSurface
+        when: delegate.chengyuTheme
+        value: chengyuSurface
     }
 
     Rectangle {
-        id: glassSurface
+        id: chengyuSurface
 
         parent: null
         visible: delegate.highlighted || delegate.hovered || delegate.activeFocus
@@ -70,7 +72,7 @@ QQC2.ItemDelegate {
             implicitWidth: Kirigami.Units.iconSizes.medium
             implicitHeight: Kirigami.Units.iconSizes.medium
             source: model.icon
-            selected: !delegate.glass && Window.active && (delegate.highlighted || delegate.pressed)
+            selected: !delegate.chengyuTheme && Window.active && (delegate.highlighted || delegate.pressed)
         }
 
         QQC2.Label {
@@ -82,7 +84,7 @@ QQC2.ItemDelegate {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
-            color: !delegate.glass && Window.active && (delegate.highlighted || delegate.pressed) ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+            color: !delegate.chengyuTheme && Window.active && (delegate.highlighted || delegate.pressed) ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
             font.bold: delegate.highlighted && delegate.parent.activeFocus
             Accessible.ignored: true
         }

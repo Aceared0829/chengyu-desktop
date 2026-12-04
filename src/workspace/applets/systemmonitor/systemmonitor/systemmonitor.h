@@ -25,7 +25,7 @@ class SystemMonitor : public Plasma::Applet
 {
     Q_OBJECT
 
-    Q_PROPERTY(KSysGuard::SensorFaceController *faceController READ faceController CONSTANT)
+    Q_PROPERTY(KSysGuard::SensorFaceController *faceController READ faceController NOTIFY faceControllerChanged)
 
 public:
     SystemMonitor(QObject *parent, const KPluginMetaData &data, const QVariantList &args);
@@ -38,6 +38,9 @@ public:
 
     // Workaround for Bug 424458, when reusing the controller/item things break in ConfigAppearance
     Q_INVOKABLE KSysGuard::SensorFaceController *workaroundController(QQuickItem *context) const;
+
+Q_SIGNALS:
+    void faceControllerChanged();
 
 public Q_SLOTS:
     void configChanged() override;

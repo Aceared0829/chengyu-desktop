@@ -7,7 +7,6 @@
 
 import QtQuick
 
-import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC3
@@ -21,12 +20,16 @@ PC3.ToolButton {
         : Kirigami.Units.iconSizes.small
 
     property alias toolTip: toolTip.text
+    Accessible.name: toolTip.text
 
     onClicked: {
+        if (appletContainer.layout.desktopWidgetEditing) {
+            appletContainer.layout.selectDesktopWidget(appletContainer)
+        }
         if (qAction) {
             qAction.trigger()
         }
-        if (!Plasmoid.containment.corona.editMode) {
+        if (!appletContainer.layout.editMode) {
             appletContainer.editMode = false;
         }
     }
@@ -38,7 +41,7 @@ PC3.ToolButton {
         id: toolTip
         text: button.qAction ? button.qAction.text : ""
         delay: 0
-        visible: button.hovered && text.length > 0
+        visible: (button.hovered || button.visualFocus) && text.length > 0
         Kirigami.Theme.colorSet: Kirigami.Theme.Window
         Kirigami.Theme.inherit: false
     }

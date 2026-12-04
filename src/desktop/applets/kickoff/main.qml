@@ -26,6 +26,11 @@ import "code/tools.js" as Tools
 PlasmoidItem {
     id: kickoff
 
+    readonly property var desktopWidgetLivePreviewKeys: ["icon", "menuLabel"]
+    property var desktopWidgetSettingsPreview: ({})
+    readonly property string menuIcon: desktopWidgetSettingsPreview.icon ?? Plasmoid.icon
+    readonly property string menuLabel: desktopWidgetSettingsPreview.menuLabel ?? Plasmoid.configuration.menuLabel
+
     width: Kirigami.Units.iconSizes.huge
     height: Kirigami.Units.iconSizes.huge
 
@@ -201,8 +206,8 @@ PlasmoidItem {
         // Taken from DigitalClock to ensure uniform sizing when next to each other
         readonly property bool tooSmall: Plasmoid.formFactor === PlasmaCore.Types.Horizontal && Math.round(2 * (compactRoot.height / 5)) <= Kirigami.Theme.smallFont.pixelSize
 
-        readonly property bool shouldHaveIcon: Plasmoid.formFactor === PlasmaCore.Types.Vertical || Plasmoid.icon !== ""
-        readonly property bool shouldHaveLabel: Plasmoid.formFactor !== PlasmaCore.Types.Vertical && Plasmoid.configuration.menuLabel !== ""
+        readonly property bool shouldHaveIcon: Plasmoid.formFactor === PlasmaCore.Types.Vertical || kickoff.menuIcon !== ""
+        readonly property bool shouldHaveLabel: Plasmoid.formFactor !== PlasmaCore.Types.Vertical && kickoff.menuLabel !== ""
 
         readonly property int iconSize: Kirigami.Units.iconSizes.large
 
@@ -290,7 +295,7 @@ PlasmoidItem {
                 Layout.maximumHeight: Kirigami.Units.iconSizes.huge
                 Layout.maximumWidth: Kirigami.Units.iconSizes.huge
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-                source: Tools.iconOrDefault(Plasmoid.formFactor, Plasmoid.icon)
+                source: Tools.iconOrDefault(Plasmoid.formFactor, kickoff.menuIcon)
                 active: compactRoot.containsMouse || compactDragArea.containsDrag
                 roundToIconSize: implicitHeight === implicitWidth
                 visible: valid && !imageFallback.visible
@@ -307,7 +312,7 @@ PlasmoidItem {
 
                 source: buttonIcon.valid ? null : Tools.defaultIconName
                 active: compactRoot.containsMouse || compactDragArea.containsDrag
-                visible: !buttonIcon.valid && Plasmoid.icon !== "" && !imageFallback.visible
+                visible: !buttonIcon.valid && kickoff.menuIcon !== "" && !imageFallback.visible
             }
 
             Image {
@@ -316,7 +321,7 @@ PlasmoidItem {
                 readonly property bool nonSquareImage: sourceSize.width != sourceSize.height
 
                 visible: nonSquareImage && status == Image.Ready
-                source: Plasmoid.icon.startsWith("/") ? "file:" + Plasmoid.icon.split("/").map(encodeURIComponent).join("/") : ""
+                source: kickoff.menuIcon.startsWith("/") ? "file:" + kickoff.menuIcon.split("/").map(encodeURIComponent).join("/") : ""
 
                 Layout.fillWidth: kickoff.vertical
                 Layout.fillHeight: !kickoff.vertical
@@ -336,7 +341,7 @@ PlasmoidItem {
                 Layout.leftMargin: Kirigami.Units.smallSpacing
                 Layout.rightMargin: Kirigami.Units.smallSpacing
 
-                text: Plasmoid.configuration.menuLabel
+                text: kickoff.menuLabel
                 textFormat: Text.StyledText
                 horizontalAlignment: Text.AlignLeft
                 verticalAlignment: Text.AlignVCenter

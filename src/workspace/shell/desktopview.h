@@ -16,6 +16,8 @@
 #include "config-workspace.h"
 #include "panelview.h"
 
+class QAction;
+
 namespace LayerShellQt
 {
 class Window;
@@ -54,6 +56,7 @@ class DesktopView : public PlasmaQuick::ContainmentView
      * information about the screen in which the panel is in
      */
     Q_PROPERTY(QScreen *screenToFollow READ screenToFollow WRITE setScreenToFollow NOTIFY screenToFollowChanged)
+    Q_PROPERTY(bool editingDesktopWidgets READ editingDesktopWidgets NOTIFY editingDesktopWidgetsChanged)
 
 public:
     explicit DesktopView(Plasma::Corona *corona, QScreen *targetScreen = nullptr);
@@ -75,6 +78,8 @@ public:
     void resetAccentColor();
 
     bool enteredEditMode() const;
+    bool editingDesktopWidgets() const;
+    Q_INVOKABLE void cancelDesktopWidgetEditing();
 
 #if PROJECT_VERSION_PATCH >= 80 || PROJECT_VERSION_MINOR >= 80
     bool showPreviewBanner() const;
@@ -114,10 +119,14 @@ Q_SIGNALS:
     void showPreviewBannerChanged();
 #endif
     void strictAvailableScreenRectChanged();
+    void editingDesktopWidgetsChanged();
+    void desktopWidgetConfigurationRequested(uint appletId);
 
 private:
     void coronaPackageChanged(const KPackage::Package &package);
     void setAccentColorFromWallpaper(const QColor &accentColor);
+    void unregisterDesktopWidgetsAction();
+    void updateDesktopWidgetsAction();
     bool handleKRunnerTextInput(QKeyEvent *e);
 
     std::optional<QColor> m_accentColor;
@@ -128,8 +137,10 @@ private:
     QFuture<QString> m_krunnerFuture;
 
     QPointer<Plasma::Containment> m_containment = nullptr;
+    QPointer<QAction> m_desktopWidgetsAction;
 
     bool m_enteredEditMode = false;
+    bool m_editingDesktopWidgets = false;
 
 #if PROJECT_VERSION_PATCH >= 80 || PROJECT_VERSION_MINOR >= 80
     bool m_showPreviewBanner;

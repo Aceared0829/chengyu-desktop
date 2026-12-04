@@ -17,10 +17,14 @@ KCM.SimpleKCM {
     signal configurationChanged
 
     function saveConfig() {
-        configUi.saveConfig();
+        configUi?.saveConfig?.();
     }
 
-    readonly property Item configUi: Plasmoid.faceController.sensorsConfigUi
+    function discardPreview() {
+        configUi?.loadConfig?.();
+    }
+
+    readonly property Item configUi: Plasmoid.faceController?.sensorsConfigUi ?? null
 
     // We cannot directly override the contentItem since SimpleKCM is a
     // Kirigami.ScrollablePage which breaks if we override the contentItem. So
@@ -29,8 +33,8 @@ KCM.SimpleKCM {
     Item {
         id: contents
 
-        implicitWidth: root.configUi.implicitWidth
-        implicitHeight: root.configUi.implicitHeight
+        implicitWidth: root.configUi?.implicitWidth ?? 0
+        implicitHeight: root.configUi?.implicitHeight ?? 0
 
         children: root.configUi
 

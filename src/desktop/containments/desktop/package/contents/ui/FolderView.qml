@@ -121,7 +121,8 @@ FocusScope {
 
     function drop(target, event, pos) {
         let dropPos = mapToItem(gridView.contentItem, pos.x, pos.y);
-        dir.drop(target, event, dropItemAt(dropPos), Plasmoid.isContainment && !Plasmoid.immutable);
+        const showDesktopActions = Plasmoid.isContainment && !Plasmoid.immutable && !root.appletsLayout.desktopWidgetEditing;
+        dir.drop(target, event, dropItemAt(dropPos), showDesktopActions);
     }
 
     function generateDragImage() {
@@ -193,7 +194,7 @@ FocusScope {
     MouseEventListener {
         id: listener
 
-        enabled: !Plasmoid.containment.corona.editMode
+        enabled: !Plasmoid.containment.corona.editMode && !root.appletsLayout?.desktopWidgetEditing
 
         anchors {
             topMargin: main.backButton?.visible ? main.backButton.height : undefined
@@ -1235,7 +1236,7 @@ FocusScope {
             onRequestRename: main.rename()
 
             onPopupMenuAboutToShow: (dropJob, mimeData, x, y) => {
-                if (Plasmoid.isContainment && !Plasmoid.immutable) {
+                if (Plasmoid.isContainment && !Plasmoid.immutable && !root.appletsLayout.desktopWidgetEditing) {
                     root.processMimeData(mimeData, x, y, dropJob);
                 }
             }

@@ -15,12 +15,23 @@ KCM.SimpleKCM {
     id: root
 
     signal configurationChanged
+    // Appearance can replace this face and its configuration UI on apply.
+    readonly property int embeddedSavePriority: 1
 
     function saveConfig() {
-        configUi.saveConfig();
+        configUi?.saveConfig();
     }
 
-    readonly property Item configUi: Plasmoid.faceController.faceConfigUi
+    function discardPreview() {
+        // libksysguard caches this Loader and copies the saved settings when
+        // its child is created. Recreate the form without saving the draft.
+        if (configUi?.active) {
+            configUi.active = false;
+            configUi.active = true;
+        }
+    }
+
+    readonly property Item configUi: Plasmoid.faceController?.faceConfigUi ?? null
 
     // We cannot directly override the contentItem since SimpleKCM is a
     // Kirigami.ScrollablePage which breaks if we override the contentItem. So
@@ -29,8 +40,8 @@ KCM.SimpleKCM {
     Item {
         id: contents
 
-        implicitWidth: root.configUi.implicitWidth
-        implicitHeight: root.configUi.implicitHeight
+        implicitWidth: root.configUi?.implicitWidth ?? 0
+        implicitHeight: root.configUi?.implicitHeight ?? 0
 
         children: root.configUi
 

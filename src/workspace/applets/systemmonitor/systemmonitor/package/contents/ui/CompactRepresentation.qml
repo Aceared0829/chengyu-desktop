@@ -36,10 +36,10 @@ Control {
     bottomPadding: 0
 
     anchors.fill: parent
-    contentItem: Plasmoid.faceController.compactRepresentation
+    contentItem: Plasmoid.faceController?.compactRepresentation ?? null
 
     Binding {
-        target: Plasmoid.faceController.compactRepresentation
+        target: chartFace.contentItem
         property: "formFactor"
         value: {
             switch (Plasmoid.formFactor) {

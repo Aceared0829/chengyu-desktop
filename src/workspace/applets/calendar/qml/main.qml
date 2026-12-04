@@ -23,6 +23,11 @@ PlasmoidItem {
     switchWidth: Kirigami.Units.gridUnit * 12
     switchHeight: Kirigami.Units.gridUnit * 12
 
+    readonly property var desktopWidgetLivePreviewKeys: ["compactDisplay", "showWeekNumbers"]
+    property var desktopWidgetSettingsPreview: ({})
+    readonly property string compactDisplay: desktopWidgetSettingsPreview.compactDisplay ?? Plasmoid.configuration.compactDisplay
+    readonly property bool showWeekNumbers: desktopWidgetSettingsPreview.showWeekNumbers ?? Plasmoid.configuration.showWeekNumbers
+
     toolTipMainText: Qt.formatDate(clockSource.dateTime, "dddd")
     toolTipSubText: {
         // this logic is taken from digital-clock:
@@ -94,7 +99,7 @@ PlasmoidItem {
                 color: "black"
                 text: {
                     var d = new Date(clockSource.dateTime)
-                    var format = Plasmoid.configuration.compactDisplay
+                    const format = root.compactDisplay
 
                     if (format === "w") {
                         return Plasmoid.weekNumber(d)
@@ -129,7 +134,7 @@ PlasmoidItem {
         MonthView {
             id: calendar
             today: clockSource.dateTime
-            showWeekNumbers: Plasmoid.configuration.showWeekNumbers
+            showWeekNumbers: root.showWeekNumbers
 
             anchors.fill: parent
         }
