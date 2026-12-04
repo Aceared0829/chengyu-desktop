@@ -1,5 +1,9 @@
-// 只向空布局播种。已有面板的用户仍可自行编辑，其内容由 Plasma 管理。
-if (panels().length === 0) {
+// Shell reconciliation can request either missing panel independently.
+const emptyLayout = panels().length === 0;
+const seedTopBar = typeof chengyuSeedTopBar === "undefined" ? emptyLayout : chengyuSeedTopBar;
+const seedDock = typeof chengyuSeedDock === "undefined" ? emptyLayout : chengyuSeedDock;
+
+if (seedTopBar) {
     const menuBar = new Panel();
     menuBar.location = "top";
     menuBar.height = 32;
@@ -30,6 +34,9 @@ if (panels().length === 0) {
     clock.writeConfig("showSeconds", 0);
     clock.writeConfig("use24hFormat", 2);
 
+}
+
+if (seedDock) {
     const dock = new Panel();
     dock.location = "bottom";
     dock.height = 66;

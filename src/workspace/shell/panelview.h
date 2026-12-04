@@ -271,6 +271,7 @@ protected:
     void moveEvent(QMoveEvent *ev) override;
     void keyPressEvent(QKeyEvent *event) override;
     bool event(QEvent *e) override;
+    bool eventFilter(QObject *object, QEvent *event) override;
 
 Q_SIGNALS:
     void alignmentChanged();

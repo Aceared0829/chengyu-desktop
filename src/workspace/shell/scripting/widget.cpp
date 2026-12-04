@@ -5,6 +5,7 @@
 */
 
 #include "widget.h"
+#include "../../../common/managedpanel.h"
 #include "scriptengine.h"
 
 #include <QAction>
@@ -60,7 +61,7 @@ QString Widget::type() const
 
 void Widget::remove()
 {
-    if (d->applet) {
+    if (d->applet && Chengyu::panelRole(d->applet->containment()) == Chengyu::PanelRole::None) {
         d->applet->destroy();
         d->applet.clear();
     }

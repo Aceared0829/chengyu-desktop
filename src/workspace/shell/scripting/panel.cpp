@@ -59,6 +59,10 @@ QString Panel::location() const
 
 void Panel::setLocation(const QString &locationString)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     Plasma::Containment *c = containment();
     if (!c) {
         return;
@@ -152,6 +156,10 @@ QString Panel::alignment() const
 
 void Panel::setAlignment(const QString &alignment)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     int a = Qt::AlignCenter;
     if (alignment.compare(u"left", Qt::CaseInsensitive) == 0) {
         a = Qt::AlignLeft;
@@ -192,6 +200,10 @@ QString Panel::lengthMode() const
 
 void Panel::setLengthMode(const QString &mode)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     PanelView::LengthMode lengthMode = PanelView::LengthMode::FillAvailable;
     if (mode.compare(u"fit", Qt::CaseInsensitive) == 0) {
         lengthMode = PanelView::LengthMode::FitContent;
@@ -218,6 +230,10 @@ int Panel::offset() const
 
 void Panel::setOffset(int pixels)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     panelConfigDefaults().writeEntry("offset", pixels);
     if (panel()) {
         panel()->setOffset(pixels);
@@ -237,6 +253,10 @@ int Panel::length() const
 
 void Panel::setLength(int pixels)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     if (panel()) {
         panel()->setLength(pixels);
     } else {
@@ -255,6 +275,10 @@ int Panel::minimumLength() const
 
 void Panel::setMinimumLength(int pixels)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     if (panel()) {
         panel()->setMinimumLength(pixels);
     } else {
@@ -273,6 +297,10 @@ int Panel::maximumLength() const
 
 void Panel::setMaximumLength(int pixels)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     if (panel()) {
         panel()->setMaximumLength(pixels);
     } else {
@@ -291,6 +319,10 @@ int Panel::height() const
 
 void Panel::setHeight(int height)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     if (panel()) {
         panel()->setThickness(height);
     } else {
@@ -320,6 +352,10 @@ QString Panel::hiding() const
 
 void Panel::setHiding(const QString &mode)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     PanelView::VisibilityMode visibilityMode = PanelView::NormalPanel;
     if (mode.compare(u"autohide", Qt::CaseInsensitive) == 0) {
         visibilityMode = PanelView::AutoHide;
@@ -349,6 +385,10 @@ bool Panel::floating() const
 
 void Panel::setFloating(bool floating)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     if (panel()) {
         panel()->setFloating(floating);
     } else {
@@ -367,6 +407,10 @@ bool Panel::floatingApplets() const
 
 void Panel::setFloatingApplets(bool floatingApplets)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     if (panel()) {
         panel()->setFloatingApplets(floatingApplets);
     } else {
@@ -396,6 +440,10 @@ QString Panel::opacity() const
 
 void Panel::setOpacity(const QString &mode)
 {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
+
     PanelView::OpacityMode opacityMode = PanelView::OpacityMode::Adaptive;
     if (mode.compare(u"adaptive", Qt::CaseInsensitive) == 0) {
         opacityMode = PanelView::OpacityMode::Adaptive;

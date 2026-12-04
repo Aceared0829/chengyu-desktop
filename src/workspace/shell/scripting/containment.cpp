@@ -209,6 +209,10 @@ QJSValue Containment::addWidget(const QJSValue &v, qreal x, qreal y, qreal w, qr
         return engine()->newError(i18n("Could not create the %1 widget!", v.toString()));
     } else if (auto *widget = qobject_cast<Widget *>(v.toQObject())) {
         Plasma::Applet *applet = widget->applet();
+        if (!applet || Chengyu::panelRole(applet->containment()) != Chengyu::PanelRole::None
+            || Chengyu::panelRole(d->containment) != Chengyu::PanelRole::None) {
+            return {};
+        }
         // transfer ownership of applet from the old containment to the new containment
         d->containment->addApplet(std::unique_ptr<Plasma::Applet>(applet));
         return v;
@@ -257,7 +261,7 @@ QString Containment::type() const
 
 void Containment::remove()
 {
-    if (d->containment) {
+    if (d->containment && Chengyu::panelRole(d->containment) == Chengyu::PanelRole::None) {
         d->containment->destroy();
     }
 }

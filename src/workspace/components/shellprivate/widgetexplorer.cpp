@@ -7,6 +7,7 @@
 */
 
 #include "widgetexplorer.h"
+#include "../../../common/managedpanel.h"
 
 #include <QDebug>
 #include <QFileDialog>
@@ -529,6 +530,17 @@ void WidgetExplorer::openWidgetFile()
 
 void WidgetExplorer::uninstall(const QString &pluginName)
 {
+    if (corona()) {
+        for (auto *containment : corona()->containments()) {
+            if (Chengyu::panelRole(containment) != Chengyu::PanelRole::None) {
+                for (auto *applet : containment->applets()) {
+                    if (applet->pluginMetaData().pluginId() == pluginName) {
+                        return;
+                    }
+                }
+            }
+        }
+    }
     static const QString packageRoot = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QLatin1Char('/')
         + QStringLiteral(PLASMA_RELATIVE_DATA_INSTALL_DIR) + u"/plasmoids/";
     KPackage::PackageJob *job = KPackage::PackageJob::uninstall(QStringLiteral("Plasma/Applet"), pluginName, packageRoot);
@@ -560,6 +572,9 @@ void WidgetExplorer::removeAllInstances(const QString &pluginName)
         const auto &containments = corona()->containments();
 
         for (Containment *c : containments) {
+            if (Chengyu::panelRole(c) != Chengyu::PanelRole::None) {
+                continue;
+            }
             const auto &applets = c->applets();
 
             for (Applet *applet : applets) {
