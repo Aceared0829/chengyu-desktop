@@ -135,6 +135,25 @@ void AppletContainer::finishBackgroundPreview(bool apply)
     Q_EMIT displayBackgroundHintsChanged();
 }
 
+auto AppletContainer::guardDesktopWidgetConfigurationOperation()
+{
+    const bool outermost = !m_desktopWidgetConfigurationOperation;
+    if (outermost) {
+        m_desktopWidgetConfigurationOperation = std::make_shared<QList<std::function<void()>>>();
+    }
+    return qScopeGuard([self = QPointer(this), operation = m_desktopWidgetConfigurationOperation, outermost]() {
+        if (!outermost) {
+            return;
+        }
+        if (self) {
+            self->m_desktopWidgetConfigurationOperation.reset();
+        }
+        for (const auto &release : *operation) {
+            release();
+        }
+    });
+}
+
 QQuickItem *AppletContainer::attachDesktopWidgetConfiguration(QQuickItem *host)
 {
     const QPointer self(this);
@@ -146,16 +165,11 @@ QQuickItem *AppletContainer::attachDesktopWidgetConfiguration(QQuickItem *host)
         return self && source && applet && draft && target && self->m_appletItem == source && self->layout() == draft && draft->desktopWidgetEditing()
             && draft->selectedDesktopWidget() == self && self->isDesktopWidgetMutable() && !self->m_finishingDesktopWidgetConfiguration;
     };
-    if (m_mountingDesktopWidgetConfiguration || !isCurrent() || !applet->pluginMetaData().isValid() || !applet->containment()
+    if (m_desktopWidgetConfigurationOperation || !isCurrent() || !applet->pluginMetaData().isValid() || !applet->containment()
         || !applet->containment()->corona()) {
         return nullptr;
     }
-    m_mountingDesktopWidgetConfiguration = true;
-    const auto mounting = qScopeGuard([self]() {
-        if (self) {
-            self->m_mountingDesktopWidgetConfiguration = false;
-        }
-    });
+    const auto operation = guardDesktopWidgetConfigurationOperation();
 
     if (!m_desktopWidgetConfigItem) {
         if (m_desktopWidgetConfigView) {
@@ -223,14 +237,18 @@ QQuickItem *AppletContainer::attachDesktopWidgetConfiguration(QQuickItem *host)
         return nullptr;
     }
     item->setVisible(true);
-    return canMount() ? item.data() : nullptr;
+    if (!canMount()) {
+        return nullptr;
+    }
+    QMetaObject::invokeMethod(item, "refreshCategories", Qt::QueuedConnection);
+    return item.data();
 }
 
 void AppletContainer::detachDesktopWidgetConfiguration()
 {
     const auto item = m_desktopWidgetConfigItem;
     const auto view = m_desktopWidgetConfigView;
-    if (m_mountingDesktopWidgetConfiguration || !item || !view || !item->parentItem()) {
+    if (m_desktopWidgetConfigurationOperation || !item || !view || !item->parentItem()) {
         return;
     }
     const QPointer self(this);
@@ -238,12 +256,7 @@ void AppletContainer::detachDesktopWidgetConfiguration()
     const auto isCurrent = [&]() {
         return self && item && view && self->m_desktopWidgetConfigItem == item && self->m_desktopWidgetConfigView == view;
     };
-    m_mountingDesktopWidgetConfiguration = true;
-    const auto mounting = qScopeGuard([self]() {
-        if (self) {
-            self->m_mountingDesktopWidgetConfiguration = false;
-        }
-    });
+    const auto operation = guardDesktopWidgetConfigurationOperation();
     item->setVisible(false);
     if (!isCurrent()) {
         return;
@@ -254,48 +267,85 @@ void AppletContainer::detachDesktopWidgetConfiguration()
     }
 }
 
-QQuickItem *AppletContainer::createDesktopWidgetConfigurationPage(QQmlComponent *component, QQuickItem *host, const QVariantMap &properties)
+bool AppletContainer::ownsDesktopWidgetConfiguration(QQuickItem *owner) const
 {
-    if (!component || !component->isReady() || !host) {
+    return owner && owner == m_desktopWidgetConfigItem && !m_finishingDesktopWidgetConfiguration && layout() && layout()->desktopWidgetEditing()
+        && isDesktopWidgetMutable();
+}
+
+QQuickItem *AppletContainer::createDesktopWidgetConfigurationPage(QQuickItem *owner, QQmlComponent *component, QQuickItem *host, const QVariantMap &properties)
+{
+    const QPointer self(this);
+    const QPointer root(owner);
+    const QPointer definition(component);
+    const QPointer target(host);
+    const auto isCurrent = [&]() {
+        return self && root && definition && target && self->ownsDesktopWidgetConfiguration(root) && root->isAncestorOf(target);
+    };
+    if (!isCurrent() || !definition->isReady()) {
         return nullptr;
     }
-    auto *object = component->beginCreate(qmlContext(host));
+    const auto operation = guardDesktopWidgetConfigurationOperation();
+    const QPointer object(definition->beginCreate(qmlContext(target)));
     if (!object) {
         return nullptr;
     }
-    auto *page = qobject_cast<QQuickItem *>(object);
-    if (page) {
+    auto destroyObject = qScopeGuard([object]() {
+        delete object.data();
+    });
+    const QPointer page(qobject_cast<QQuickItem *>(object.data()));
+    if (page && isCurrent()) {
         QVariantMap initialProperties;
         for (auto it = properties.cbegin(); it != properties.cend(); ++it) {
             if (page->metaObject()->indexOfProperty(it.key().toUtf8().constData()) >= 0) {
                 initialProperties.insert(it.key(), it.value());
             }
         }
-        page->setParent(host);
-        page->setParentItem(host);
+        QQmlEngine::setObjectOwnership(page, QQmlEngine::CppOwnership);
         page->setVisible(false);
-        component->setInitialProperties(page, initialProperties);
+        if (page && isCurrent()) {
+            page->setParent(target);
+        }
+        if (page && isCurrent()) {
+            page->setParentItem(target);
+        }
+        if (page && isCurrent()) {
+            definition->setInitialProperties(page, initialProperties);
+        }
     }
-    component->completeCreate();
-    if (!page || component->isError()) {
-        qCWarning(CONTAINMENTLAYOUTMANAGER_DEBUG) << "Could not create a widget configuration page" << component->errors();
-        delete object;
+    if (definition) {
+        definition->completeCreate();
+    }
+    if (!isCurrent()) {
         return nullptr;
     }
-    return page;
+    if (!page || definition->isError()) {
+        qCWarning(CONTAINMENTLAYOUTMANAGER_DEBUG) << "Could not create a widget configuration page" << definition->errors();
+        return nullptr;
+    }
+    destroyObject.dismiss();
+    return page.data();
 }
 
-void AppletContainer::previewDesktopWidgetSettings(const QVariantMap &values)
+void AppletContainer::previewDesktopWidgetSettings(QQuickItem *owner, const QVariantMap &values)
 {
-    auto *applet = m_appletItem ? m_appletItem->applet() : nullptr;
-    if (m_finishingDesktopWidgetConfiguration || !isDesktopWidgetMutable() || !layout() || !layout()->desktopWidgetEditing()
-        || m_appletItem->metaObject()->indexOfProperty("desktopWidgetSettingsPreview") < 0) {
+    if (!ownsDesktopWidgetConfiguration(owner) || m_appletItem->metaObject()->indexOfProperty("desktopWidgetSettingsPreview") < 0) {
         return;
     }
-    const auto opts = m_appletItem->property("desktopWidgetLivePreviewKeys");
+    const QPointer self(this);
+    const QPointer root(owner);
+    const auto source = m_appletItem;
+    const auto operation = guardDesktopWidgetConfigurationOperation();
+    const auto isCurrent = [&]() {
+        return self && root && source && self->m_appletItem == source && self->ownsDesktopWidgetConfiguration(root);
+    };
+    const auto opts = source->property("desktopWidgetLivePreviewKeys");
     const auto keys = opts.metaType() == QMetaType::fromType<QJSValue>() ? opts.value<QJSValue>().toVariant().toList() : opts.toList();
+    if (!isCurrent()) {
+        return;
+    }
     QVariantMap preview;
-    if (auto *config = applet->configuration()) {
+    if (auto *config = source->applet()->configuration()) {
         for (const auto &key : keys) {
             const auto name = key.toString();
             if (values.contains(name) && config->contains(name) && !config->isImmutable(name)) {
@@ -303,22 +353,28 @@ void AppletContainer::previewDesktopWidgetSettings(const QVariantMap &values)
             }
         }
     }
-    if (preview != m_desktopWidgetSettingsPreview) {
-        m_desktopWidgetSettingsPreview = preview;
-        m_appletItem->setProperty("desktopWidgetSettingsPreview", preview);
+    if (isCurrent() && preview != self->m_desktopWidgetSettingsPreview) {
+        self->m_desktopWidgetSettingsPreview = preview;
+        source->setProperty("desktopWidgetSettingsPreview", preview);
     }
 }
 
 bool AppletContainer::applyDesktopWidgetConfigurationHooks()
 {
+    return invokeDesktopWidgetConfigurationSave("applyEmbeddedPageHooks");
+}
+
+bool AppletContainer::invokeDesktopWidgetConfigurationSave(const char *method)
+{
     if (!m_desktopWidgetConfigItem) {
         return true;
     }
-    if (!isDesktopWidgetMutable()) {
+    if (!ownsDesktopWidgetConfiguration(m_desktopWidgetConfigItem)) {
         return false;
     }
+    const auto operation = guardDesktopWidgetConfigurationOperation();
     QVariant accepted;
-    return QMetaObject::invokeMethod(m_desktopWidgetConfigItem, "applyEmbeddedPageHooks", Q_RETURN_ARG(QVariant, accepted)) && accepted.toBool();
+    return QMetaObject::invokeMethod(m_desktopWidgetConfigItem, method, Q_RETURN_ARG(QVariant, accepted)) && accepted.toBool();
 }
 
 bool AppletContainer::desktopWidgetShortcutAvailable(const QKeySequence &shortcut) const
@@ -355,14 +411,7 @@ bool AppletContainer::validateDesktopWidgetConfiguration()
 
 bool AppletContainer::commitDesktopWidgetConfiguration()
 {
-    if (!m_desktopWidgetConfigItem) {
-        return true;
-    }
-    if (!isDesktopWidgetMutable()) {
-        return false;
-    }
-    QVariant accepted;
-    return QMetaObject::invokeMethod(m_desktopWidgetConfigItem, "commitEmbeddedApply", Q_RETURN_ARG(QVariant, accepted)) && accepted.toBool();
+    return invokeDesktopWidgetConfigurationSave("commitEmbeddedApply");
 }
 
 void AppletContainer::finishDesktopWidgetConfiguration(bool apply)
@@ -399,10 +448,14 @@ void AppletContainer::finishDesktopWidgetConfiguration(bool apply)
             applet->setUserConfiguring(true);
         }
     };
-    if (m_mountingDesktopWidgetConfiguration && view) {
-        // A QQuickItem parent or visibility notification can end the draft
-        // inside the operation itself. Let that operation return first.
-        QMetaObject::invokeMethod(view, dispose, Qt::QueuedConnection);
+    if (m_desktopWidgetConfigurationOperation && view) {
+        // A native callback may enter a nested event loop before returning.
+        // Queue disposal only after every active configuration operation exits.
+        m_desktopWidgetConfigurationOperation->append([view, dispose]() {
+            if (view) {
+                QMetaObject::invokeMethod(view, dispose, Qt::QueuedConnection);
+            }
+        });
     } else {
         dispose();
     }

@@ -13,6 +13,8 @@
 #include <QPointer>
 #include <QQmlParserStatus>
 #include <QVariant>
+#include <functional>
+#include <memory>
 #include <optional>
 
 namespace PlasmaQuick
@@ -46,8 +48,9 @@ public:
     void finishBackgroundPreview(bool apply);
     Q_INVOKABLE QQuickItem *attachDesktopWidgetConfiguration(QQuickItem *host);
     Q_INVOKABLE void detachDesktopWidgetConfiguration();
-    Q_INVOKABLE QQuickItem *createDesktopWidgetConfigurationPage(QQmlComponent *component, QQuickItem *host, const QVariantMap &properties);
-    Q_INVOKABLE void previewDesktopWidgetSettings(const QVariantMap &values);
+    Q_INVOKABLE bool ownsDesktopWidgetConfiguration(QQuickItem *owner) const;
+    Q_INVOKABLE QQuickItem *createDesktopWidgetConfigurationPage(QQuickItem *owner, QQmlComponent *component, QQuickItem *host, const QVariantMap &properties);
+    Q_INVOKABLE void previewDesktopWidgetSettings(QQuickItem *owner, const QVariantMap &values);
     Q_INVOKABLE bool desktopWidgetShortcutAvailable(const QKeySequence &shortcut) const;
     QKeySequence desktopWidgetShortcutDraft() const;
     void rejectDesktopWidgetShortcut();
@@ -74,13 +77,15 @@ Q_SIGNALS:
 private:
     void connectBusyIndicator();
     void connectConfigurationRequired();
+    auto guardDesktopWidgetConfigurationOperation();
+    bool invokeDesktopWidgetConfigurationSave(const char *method);
 
     QPointer<PlasmaQuick::AppletQuickItem> m_appletItem;
     QPointer<PlasmaQuick::ConfigView> m_desktopWidgetConfigView;
     QPointer<QQuickItem> m_desktopWidgetConfigItem;
     std::optional<Plasma::Types::BackgroundHints> m_backgroundPreview;
     QVariantMap m_desktopWidgetSettingsPreview;
-    bool m_mountingDesktopWidgetConfiguration = false;
+    std::shared_ptr<QList<std::function<void()>>> m_desktopWidgetConfigurationOperation;
     bool m_finishingDesktopWidgetConfiguration = false;
     QPointer<QQmlComponent> m_busyIndicatorComponent;
     QQuickItem *m_busyIndicatorItem = nullptr;

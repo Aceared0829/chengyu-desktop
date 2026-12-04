@@ -57,6 +57,9 @@ Item {
     }
 
     function refreshCategories() {
+        if (!widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+            return
+        }
         const model = configDialog.configModel
         const items = []
         for (let index = 0; model && index < model.count; ++index) {
@@ -81,7 +84,7 @@ Item {
     }
 
     function openCategory(category) {
-        if (!category || currentKey === category.key) {
+        if (!category || currentKey === category.key || !widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
             return
         }
         if (pages[currentKey]?.page) {
@@ -110,6 +113,9 @@ Item {
     }
 
     function createPage(category, component) {
+        if (!widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+            return
+        }
         const properties = { title: category.name }
         if (category.key === "shortcuts") {
             properties.desktopWidgetContainer = widgetContainer
@@ -118,7 +124,10 @@ Item {
         for (const key of configKeys) {
             properties["cfg_" + key] = configuration[key]
         }
-        const page = widgetContainer.createDesktopWidgetConfigurationPage(component, pageHost, properties)
+        const page = widgetContainer.createDesktopWidgetConfigurationPage(root, component, pageHost, properties)
+        if (!widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+            return
+        }
         if (!page) {
             pageUnavailable = true
             return
@@ -178,7 +187,9 @@ Item {
     }
 
     function updatePreview() {
-        widgetContainer.previewDesktopWidgetSettings(pendingValues())
+        if (widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+            widgetContainer.previewDesktopWidgetSettings(root, pendingValues())
+        }
     }
 
     function applyEmbeddedPageHooks() {
@@ -236,8 +247,6 @@ Item {
             record.page.discardPreview?.()
         }
     }
-
-    Component.onCompleted: Qt.callLater(root.refreshCategories)
 
     Connections {
         target: configDialog.configModel
