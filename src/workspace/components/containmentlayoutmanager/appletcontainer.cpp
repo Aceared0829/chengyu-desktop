@@ -14,7 +14,7 @@
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
-#include <QScopedValueRollback>
+#include <QScopeGuard>
 #include <utility>
 
 #include <Plasma/Applet>
@@ -137,47 +137,120 @@ void AppletContainer::finishBackgroundPreview(bool apply)
 
 QQuickItem *AppletContainer::attachDesktopWidgetConfiguration(QQuickItem *host)
 {
-    auto *applet = m_appletItem ? m_appletItem->applet() : nullptr;
-    if (m_finishingDesktopWidgetConfiguration || !host || !layout() || !layout()->desktopWidgetEditing() || !isDesktopWidgetMutable()
-        || !applet->pluginMetaData().isValid() || !applet->containment() || !applet->containment()->corona()) {
+    const QPointer self(this);
+    const auto source = m_appletItem;
+    const QPointer<Plasma::Applet> applet = source ? source->applet() : nullptr;
+    const QPointer draft(layout());
+    const QPointer target(host);
+    const auto isCurrent = [&]() {
+        return self && source && applet && draft && target && self->m_appletItem == source && self->layout() == draft && draft->desktopWidgetEditing()
+            && draft->selectedDesktopWidget() == self && self->isDesktopWidgetMutable() && !self->m_finishingDesktopWidgetConfiguration;
+    };
+    if (m_mountingDesktopWidgetConfiguration || !isCurrent() || !applet->pluginMetaData().isValid() || !applet->containment()
+        || !applet->containment()->corona()) {
         return nullptr;
     }
+    m_mountingDesktopWidgetConfiguration = true;
+    const auto mounting = qScopeGuard([self]() {
+        if (self) {
+            self->m_mountingDesktopWidgetConfiguration = false;
+        }
+    });
+
     if (!m_desktopWidgetConfigItem) {
+        if (m_desktopWidgetConfigView) {
+            finishDesktopWidgetConfiguration(false);
+            if (!isCurrent()) {
+                return nullptr;
+            }
+        }
         // Use the native applet context and model, without loading or showing
         // the configuration window or triggering its geometry persistence.
-        auto *view = new PlasmaQuick::ConfigView(applet);
-        view->QObject::setParent(this);
-        view->rootContext()->setContextProperty(QStringLiteral("chengyuPlasmaTheme"), Plasma::Theme().themeName());
         const QUrl configUrl = applet->containment()->corona()->kPackage().fileUrl("appletconfigurationui");
-        QQmlComponent component(view->engine(), configUrl.resolved(QUrl(QStringLiteral("DesktopWidgetConfiguration.qml"))));
-        auto *object = component.createWithInitialProperties({{QStringLiteral("widgetContainer"), QVariant::fromValue(this)}}, view->rootContext());
-        auto *configItem = qobject_cast<QQuickItem *>(object);
-        if (!configItem) {
-            qCWarning(CONTAINMENTLAYOUTMANAGER_DEBUG) << "Could not embed widget configuration" << component.errors();
-            delete object;
-            delete view;
+        const QPointer view(new PlasmaQuick::ConfigView(applet));
+        auto destroyView = qScopeGuard([view]() {
+            delete view.data();
+        });
+        if (!isCurrent()) {
             return nullptr;
         }
-        configItem->setParent(view);
-        QQmlEngine::setObjectOwnership(configItem, QQmlEngine::CppOwnership);
+        view->rootContext()->setContextProperty(QStringLiteral("chengyuPlasmaTheme"), Plasma::Theme().themeName());
+        if (!isCurrent() || !view) {
+            return nullptr;
+        }
+        QQmlComponent component(view->engine(), configUrl.resolved(QUrl(QStringLiteral("DesktopWidgetConfiguration.qml"))));
+        if (!isCurrent() || !view) {
+            return nullptr;
+        }
+        const QPointer object(
+            component.createWithInitialProperties({{QStringLiteral("widgetContainer"), QVariant::fromValue(self.data())}}, view->rootContext()));
+        auto destroyObject = qScopeGuard([object]() {
+            delete object.data();
+        });
+        const QPointer configItem(qobject_cast<QQuickItem *>(object.data()));
+        if (!configItem) {
+            qCWarning(CONTAINMENTLAYOUTMANAGER_DEBUG) << "Could not embed widget configuration" << component.errors();
+            return nullptr;
+        }
+        if (!isCurrent() || !view) {
+            return nullptr;
+        }
+        QQmlEngine::setObjectOwnership(object, QQmlEngine::CppOwnership);
+        object->setParent(view);
+        if (!isCurrent() || !view || !configItem) {
+            return nullptr;
+        }
         m_desktopWidgetConfigView = view;
         m_desktopWidgetConfigItem = configItem;
+        destroyObject.dismiss();
+        destroyView.dismiss();
     }
 
+    const auto view = m_desktopWidgetConfigView;
+    const auto item = m_desktopWidgetConfigItem;
+    const auto canMount = [&]() {
+        return isCurrent() && view && item && self->m_desktopWidgetConfigView == view && self->m_desktopWidgetConfigItem == item;
+    };
+    if (!canMount()) {
+        return nullptr;
+    }
     applet->setUserConfiguring(true);
-    m_desktopWidgetConfigItem->setParentItem(host);
-    m_desktopWidgetConfigItem->setVisible(true);
-    return m_desktopWidgetConfigItem;
+    if (!canMount()) {
+        return nullptr;
+    }
+    item->setParentItem(target);
+    if (!canMount()) {
+        return nullptr;
+    }
+    item->setVisible(true);
+    return canMount() ? item.data() : nullptr;
 }
 
 void AppletContainer::detachDesktopWidgetConfiguration()
 {
-    if (m_desktopWidgetConfigItem && m_desktopWidgetConfigItem->parentItem()) {
-        m_desktopWidgetConfigItem->setVisible(false);
-        m_desktopWidgetConfigItem->setParentItem(nullptr);
-        if (m_desktopWidgetConfigView && m_desktopWidgetConfigView->applet()) {
-            m_desktopWidgetConfigView->applet()->setUserConfiguring(false);
+    const auto item = m_desktopWidgetConfigItem;
+    const auto view = m_desktopWidgetConfigView;
+    if (m_mountingDesktopWidgetConfiguration || !item || !view || !item->parentItem()) {
+        return;
+    }
+    const QPointer self(this);
+    const QPointer applet(view->applet());
+    const auto isCurrent = [&]() {
+        return self && item && view && self->m_desktopWidgetConfigItem == item && self->m_desktopWidgetConfigView == view;
+    };
+    m_mountingDesktopWidgetConfiguration = true;
+    const auto mounting = qScopeGuard([self]() {
+        if (self) {
+            self->m_mountingDesktopWidgetConfiguration = false;
         }
+    });
+    item->setVisible(false);
+    if (!isCurrent()) {
+        return;
+    }
+    item->setParentItem(nullptr);
+    if (isCurrent() && applet) {
+        applet->setUserConfiguring(false);
     }
 }
 
@@ -297,23 +370,46 @@ void AppletContainer::finishDesktopWidgetConfiguration(bool apply)
     if (m_finishingDesktopWidgetConfiguration) {
         return;
     }
-    const QScopedValueRollback finishing(m_finishingDesktopWidgetConfiguration, true);
+    const QPointer self(this);
+    m_finishingDesktopWidgetConfiguration = true;
+    const auto finishing = qScopeGuard([self]() {
+        if (self) {
+            self->m_finishingDesktopWidgetConfiguration = false;
+        }
+    });
     const auto appletItem = m_appletItem;
     const auto item = std::exchange(m_desktopWidgetConfigItem, {});
     const auto view = std::exchange(m_desktopWidgetConfigView, {});
-    if (item && !apply) {
-        QMetaObject::invokeMethod(item, "discardEmbeddedPreview");
+    const auto dispose = [self, item, view, apply]() {
+        const QPointer applet(view ? view->applet() : nullptr);
+        if (item && !apply) {
+            QMetaObject::invokeMethod(item, "discardEmbeddedPreview");
+        }
+        if (item) {
+            item->setVisible(false);
+        }
+        if (item) {
+            item->setParentItem(nullptr);
+        }
+        delete item.data();
+        delete view.data();
+        if (self && applet && self->m_desktopWidgetConfigView && self->m_desktopWidgetConfigView->applet() == applet && self->m_desktopWidgetConfigItem
+            && self->m_desktopWidgetConfigItem->parentItem()) {
+            // A new draft attached while the old backend was waiting to be destroyed.
+            applet->setUserConfiguring(true);
+        }
+    };
+    if (m_mountingDesktopWidgetConfiguration && view) {
+        // A QQuickItem parent or visibility notification can end the draft
+        // inside the operation itself. Let that operation return first.
+        QMetaObject::invokeMethod(view, dispose, Qt::QueuedConnection);
+    } else {
+        dispose();
     }
-    if (item) {
-        item->setVisible(false);
-        item->setParentItem(nullptr);
-    }
-    delete item.data();
-    delete view.data();
-    if (!m_desktopWidgetSettingsPreview.isEmpty()) {
-        m_desktopWidgetSettingsPreview.clear();
+    if (self && !self->m_desktopWidgetSettingsPreview.isEmpty()) {
+        self->m_desktopWidgetSettingsPreview.clear();
         if (appletItem) {
-            appletItem->setProperty("desktopWidgetSettingsPreview", m_desktopWidgetSettingsPreview);
+            appletItem->setProperty("desktopWidgetSettingsPreview", QVariantMap{});
         }
     }
 }

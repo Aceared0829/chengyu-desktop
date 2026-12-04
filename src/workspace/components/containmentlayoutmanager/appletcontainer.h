@@ -80,6 +80,7 @@ private:
     QPointer<QQuickItem> m_desktopWidgetConfigItem;
     std::optional<Plasma::Types::BackgroundHints> m_backgroundPreview;
     QVariantMap m_desktopWidgetSettingsPreview;
+    bool m_mountingDesktopWidgetConfiguration = false;
     bool m_finishingDesktopWidgetConfiguration = false;
     QPointer<QQmlComponent> m_busyIndicatorComponent;
     QQuickItem *m_busyIndicatorItem = nullptr;
