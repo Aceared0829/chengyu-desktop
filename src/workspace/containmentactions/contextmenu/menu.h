@@ -44,6 +44,7 @@ private:
     QAction *m_separator2 = nullptr;
     QAction *m_separator3 = nullptr;
     QAction *m_separator4 = nullptr;
+    QAction *m_managedPanelSection = nullptr;
 
     // action name and whether it is enabled or not
     QHash<QString, bool> m_actions;

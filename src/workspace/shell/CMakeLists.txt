@@ -38,6 +38,7 @@ set (plasma_shell_SRCS
     alternativeshelper.cpp
     autohidescreenedge.cpp
     main.cpp
+    managedpanelwidgets.cpp
     containmentconfigview.cpp
     currentcontainmentactionsmodel.cpp
     desktopmenustyle.cpp
@@ -66,6 +67,14 @@ endif()
 kconfig_add_kcfg_files(plasma_shell_SRCS ../kcms/colors/colorssettings.kcfgc GENERATE_MOC)
 
 add_executable(plasmashell)
+
+set(chengyu_panel_layout "${CMAKE_CURRENT_SOURCE_DIR}/../../../defaults/org.chengyu.desktop/contents/layouts/org.kde.plasma.desktop-layout.js")
+set_source_files_properties("${chengyu_panel_layout}" PROPERTIES QT_RESOURCE_ALIAS org.kde.plasma.desktop-layout.js)
+set_source_files_properties(panels/ManagedPanelWidgets.qml PROPERTIES QT_RESOURCE_ALIAS ManagedPanelWidgets.qml)
+qt_add_resources(plasmashell chengyu_panels
+    PREFIX "/chengyu"
+    FILES "${chengyu_panel_layout}" panels/ManagedPanelWidgets.qml
+)
 
 ecm_add_qml_module(plasmashell
     URI "org.kde.plasma.shell"
@@ -105,6 +114,9 @@ qt6_generate_wayland_protocol_client_sources(plasmashell_osd
     FILES
         ${PLASMA_WAYLAND_PROTOCOLS_DIR}/plasma-shell.xml
 )
+
+# PlasmaShellWaylandIntegration includes the protocol header generated for the OSD.
+add_dependencies(plasmashell plasmashell_osd)
 
 target_sources(plasmashell PRIVATE ${plasma_shell_SRCS})
 

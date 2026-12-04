@@ -388,7 +388,10 @@ QJSValue ScriptEngine::V1::loadSerializedLayout(const QJSValue &data)
     {
         const auto panel = qobject_cast<Panel *>(m_engine->createContainmentWrapper(QStringLiteral("Panel"), QStringLiteral("org.kde.panel")));
 
-        Q_ASSERT(panel);
+        if (!panel) {
+            // The shell can refuse panel creation in a managed Chengyu session.
+            return;
+        }
 
         // Basic panel setup
         panel->setLocation(panelData.property(u"location"_s).toString());

@@ -63,6 +63,7 @@
 #include "futureutil.h"
 #include "kconfigloader.h"
 #include "kconfigpropertymap.h"
+#include "managedpanelwidgets.h"
 #include "osd.h"
 #include "panelview.h"
 #include "plasmashelladaptor.h"
@@ -234,6 +235,7 @@ void ShellCorona::init()
     });
 
     auto *manageContainmentsAction = new QAction(this);
+    manageContainmentsAction->setEnabled(!Chengyu::isSession());
     setAction(QStringLiteral("manage-containments"), manageContainmentsAction);
     manageContainmentsAction->setIcon(QIcon::fromTheme(QStringLiteral("preferences-system-windows-effect-fadedesktop")));
     manageContainmentsAction->setText(i18nc("@action:button", "Manage Desktops and Panels…"));
@@ -250,7 +252,7 @@ void ShellCorona::init()
         for (auto *cont : containments()) {
             allScreenIds.insert(cont->screen());
         }
-        manageContainmentsAction->setVisible(allScreenIds.count() > 1);
+        manageContainmentsAction->setVisible(!Chengyu::isSession() && allScreenIds.count() > 1);
     };
     connect(this, &ShellCorona::containmentAdded, this, updateManageContainmentsVisiblility);
     connect(this, &ShellCorona::screenRemoved, this, updateManageContainmentsVisiblility);
@@ -662,7 +664,7 @@ QByteArray ShellCorona::dumpCurrentLayoutJS() const
 
 void ShellCorona::loadLookAndFeelDefaultLayout(const QString &packageName)
 {
-    if (immutability() != Plasma::Types::Mutable) {
+    if (Chengyu::isSession() || immutability() != Plasma::Types::Mutable) {
         return;
     }
     KPackage::Package newPack = m_lookAndFeelPackage;
@@ -819,9 +821,11 @@ void ShellCorona::load()
         // from the config file. Maybe if the config file is not empty,
         // but still does not have any containments
         loadDefaultLayout();
-        processUpdateScripts();
-    } else {
-        processUpdateScripts();
+    }
+    reconcileManagedPanels();
+    processUpdateScripts();
+
+    {
         const auto containments = this->containments();
 
         // Don't give a view to containments that don't want one (negative lastscreen)
@@ -830,7 +834,7 @@ void ShellCorona::load()
         // this will be true for first startup as the view has already been created at the new Panel JS call
         std::copy_if(containments.constBegin(), containments.constEnd(), std::back_inserter(m_waitingPanels), [this](Plasma::Containment *containment) {
             return ((containment->containmentType() == Plasma::Containment::Panel || containment->containmentType() == Plasma::Containment::CustomPanel)
-                    && !m_waitingPanels.contains(containment) && !m_panelViews.contains(containment));
+                    && !containment->destroyed() && !m_waitingPanels.contains(containment) && !m_panelViews.contains(containment));
         });
     }
 
@@ -927,6 +931,9 @@ void ShellCorona::screenInvariants() const
 
 void ShellCorona::showAlternativesForApplet(Plasma::Applet *applet)
 {
+    if (applet && Chengyu::panelRole(applet->containment()) != Chengyu::PanelRole::None) {
+        return;
+    }
     if (m_showingAlternatives != nullptr && m_showingAlternatives == applet)
         return;
     const QUrl alternativesQML = kPackage().fileUrl("appletalternativesui");
@@ -981,6 +988,11 @@ void ShellCorona::showAlternativesForApplet(Plasma::Applet *applet)
 
 void ShellCorona::unload()
 {
+    if (m_panelWidgets) {
+        m_panelWidgets->close();
+    }
+    m_topBar.clear();
+    m_dock.clear();
     if (m_shell.isEmpty() || immutable()) {
         return;
     }
@@ -1083,6 +1095,195 @@ void ShellCorona::slotCyclePanelFocus()
     }
 }
 
+Plasma::Containment *ShellCorona::managedPanel(Chengyu::PanelRole role) const
+{
+    switch (role) {
+    case Chengyu::PanelRole::TopBar:
+        return m_topBar;
+    case Chengyu::PanelRole::Dock:
+        return m_dock;
+    case Chengyu::PanelRole::None:
+        return nullptr;
+    }
+    return nullptr;
+}
+
+void ShellCorona::setManagedPanel(Plasma::Containment *panel, Chengyu::PanelRole role)
+{
+    const bool dock = role == Chengyu::PanelRole::Dock;
+    (dock ? m_dock : m_topBar) = panel;
+    panel->config().writeEntry("ChengyuPanelRole", dock ? "dock" : "topBar");
+    panel->setLocation(dock ? Plasma::Types::BottomEdge : Plasma::Types::TopEdge);
+    panel->setFormFactor(Plasma::Types::Horizontal);
+    // ScreenPool keeps the primary output at index 0, including after reordering.
+    panel->setScreen(0);
+    panel->flushPendingConstraintsEvents();
+
+    panel->removeInternalAction(u"remove"_s);
+    const auto protect = [](Plasma::Applet *applet) {
+        applet->removeInternalAction(u"remove"_s);
+        applet->removeInternalAction(u"alternatives"_s);
+    };
+    for (auto *applet : panel->applets()) {
+        protect(applet);
+    }
+    connect(panel, &Plasma::Containment::appletAdded, this, [protect](Plasma::Applet *applet) {
+        protect(applet);
+    });
+}
+
+void ShellCorona::reconcileManagedPanels()
+{
+    if (!Chengyu::isSession()) {
+        return;
+    }
+
+    QList<Plasma::Containment *> existing;
+    for (auto *panel : containments()) {
+        if (!panel->destroyed() && (panel->containmentType() == Plasma::Containment::Panel || panel->containmentType() == Plasma::Containment::CustomPanel)) {
+            existing.append(panel);
+        }
+    }
+
+    using Chengyu::PanelRole;
+    const auto select = [&existing](PanelRole role, Plasma::Types::Location edge) {
+        Plasma::Containment *best = nullptr;
+        int bestRank = 0;
+        for (auto *panel : std::as_const(existing)) {
+            if (panel->pluginMetaData().pluginId() != u"org.kde.panel") {
+                continue;
+            }
+            const auto savedRole = Chengyu::panelRole(panel);
+            if (savedRole != PanelRole::None && savedRole != role) {
+                continue;
+            }
+
+            const auto applets = panel->applets();
+            const auto hasApplet = [&applets](QStringView plugin) {
+                return std::ranges::any_of(applets, [plugin](const Plasma::Applet *applet) {
+                    return applet->pluginMetaData().pluginId() == plugin;
+                });
+            };
+            const bool hasTray = hasApplet(u"org.kde.plasma.systemtray");
+            const bool hasRoleWidgets = role == PanelRole::TopBar ? hasTray : !hasTray && hasApplet(u"org.kde.plasma.icontasks");
+            int rank = 0;
+            if (savedRole == role) {
+                rank = 8;
+            } else if (hasRoleWidgets) {
+                rank = panel->location() == edge ? 6 : 4;
+            } else if (panel->location() == edge) {
+                rank = 2;
+            }
+            if (rank == 0) {
+                continue;
+            }
+            rank += panel->screen() == 0;
+            if (rank > bestRank || (rank == bestRank && panel->id() < best->id())) {
+                best = panel;
+                bestRank = rank;
+            }
+        }
+        existing.removeOne(best);
+        return best;
+    };
+
+    if (auto *top = select(PanelRole::TopBar, Plasma::Types::TopEdge)) {
+        setManagedPanel(top, PanelRole::TopBar);
+    }
+    if (auto *dock = select(PanelRole::Dock, Plasma::Types::BottomEdge)) {
+        setManagedPanel(dock, PanelRole::Dock);
+    }
+
+    KConfig archive(u"chengyu-archived-panelsrc"_s, KConfig::SimpleConfig);
+    for (auto *panel : std::as_const(existing)) {
+        const QString id = QString::number(panel->id());
+        auto saved = archive.group(u"Panels"_s).group(id);
+        panel->config().copyTo(&saved);
+        auto views = saved.group(u"Views"_s);
+        const auto oldViews = applicationConfig()->group(u"PlasmaViews"_s);
+        for (const auto &group : oldViews.groupList()) {
+            if (group.endsWith(u"Panel " + id)) {
+                auto savedView = views.group(group);
+                oldViews.group(group).copyTo(&savedView);
+            }
+        }
+        if (archive.sync()) {
+            panel->destroy();
+        } else {
+            qCWarning(PLASMASHELL) << "Could not archive panel" << panel->id() << "before removing it from the layout";
+        }
+    }
+
+#if USE_SCRIPTING
+    if (!m_topBar || !m_dock) {
+        QFile file(u":/chengyu/org.kde.plasma.desktop-layout.js"_s);
+        if (file.open(QIODevice::ReadOnly)) {
+            if (!m_topBar) {
+                m_pendingPanelRoles.append(PanelRole::TopBar);
+            }
+            if (!m_dock) {
+                m_pendingPanelRoles.append(PanelRole::Dock);
+            }
+            const QString options = QStringLiteral("var chengyuSeedTopBar = %1; var chengyuSeedDock = %2;\n")
+                                        .arg(m_topBar ? u"false"_s : u"true"_s, m_dock ? u"false"_s : u"true"_s);
+            WorkspaceScripting::ScriptEngine engine(this);
+            connect(&engine, &WorkspaceScripting::ScriptEngine::printError, this, [](const QString &error) {
+                qCWarning(PLASMASHELL) << error;
+            });
+            engine.evaluateScript(options + QString::fromUtf8(file.readAll()), file.fileName());
+            m_pendingPanelRoles.clear();
+        }
+    }
+#endif
+    ++m_managedPanelRevision;
+    Q_EMIT managedPanelChanged();
+    requestConfigSync();
+}
+
+void ShellCorona::showManagedPanelWidgets(Plasma::Containment *panel)
+{
+    if (!panel || !isManagedPanel(panel->id()) || immutability() != Plasma::Types::Mutable) {
+        return;
+    }
+    if (!m_panelWidgets) {
+        m_panelWidgets = new ManagedPanelWidgets(this);
+        connect(m_panelWidgets, &ManagedPanelWidgets::changed, this, [this] {
+            ++m_managedPanelRevision;
+            Q_EMIT managedPanelChanged();
+        });
+    }
+    m_panelWidgets->open(Chengyu::panelRole(panel));
+}
+
+bool ShellCorona::managingPanelWidgets() const
+{
+    return m_panelWidgets && m_panelWidgets->visible();
+}
+
+int ShellCorona::managedPanelRevision() const
+{
+    return m_managedPanelRevision;
+}
+
+bool ShellCorona::isManagedPanel(uint containmentId) const
+{
+    return (m_topBar && m_topBar->id() == containmentId) || (m_dock && m_dock->id() == containmentId);
+}
+
+QVariantMap ShellCorona::managedPanelPreview(uint containmentId) const
+{
+    if (!m_panelWidgets) {
+        return {};
+    }
+    if (m_topBar && m_topBar->id() == containmentId) {
+        return m_panelWidgets->preview(m_topBar);
+    }
+    if (m_dock && m_dock->id() == containmentId) {
+        return m_panelWidgets->preview(m_dock);
+    }
+    return {};
+}
+
 void ShellCorona::loadDefaultLayout()
 {
 #if USE_SCRIPTING
@@ -1126,7 +1327,9 @@ void ShellCorona::loadDefaultLayout()
     }
 
     QFile file(script);
-    if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+    // The Chengyu preset is seeded after existing panel roles have been reconciled.
+    if ((!Chengyu::isSession() || script != m_lookAndFeelPackage.filePath("layouts", QString(shell() + u"-layout.js")))
+        && file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         QString code = QString::fromLocal8Bit(file.readAll());
         qCDebug(PLASMASHELL) << "evaluating startup script:" << script;
 
@@ -1596,6 +1799,9 @@ void ShellCorona::createWaitingPanels()
     QList<QPointer<Plasma::Containment>> stillWaitingPanels;
 
     for (Plasma::Containment *cont : std::as_const(m_waitingPanels)) {
+        if (Chengyu::isSession() && cont != m_topBar && cont != m_dock) {
+            continue;
+        }
         // ignore non existing (yet?) screens
         int requestedScreen = cont->screen();
         if (requestedScreen < 0) {
@@ -1760,6 +1966,12 @@ void ShellCorona::executeSetupPlasmoidScript(Plasma::Containment *containment, P
 
 void ShellCorona::toggleWidgetExplorer()
 {
+    auto *panel = qobject_cast<Plasma::Containment *>(sender());
+    if (panel && isManagedPanel(panel->id())) {
+        showManagedPanelWidgets(panel);
+        return;
+    }
+
     auto viewIt = m_desktopViewForScreen.cbegin();
     auto message = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s, u"activeOutputName"_s);
     QDBusReply<QString> reply = QDBusConnection::sessionBus().call(message);
@@ -2358,6 +2570,9 @@ void ShellCorona::checkAddPanelAction()
     m_addPanelAction = nullptr;
 
     m_addPanelsMenu.reset(nullptr);
+    if (Chengyu::isSession()) {
+        return;
+    }
 
     const QList<KPluginMetaData> panelContainmentPlugins = Plasma::PluginLoader::listContainmentsMetaDataOfType(QStringLiteral("Panel"));
 
@@ -2387,7 +2602,11 @@ void ShellCorona::checkAddPanelAction()
 // Used by the plasma-desktop edit ToolBox
 void ShellCorona::showAddPanelContextMenu(const QPoint pos)
 {
-    m_addPanelsMenu.get()->popup(pos);
+    if (m_addPanelsMenu) {
+        m_addPanelsMenu->popup(pos);
+    } else if (m_addPanelAction) {
+        m_addPanelAction->trigger();
+    }
 }
 
 PanelView *ShellCorona::panelBeingConfigured() const
@@ -2517,6 +2736,9 @@ void ShellCorona::addPanel(QAction *action)
 
 void ShellCorona::clonePanelTo(PanelView *oldPanelView, Plasma::Types::Location location, QScreen *wantedScreen)
 {
+    if (Chengyu::isSession()) {
+        return;
+    }
     Plasma::Containment *targetPanel = createContainment(QStringLiteral("org.kde.panel"));
     if (!targetPanel) {
         return;
@@ -2644,6 +2866,17 @@ bool ShellCorona::shouldPanelReserveSpace(PanelView *panel)
 
 Plasma::Containment *ShellCorona::addPanel(const QString &plugin)
 {
+    if (Chengyu::isSession()) {
+        if (m_pendingPanelRoles.isEmpty()) {
+            return nullptr;
+        }
+        auto *panel = createContainment(plugin);
+        if (panel) {
+            setManagedPanel(panel, m_pendingPanelRoles.takeFirst());
+        }
+        return panel;
+    }
+
     Plasma::Containment *panel = createContainment(plugin);
     if (!panel) {
         return nullptr;
@@ -2725,6 +2958,9 @@ void ShellCorona::swapDesktopScreens(uint oldScreen, uint newScreen)
 
 void ShellCorona::setScreenForContainment(Plasma::Containment *containment, uint newScreenId)
 {
+    if (Chengyu::panelRole(containment) != Chengyu::PanelRole::None) {
+        return;
+    }
     const uint oldScreenId = containment->screen();
 
     if (oldScreenId == newScreenId) {

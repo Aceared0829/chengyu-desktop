@@ -5,6 +5,7 @@
 */
 
 #include "menu.h"
+#include "../../../common/managedpanel.h"
 
 #include <QAction>
 #include <QCheckBox>
@@ -144,9 +145,11 @@ QList<QAction *> ContextMenu::contextualActions()
 {
     Plasma::Containment *cont = containment();
     Q_ASSERT(cont);
+    const auto panelRole = Chengyu::panelRole(cont);
+    const bool managedPanel = panelRole != Chengyu::PanelRole::None;
     QList<QAction *> actions;
     for (const QString &name : std::as_const(m_actionOrder)) {
-        if (!m_actions.value(name)) {
+        if (!m_actions.value(name) || (managedPanel && (name == u"add widgets" || name == u"remove"))) {
             continue;
         }
 
@@ -169,6 +172,16 @@ QList<QAction *> ContextMenu::contextualActions()
             if (name != QLatin1String("remove") || cont->isUserConfiguring()
                 || (cont->containmentType() != Plasma::Containment::Panel && cont->containmentType() != Plasma::Containment::CustomPanel
                     && cont->corona()->immutability() != Plasma::Types::Mutable)) {
+                if (managedPanel && name == u"configure") {
+                    // LibPlasma triggers a lone containment action directly on the mouse press.
+                    // A named section keeps this action inside the native context menu.
+                    if (!m_managedPanelSection) {
+                        m_managedPanelSection = new QAction(this);
+                        m_managedPanelSection->setSeparator(true);
+                    }
+                    m_managedPanelSection->setText(panelRole == Chengyu::PanelRole::TopBar ? i18nc("@title:menu", "Top Bar") : i18nc("@title:menu", "Dock"));
+                    actions << m_managedPanelSection;
+                }
                 actions << a;
             }
         }

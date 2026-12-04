@@ -49,6 +49,15 @@ ContainmentItem {
     // True when e.g. the task manager is drag and dropping tasks.
     property bool appletRequestsInhibitDnD: false
     property bool reverse: Application.layoutDirection === Qt.RightToLeft
+    readonly property bool managedPanel: {
+        const corona = Containment.corona
+        return corona.managedPanelRevision >= 0 && corona.isManagedPanel(Plasmoid.id)
+    }
+    readonly property var widgetPreview: {
+        const corona = Containment.corona
+        return managedPanel && corona.managedPanelRevision >= 0 ? corona.managedPanelPreview(Plasmoid.id) : ({})
+    }
+
 
 //END properties
 
@@ -128,7 +137,7 @@ ContainmentItem {
             return;
         }
 
-        if (Plasmoid.immutable) {
+        if (Plasmoid.immutable || root.managedPanel) {
             return;
         }
 
@@ -202,7 +211,7 @@ ContainmentItem {
         }
 
         onDragEnter: event => {
-            if (Plasmoid.immutable || root.appletRequestsInhibitDnD) {
+            if (root.managedPanel || Plasmoid.immutable || root.appletRequestsInhibitDnD) {
                 event.ignore();
                 return;
             }
@@ -230,6 +239,10 @@ ContainmentItem {
         }
 
         onDrop: event => {
+            if (root.managedPanel) {
+                event.ignore();
+                return;
+            }
             appletsModel.remove((dndSpacer.parent as AppletContainer).index);
             root.processMimeData(event.mimeData, event.x, event.y);
             event.accept(event.proposedAction);
@@ -270,6 +283,9 @@ ContainmentItem {
                 // https://bugs.kde.org/show_bug.cgi?id=473420
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                visible: !(root.widgetPreview.removed ?? []).includes(applet?.Plasmoid?.id)
+                    && (applet?.Plasmoid?.status !== PlasmaCore.Types.HiddenStatus
+                        || (!Plasmoid.immutable && Plasmoid.userConfiguring) || (!root.managedPanel && Containment.corona.editMode))
 
                 onWantsToFillWidthChanged: root.checkLastSpacer()
                 onWantsToFillHeightChanged: root.checkLastSpacer()
@@ -414,6 +430,23 @@ ContainmentItem {
                 delegate: appletContainerComponent
             }
 
+            Repeater {
+                model: root.widgetPreview.added ?? []
+                delegate: Item {
+                    required property var modelData
+                    Layout.preferredWidth: height
+                    Layout.fillHeight: true
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: Math.min(Kirigami.Units.iconSizes.medium, parent.height)
+                        height: width
+                        source: parent.modelData.icon
+                        opacity: 0.75
+                    }
+                }
+            }
+
             rowSpacing: Kirigami.Units.smallSpacing
             columnSpacing: Kirigami.Units.smallSpacing
 
@@ -448,6 +481,15 @@ ContainmentItem {
             layoutDirection: Application.layoutDirection
         }
     }
+    Rectangle {
+        anchors.fill: parent
+        visible: root.widgetPreview.selected ?? false
+        color: "transparent"
+        border.width: 2
+        border.color: Kirigami.Theme.highlightColor
+        radius: Plasmoid.location === PlasmaCore.Types.BottomEdge ? Kirigami.Units.cornerRadius : 0
+        z: 100
+    }
     MouseArea {
         anchors.fill: parent
         visible: Containment.corona.editMode && !Plasmoid.userConfiguring
@@ -465,10 +507,10 @@ ContainmentItem {
             // ContainmentItem may add & markers to the menu for mnemonics
             Kirigami.MnemonicData.label: Plasmoid.internalAction("configure").text
             mainText: Kirigami.MnemonicData.plainTextLabel
-            icon: "configure"
+            icon: root.managedPanel ? "view-group-symbolic" : "configure"
         }
         Accessible.name: toolTipArea.mainText
-        Accessible.description: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:whatsthis Accessible description for entering Panel edit mode click area", "Open Panel configuration ui")
+        Accessible.description: root.managedPanel ? toolTipArea.mainText : i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:whatsthis Accessible description for entering Panel edit mode click area", "Open Panel configuration ui")
         Accessible.role: Accessible.Button
     }
     PC3.ToolButton {

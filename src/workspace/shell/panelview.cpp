@@ -23,6 +23,8 @@
 #include <QApplication>
 #include <QDebug>
 #include <QGuiApplication>
+#include <QLocale>
+#include <QMenu>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFunctions>
@@ -982,6 +984,18 @@ void PanelView::restore()
     setVisibilityMode((VisibilityMode)panelConfig.parent().readEntry<int>("panelVisibility", panelConfig.readEntry<int>("panelVisibility", (int)NormalPanel)));
     setOpacityMode((OpacityMode)resolutionIndependentConfig().readEntry<int>("panelOpacity", defaultOpacityMode()));
     setLengthMode((LengthMode)resolutionIndependentConfig().readEntry<int>("panelLengthMode", PanelView::LengthMode::FillAvailable));
+    const auto managedRole = Chengyu::panelRole(containment());
+    if (managedRole != Chengyu::PanelRole::None) {
+        const bool dock = managedRole == Chengyu::PanelRole::Dock;
+        setFloating(dock);
+        setFloatingApplets(false);
+        setThickness(dock ? 66 : 32);
+        setOffset(0);
+        setAlignment(dock ? Qt::AlignCenter : Qt::AlignLeft);
+        setLengthMode(dock ? FitContent : FillAvailable);
+        setOpacityMode(Translucent);
+        setVisibilityMode(dock ? AutoHide : NormalPanel);
+    }
     positionAndResizePanel();
 
     Q_EMIT maximumLengthChanged();
@@ -1005,6 +1019,10 @@ void PanelView::showConfigurationInterface(Plasma::Applet *applet)
     const bool isPanelConfig = (cont && cont == containment() && cont->isContainment());
 
     if (isPanelConfig) {
+        if (Chengyu::panelRole(cont) != Chengyu::PanelRole::None) {
+            m_corona->showManagedPanelWidgets(cont);
+            return;
+        }
         if (m_panelConfigView && m_panelConfigView->isVisible()) {
             m_panelConfigView->hide();
 
@@ -1083,7 +1101,7 @@ void PanelView::restoreAutoHide()
         autoHide = false;
     } else if (m_containsMouse || m_containsDrag) {
         autoHide = false;
-    } else if (m_corona->isEditMode()) {
+    } else if (m_corona->isEditMode() || (Chengyu::panelRole(containment()) == Chengyu::PanelRole::Dock && m_corona->managingPanelWidgets())) {
         autoHide = false;
     } else if (containment() && containment()->status() >= Plasma::Types::NeedsAttentionStatus && containment()->status() != Plasma::Types::HiddenStatus) {
         autoHide = false;
@@ -1190,7 +1208,11 @@ void PanelView::updateEditModeLabel()
     if (!action) {
         return;
     }
-    if (m_panelConfigView && m_panelConfigView->isVisible() && editMode) {
+    if (Chengyu::panelRole(containment()) != Chengyu::PanelRole::None) {
+        const bool chinese = QLocale().language() == QLocale::Chinese;
+        action->setText(chinese ? QStringLiteral("管理小部件…") : i18nc("@action:inmenu", "Manage Widgets…"));
+        action->setIcon(QIcon::fromTheme(u"view-group-symbolic"_s));
+    } else if (m_panelConfigView && m_panelConfigView->isVisible() && editMode) {
         action->setText(i18nc("@action:inmenu", "Hide Panel Configuration"));
     } else {
         action->setText(i18nc("@action:inmenu", "Show Panel Configuration"));
@@ -1283,6 +1305,21 @@ void PanelView::adaptToScreen()
 
     integrateScreen();
     restore();
+}
+
+bool PanelView::eventFilter(QObject *object, QEvent *event)
+{
+    if (event->type() == QEvent::Show && m_screenToFollow) {
+        auto *menu = qobject_cast<QMenu *>(object);
+        if (menu && menu->windowHandle() && menu->windowHandle()->transientParent() == this) {
+            // The bottom panel mask starts at the visible edge, inside the window's floating padding.
+            constexpr int dockMenuGap = 4;
+            const int dockTop = geometryByDistance(0).top() + mask().boundingRect().top();
+            const int y = std::max(m_screenToFollow->availableGeometry().top(), dockTop - menu->height() - dockMenuGap);
+            menu->move(menu->x(), y);
+        }
+    }
+    return ContainmentView::eventFilter(object, event);
 }
 
 bool PanelView::event(QEvent *e)
@@ -1594,6 +1631,13 @@ void PanelView::refreshContainment()
 {
     restore();
     Plasma::Containment *const cont = containment();
+    const auto role = Chengyu::panelRole(cont);
+    if (role != Chengyu::PanelRole::None) {
+        connect(m_corona, &ShellCorona::managedPanelChanged, this, &PanelView::restoreAutoHide, Qt::UniqueConnection);
+    }
+    if (role == Chengyu::PanelRole::Dock) {
+        qApp->installEventFilter(this);
+    }
     connect(m_corona, &Plasma::Corona::editModeChanged, this, [this](bool edit) {
         updateExclusiveZone();
     });

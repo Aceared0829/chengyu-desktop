@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "../../common/managedpanel.h"
 #include "plasma/corona.h"
 #include "settingspreview.h"
 
@@ -23,6 +24,7 @@
 #include <KPackage/Package>
 
 class DesktopView;
+class ManagedPanelWidgets;
 class PanelView;
 class QMenu;
 class QScreen;
@@ -57,6 +59,7 @@ class ShellCorona : public Plasma::Corona, QDBusContext
     Q_PROPERTY(QString shell READ shell NOTIFY shellChanged)
     Q_PROPERTY(uint numScreens READ numScreens)
     Q_PROPERTY(PanelView *panelBeingConfigured READ panelBeingConfigured NOTIFY panelBeingConfiguredChanged)
+    Q_PROPERTY(int managedPanelRevision READ managedPanelRevision NOTIFY managedPanelChanged)
     Q_CLASSINFO("D-Bus Interface", "org.kde.PlasmaShell")
 
 public:
@@ -160,6 +163,13 @@ public:
     */
     [[nodiscard]] bool grabContainmentImage(const QString &name, int width, int height, const QString &targetPath);
 
+    Plasma::Containment *managedPanel(Chengyu::PanelRole role) const;
+    void showManagedPanelWidgets(Plasma::Containment *panel);
+    bool managingPanelWidgets() const;
+    int managedPanelRevision() const;
+    Q_INVOKABLE bool isManagedPanel(uint containmentId) const;
+    Q_INVOKABLE QVariantMap managedPanelPreview(uint containmentId) const;
+
 Q_SIGNALS:
     void glInitializationFailed();
     // A preview for this containment has been rendered and saved to disk
@@ -172,6 +182,7 @@ Q_SIGNALS:
     void wallpaperChanged(uint screenNum);
     void chengyuThemePreviewChanged(const QString &theme);
     void panelBeingConfiguredChanged();
+    void managedPanelChanged();
     // Emitted when the shell property is set, but before the new shell is loaded
     void shellAboutToChange(const QString &shell);
     // Emitted after the new shell has loaded
@@ -228,7 +239,6 @@ public Q_SLOTS:
 
     Plasma::Containment *addPanel(const QString &plugin);
 
-
     void setTestModeLayout(const QString &layout)
     {
         m_testModeLayout = layout;
@@ -268,6 +278,8 @@ private Q_SLOTS:
     void syncAppConfig();
     void checkActivities();
     void cleanupOldPanelConfig();
+    void reconcileManagedPanels();
+    void setManagedPanel(Plasma::Containment *panel, Chengyu::PanelRole role);
     void currentActivityChanged(const QString &newActivity);
     void activityAdded(const QString &id);
     void activityRemoved(const QString &id);
@@ -314,6 +326,11 @@ private:
     QString m_shell;
     KActivities::Controller *m_activityController;
     QMap<const Plasma::Containment *, PanelView *> m_panelViews;
+    QPointer<Plasma::Containment> m_topBar;
+    QPointer<Plasma::Containment> m_dock;
+    QList<Chengyu::PanelRole> m_pendingPanelRoles;
+    ManagedPanelWidgets *m_panelWidgets = nullptr;
+    int m_managedPanelRevision = 0;
     // map from QScreen to desktop view
     QHash<uint, DesktopView *> m_desktopViewForScreen;
     KConfigGroup m_desktopDefaultsConfig;

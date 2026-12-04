@@ -47,6 +47,16 @@ msgctxt "plasma_containmentactions_contextmenu"
 msgid "Display Configuration"
 msgstr "显示配置"
 
+#: menu.cpp
+msgctxt "@title:menu"
+msgid "Top Bar"
+msgstr "顶栏"
+
+#: menu.cpp
+msgctxt "@title:menu"
+msgid "Dock"
+msgstr "Dock"
+
 #: menu.cpp:278
 #, kde-format
 msgctxt "plasma_containmentactions_contextmenu"

@@ -126,6 +126,7 @@ Item {
                         id: addPanelButton
                         height: addWidgetButton.height
                         property QtObject qAction: containment?.plasmoid.corona.action("add panel") || null
+                        visible: qAction?.visible ?? false
                         text: qAction?.text
                         icon.name: "list-add"
                         Accessible.role: Accessible.ButtonMenu
