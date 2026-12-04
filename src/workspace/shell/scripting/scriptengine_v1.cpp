@@ -390,7 +390,7 @@ QJSValue ScriptEngine::V1::loadSerializedLayout(const QJSValue &data)
 
         if (!panel) {
             // The shell can refuse panel creation in a managed Chengyu session.
-            continue;
+            return;
         }
 
         // Basic panel setup
