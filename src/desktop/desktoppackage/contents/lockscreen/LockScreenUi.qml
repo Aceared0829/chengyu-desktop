@@ -123,6 +123,11 @@ Item {
         key: Qt.Key_CapsLock
     }
 
+    KeyboardIndicator.KeyState {
+        id: numLockState
+        key: Qt.Key_NumLock
+    }
+
     Connections {
         target: sessionManagement
         function onAboutToSuspend() {
@@ -386,6 +391,9 @@ Item {
                     const parts = [];
                     if (capsLockState.locked) {
                         parts.push(i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Caps Lock is on"));
+                    }
+                    if (!numLockState.locked) {
+                        parts.push(i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Num Lock is off. Press Num Lock to type numbers."));
                     }
                     if (accessibilityStatus.slowKeysEnabled) {
                         parts.push(i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Slow Keys are enabled"));

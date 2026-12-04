@@ -136,6 +136,8 @@ endif()
 integrationTest(NAME testWindowSelection SRCS window_selection_test.cpp)
 integrationTest(NAME testPointerConstraints SRCS pointer_constraints_test.cpp)
 integrationTest(NAME testKeyboardLayout SRCS keyboard_layout_test.cpp LIBS KF6::GlobalAccel XKB::XKB)
+add_test(NAME kwin-testChengyuKeypadShiftNavigation
+    COMMAND dbus-run-session ${CMAKE_COMMAND} -E env CHENGYU_SESSION=1 $<TARGET_FILE:testKeyboardLayout> testKeypadShiftNavigation)
 integrationTest(NAME testKeymapCreationFailure SRCS keymap_creation_failure_test.cpp LIBS KF6::GlobalAccel)
 integrationTest(NAME testShowingDesktop SRCS showing_desktop_test.cpp)
 integrationTest(NAME testDontCrashUseractionsMenu SRCS dont_crash_useractions_menu.cpp LIBS KF6::I18n)

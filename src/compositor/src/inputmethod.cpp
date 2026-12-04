@@ -746,7 +746,14 @@ void InputMethod::key(quint32 /*serial*/, quint32 time, quint32 keyCode, Keyboar
 void InputMethod::modifiers(quint32 serial, quint32 mods_depressed, quint32 mods_latched, quint32 mods_locked, quint32 group)
 {
     auto xkb = input()->keyboard()->xkb();
-    xkb->updateModifiers(mods_depressed, mods_latched, mods_locked, group);
+    // A keyboard grab can send its modifiers back. It does not see the modifiers
+    // temporarily hidden for a Windows-style keypad navigation event.
+    const auto sent = xkb->clientModifierState();
+    const auto actual = xkb->modifierState();
+    xkb->updateModifiers(mods_depressed | (actual.depressed & ~sent.depressed),
+                         mods_latched | (actual.latched & ~sent.latched),
+                         mods_locked | (actual.locked & ~sent.locked),
+                         group);
     // explicitly forward as previous updates may have been filtered
     xkb->forwardModifiers();
 }
@@ -760,10 +767,11 @@ void InputMethod::forwardModifiers(ForwardModifiersForce force)
     }
     auto xkb = input()->keyboard()->xkb();
     if (m_keyboardGrab) {
+        const auto mods = xkb->clientModifierState();
         m_keyboardGrab->sendModifiers(waylandServer()->display()->nextSerial(),
-                                      xkb->modifierState().depressed,
-                                      xkb->modifierState().latched,
-                                      xkb->modifierState().locked,
+                                      mods.depressed,
+                                      mods.latched,
+                                      mods.locked,
                                       xkb->currentLayout());
     }
 }

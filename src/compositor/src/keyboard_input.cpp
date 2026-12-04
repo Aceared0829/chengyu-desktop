@@ -35,6 +35,7 @@
 #include <KGlobalAccel>
 // Qt
 #include <QKeyEvent>
+#include <xkbcommon/xkbcommon-keysyms.h>
 
 #include <cmath>
 
@@ -151,7 +152,7 @@ void KeyboardInputRedirection::init()
     Q_ASSERT(!m_inited);
     m_inited = true;
     const auto config = kwinApp()->kxkbConfig();
-    m_xkb->setNumLockConfig(kwinApp()->inputConfig());
+    m_xkb->setInputConfig(kwinApp()->inputConfig());
     m_xkb->setConfig(config);
 
     waylandServer()->seat()->setHasKeyboard(true);
@@ -305,8 +306,24 @@ void KeyboardInputRedirection::processKey(uint32_t key, KeyboardKeyState state, 
         m_xkb->updateKey(key, state);
     }
 
-    const xkb_keysym_t keySym = m_xkb->toKeysym(key);
-    const Qt::KeyboardModifiers globalShortcutsModifiers = m_xkb->modifiersRelevantForGlobalShortcuts(key);
+    xkb_keysym_t keySym = m_xkb->toKeysym(key);
+    Qt::KeyboardModifiers modifiers = m_xkb->modifiers();
+    Qt::KeyboardModifiers globalShortcutsModifiers = m_xkb->modifiersRelevantForGlobalShortcuts(key);
+    if (m_xkb->usesKeypadShiftNavigation() && state == KeyboardKeyState::Pressed
+        && modifiers.testFlag(Qt::ShiftModifier) && m_xkb->leds().testFlag(LED::NumLock)
+        && keySym >= XKB_KEY_KP_Home && keySym <= XKB_KEY_KP_Delete) {
+        m_keypadNavigationKeys.insert(key, keySym);
+    }
+    const auto navigationKey = m_keypadNavigationKeys.constFind(key);
+    const bool isKeypadNavigation = navigationKey != m_keypadNavigationKeys.cend();
+    if (isKeypadNavigation) {
+        keySym = navigationKey.value();
+        modifiers.setFlag(Qt::ShiftModifier, false);
+        globalShortcutsModifiers.setFlag(Qt::ShiftModifier, false);
+    }
+    // Keep the delivery state during repeat if the user releases Shift before the keypad key.
+    const bool shiftChangedDuringNavigation = !m_keypadNavigationKeys.isEmpty() && (keySym == XKB_KEY_Shift_L || keySym == XKB_KEY_Shift_R);
+    m_xkb->setKeypadNavigationForwarding(isKeypadNavigation || shiftChangedDuringNavigation);
 
     KeyboardKeyEvent event{
         .device = device,
@@ -314,9 +331,9 @@ void KeyboardInputRedirection::processKey(uint32_t key, KeyboardKeyState state, 
         .key = m_xkb->toQtKey(keySym, key, globalShortcutsModifiers ? Qt::ControlModifier : Qt::KeyboardModifiers()),
         .nativeScanCode = key,
         .nativeVirtualKey = keySym,
-        .text = m_xkb->toString(m_xkb->currentKeysym()),
-        .modifiers = m_xkb->modifiers(),
-        .modifiersRelevantForGlobalShortcuts = m_xkb->modifiersRelevantForGlobalShortcuts(key),
+        .text = isKeypadNavigation ? QString() : m_xkb->toString(m_xkb->currentKeysym()),
+        .modifiers = modifiers,
+        .modifiersRelevantForGlobalShortcuts = globalShortcutsModifiers,
         .timestamp = time,
         .serial = waylandServer()->display()->nextSerial(),
     };
@@ -332,6 +349,12 @@ void KeyboardInputRedirection::processKey(uint32_t key, KeyboardKeyState state, 
 
     if (state == KeyboardKeyState::Released) {
         m_filteredKeys.removeOne(key);
+        if (isKeypadNavigation) {
+            m_keypadNavigationKeys.remove(key);
+            if (m_keypadNavigationKeys.isEmpty()) {
+                m_xkb->setKeypadNavigationForwarding(false);
+            }
+        }
     }
 
     bool forwardModifiers = true;

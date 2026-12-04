@@ -7,6 +7,7 @@
 */
 
 #include "kcm_keyboard.h"
+#include "../../../common/glass/theme.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -110,6 +111,11 @@ int KCMKeyboard::maxGroupCount() const
     return 4;
 }
 
+bool KCMKeyboard::chengyuSession() const
+{
+    return Chengyu::isSession();
+}
+
 bool KCMKeyboard::hasAccentSupport()
 {
     static bool isPlasmaIM = (qgetenv("QT_IM_MODULE") == "plasmaim");
@@ -144,7 +150,12 @@ void KCMKeyboard::load()
 
 void KCMKeyboard::save()
 {
+    const bool saveLayout = m_config->isSaveNeeded() || m_shortcutHelper->isSaveNeeded()
+        || m_xkbOptionsModel->xkbOptions() != m_data->keyboardSettings()->xkbOptions();
     KQuickManagedConfigModule::save();
+    if (!saveLayout) {
+        return;
+    }
 
     m_shortcutHelper->save();
 
@@ -175,8 +186,8 @@ bool KCMKeyboard::isSaveNeeded() const
 
 bool KCMKeyboard::isDefaults() const
 {
-    return m_data->workspaceOptions()->isDefaults() || m_data->keyboardMiscSettings()->isDefaults() || m_config->isDefaults()
-        || m_shortcutHelper->isSaveNeeded() || m_xkbOptionsModel->xkbOptions() == m_data->keyboardSettings()->xkbOptions();
+    return m_data->workspaceOptions()->isDefaults() && m_data->keyboardMiscSettings()->isDefaults() && m_config->isDefaults()
+        && m_shortcutHelper->isDefaults() && m_xkbOptionsModel->xkbOptions() == m_data->keyboardSettings()->defaultXkbOptionsValue();
 }
 
 void KCMKeyboard::resetShortcuts()

@@ -216,6 +216,26 @@ msgctxt "@label:listbox"
 msgid "NumLock on startup:"
 msgstr "NumLock 在开机时的状态："
 
+#: ui/main.qml
+msgctxt "@label:listbox"
+msgid "Num Lock at login:"
+msgstr "登录桌面时的小键盘数字锁定："
+
+#: ui/main.qml
+msgctxt "@label:checkbox"
+msgid "Numeric keypad:"
+msgstr "数字小键盘："
+
+#: ui/main.qml
+msgctxt "@option:check"
+msgid "Hold Shift to navigate while Num Lock is on"
+msgstr "数字模式下按住 Shift 临时使用导航键"
+
+#: ui/main.qml
+msgctxt "@info:tooltip"
+msgid "For example, Shift + keypad 8 acts as Up. When enabled, this overrides the numeric keypad mode in Key Bindings."
+msgstr "例如，Shift + 小键盘 8 相当于向上键。启用后会优先于「键位绑定」中的小键盘模式。"
+
 #: ui/main.qml:112
 #, kde-format
 msgctxt "@item:inlistbox Turn on \"NumLock\" on startup"

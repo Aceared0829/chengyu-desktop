@@ -48,6 +48,11 @@ msgctxt "@info:status"
 msgid "Caps Lock is on"
 msgstr "大写锁定已打开"
 
+#: Main.qml
+msgctxt "@info:status"
+msgid "Num Lock is off. Press Num Lock to type numbers."
+msgstr "小键盘数字输入已关闭，按 Num Lk 开启。"
+
 #: Main.qml:213
 msgctxt "Suspend to disk"
 msgid "Hibernate"

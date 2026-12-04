@@ -50,6 +50,11 @@ Item {
         key: Qt.Key_CapsLock
     }
 
+    KeyboardIndicator.KeyState {
+        id: numLockState
+        key: Qt.Key_NumLock
+    }
+
     Item {
         id: wallpaper
         anchors.fill: parent
@@ -210,6 +215,9 @@ Item {
                     const parts = [];
                     if (capsLockState.locked) {
                         parts.push(i18ndc("plasma-desktop-sddm-theme", "@info:status",  "Caps Lock is on"));
+                    }
+                    if (!numLockState.locked) {
+                        parts.push(i18ndc("plasma-desktop-sddm-theme", "@info:status", "Num Lock is off. Press Num Lock to type numbers."));
                     }
                     if (root.notificationMessage) {
                         parts.push(root.notificationMessage);

@@ -29,6 +29,7 @@
 #include <QDBusPendingCall>
 
 #include <linux/input.h>
+#include <xkbcommon/xkbcommon-keysyms.h>
 
 using namespace KWin;
 
@@ -62,6 +63,7 @@ private Q_SLOTS:
     void testWindowPolicy();
     void testApplicationPolicy();
     void testNumLock();
+    void testKeypadShiftNavigation();
 
 private:
     void reconfigureLayouts();
@@ -618,6 +620,60 @@ void KeyboardLayoutTest::testNumLock()
     group.sync();
     xkb->reconfigure();
     QVERIFY(!xkb->leds().testFlag(LED::NumLock));
+}
+
+void KeyboardLayoutTest::testKeypadShiftNavigation()
+{
+    // Run with CHENGYU_SESSION=1 set before KWin starts.
+    if (qgetenv("CHENGYU_SESSION") != "1") {
+        QSKIP("This test requires a Chengyu session");
+    }
+
+    qunsetenv("KWIN_FORCE_NUM_LOCK_EVALUATION");
+    layoutGroup.writeEntry("LayoutList", QStringLiteral("us,de"), KConfig::Notify);
+    layoutGroup.writeEntry("ResetOldOptions", true, KConfig::Notify);
+    layoutGroup.writeEntry("Options", QStringLiteral("caps:escape,numpad:pc"), KConfig::Notify);
+    layoutGroup.sync();
+    reconfigureLayouts();
+
+    auto *xkb = input()->keyboard()->xkb();
+    QVERIFY(xkb->switchToLayout(1));
+    if (!xkb->leds().testFlag(LED::NumLock)) {
+        Test::keyboardKeyPressed(KEY_NUMLOCK, 0);
+        Test::keyboardKeyReleased(KEY_NUMLOCK, 1);
+    }
+
+    const QByteArray originalKeymap = xkb->keymapContents();
+    auto config = kwinApp()->inputConfig()->group(QStringLiteral("Keyboard"));
+    config.writeEntry("KeypadShiftNavigation", true, KConfig::Notify);
+    config.sync();
+    QTRY_VERIFY(xkb->keymapContents() != originalKeymap);
+    QCOMPARE(xkb->toKeysym(KEY_KP8), XKB_KEY_KP_8);
+    Test::keyboardKeyPressed(KEY_LEFTSHIFT, 2);
+    QCOMPARE(xkb->toKeysym(KEY_KP8), XKB_KEY_KP_Up);
+    QCOMPARE(xkb->toKeysym(KEY_KP0), XKB_KEY_KP_Insert);
+    Test::keyboardKeyPressed(KEY_KP8, 3);
+    QVERIFY(!(xkb->clientModifierState().depressed & Xkb::Shift));
+    QVERIFY(!(xkb->clientModifierState().locked & Xkb::Num));
+    QVERIFY(xkb->modifierState().locked & Xkb::Num);
+    Test::keyboardKeyReleased(KEY_LEFTSHIFT, 4);
+    QVERIFY(!(xkb->clientModifierState().locked & Xkb::Num));
+    Test::keyboardKeyReleased(KEY_KP8, 5);
+    QVERIFY(xkb->clientModifierState().locked & Xkb::Num);
+    QCOMPARE(xkb->toKeysym(KEY_KP8), XKB_KEY_KP_8);
+    QCOMPARE(xkb->toKeysym(KEY_CAPSLOCK), XKB_KEY_Escape);
+    QCOMPARE(xkb->currentLayout(), 1u);
+    QVERIFY(xkb->leds().testFlag(LED::NumLock));
+
+    config.deleteEntry("KeypadShiftNavigation", KConfig::Notify);
+    config.sync();
+    QTRY_COMPARE(xkb->keymapContents(), originalKeymap);
+    // The original Classic XKB option uses Shift alone to type digits with Num Lock off.
+    Test::keyboardKeyPressed(KEY_NUMLOCK, 6);
+    Test::keyboardKeyReleased(KEY_NUMLOCK, 7);
+    Test::keyboardKeyPressed(KEY_LEFTSHIFT, 8);
+    QCOMPARE(xkb->toKeysym(KEY_KP8), XKB_KEY_KP_8);
+    Test::keyboardKeyReleased(KEY_LEFTSHIFT, 9);
 }
 
 WAYLANDTEST_MAIN(KeyboardLayoutTest)

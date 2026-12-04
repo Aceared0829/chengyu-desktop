@@ -98,7 +98,8 @@ public:
     Xkb(bool followLocale1 = false);
     ~Xkb() override;
     void setConfig(const KSharedConfigPtr &config);
-    void setNumLockConfig(const KSharedConfigPtr &config);
+    void setInputConfig(const KSharedConfigPtr &config);
+    void reconfigureKeypad();
 
     void updateModifiers(uint32_t modsDepressed, uint32_t modsLatched, uint32_t modsLocked, uint32_t group);
     void updateKey(uint32_t key, KeyboardKeyState state);
@@ -150,6 +151,15 @@ public:
     {
         return m_modifierState;
     }
+    struct ModifierState
+    {
+        xkb_mod_index_t depressed = 0;
+        xkb_mod_index_t latched = 0;
+        xkb_mod_index_t locked = 0;
+    };
+    ModifierState clientModifierState() const;
+    bool usesKeypadShiftNavigation() const;
+    void setKeypadNavigationForwarding(bool enabled);
     QString layoutName(xkb_layout_index_t index) const;
     QString layoutName() const;
     QString layoutShortName(int index) const;
@@ -218,11 +228,13 @@ Q_SIGNALS:
 
 private:
     void applyEnvironmentRules(xkb_rule_names &);
+    XkbKeymapPtr compileKeymap(xkb_rule_names);
+    void reconfigureKeymap(std::optional<xkb_layout_index_t> layout);
     XkbKeymapPtr loadKeymapFromConfig();
     XkbKeymapPtr loadDefaultKeymap();
     XkbKeymapPtr loadKeymapFromLocale1();
     XkbKeymapPtr createKeymapForKeysym(xkb_keycode_t newKeycode, xkb_keysym_t customSym);
-    void updateKeymap(XkbKeymapPtr &&keymap);
+    void updateKeymap(XkbKeymapPtr &&keymap, std::optional<xkb_layout_index_t> layout = std::nullopt);
     void createKeymapFile();
     void updateModifiers();
     void updateConsumedModifiers(uint32_t key);
@@ -254,14 +266,11 @@ private:
     } m_compose;
     LEDs m_leds;
     KConfigGroup m_configGroup;
-    KSharedConfigPtr m_numLockConfig;
+    KSharedConfigPtr m_inputConfig;
 
-    struct ModifierState
-    {
-        xkb_mod_index_t depressed = 0;
-        xkb_mod_index_t latched = 0;
-        xkb_mod_index_t locked = 0;
-    } m_modifierState;
+    ModifierState m_modifierState;
+    bool m_keypadShiftNavigation = false;
+    bool m_keypadNavigationForwarding = false;
 
     QPointer<SeatInterface> m_seat;
     const bool m_followLocale1;
