@@ -29,6 +29,10 @@ PlasmoidItem {
     readonly property string dateFormatString: setDateFormatString()
     readonly property var currentTime: currentClock.dateTime
     readonly property string currentTimeZone: currentClock.timeZone
+    readonly property var desktopWidgetLivePreviewKeys: ["showDate", "showSeconds"]
+    property var desktopWidgetSettingsPreview: ({})
+    readonly property bool showDate: desktopWidgetSettingsPreview.showDate ?? Plasmoid.configuration.showDate
+    readonly property int secondsMode: desktopWidgetSettingsPreview.showSeconds ?? Plasmoid.configuration.showSeconds
 
     Clock {
         id: currentClock
@@ -142,6 +146,8 @@ PlasmoidItem {
     Component {
         id: digitalClockComponent
         DigitalClock {
+            showDate: root.showDate
+            secondsMode: root.secondsMode
             activeFocusOnTab: true
             hoverEnabled: true
 
@@ -163,7 +169,9 @@ PlasmoidItem {
         Layout.minimumHeight: item ? (item as Tooltip).implicitHeight : 0
         Layout.maximumHeight: item ? (item as Tooltip).implicitHeight : 0
 
-        source: Qt.resolvedUrl("Tooltip.qml")
+        sourceComponent: Tooltip {
+            secondsMode: root.secondsMode
+        }
     }
 
     //We need Local to be *always* present, even if not disaplayed as

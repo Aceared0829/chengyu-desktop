@@ -25,6 +25,8 @@ MouseArea {
 
     property string timeFormat
     property string timeFormatWithSeconds
+    required property bool showDate
+    required property int secondsMode
 
     // This is quite convoluted in Qt 6:
     // Qt.formatDate with locale only accepts Locale.FormatType as format type,
@@ -70,7 +72,7 @@ MouseArea {
             // Adaptive
             return Plasmoid.formFactor === PlasmaCore.Types.Horizontal &&
                 height <= 2 * Kirigami.Theme.smallFont.pixelSize &&
-                (Plasmoid.configuration.showDate || timeZoneLabel.visible);
+                (main.showDate || timeZoneLabel.visible);
         }
     }
 
@@ -83,7 +85,7 @@ MouseArea {
     Clock {
         id: clock
         timeZone: Plasmoid.configuration.lastSelectedTimezone
-        trackSeconds: Plasmoid.configuration.showSeconds == 2 // show seconds always
+        trackSeconds: main.secondsMode == 2 // show seconds always
         onDateTimeChanged: main.dateTimeChanged()
         onTimeZoneChanged: main.setupLabels()
     }
@@ -91,7 +93,7 @@ MouseArea {
     Connections {
         target: Plasmoid
         function onContextualActionsAboutToShow() {
-            ClipboardMenu.secondsIncluded = (Plasmoid.configuration.showSeconds === 2);
+            ClipboardMenu.secondsIncluded = (main.secondsMode === 2);
             ClipboardMenu.timezone = clock.timeZone;
         }
     }
@@ -121,16 +123,8 @@ MouseArea {
             main.timeFormatCorrection();
         }
 
-        function onShowDateChanged() {
-            main.timeFormatCorrection();
-        }
-
         function onUse24hFormatChanged() {
             main.timeFormatCorrection();
-        }
-
-        function onShowSecondsChanged() {
-            main.setupLabels();
         }
     }
 
@@ -150,18 +144,18 @@ MouseArea {
                 main.Layout.minimumWidth: contentItem.width
                 main.Layout.maximumWidth: main.Layout.minimumWidth
 
-                contentItem.height: timeLabel.height + (contentItem.Plasmoid.configuration.showDate || timeZoneLabel.visible ? 0.8 * timeLabel.height : 0)
-                contentItem.width: Math.max(timeLabel.width + (contentItem.Plasmoid.configuration.showDate ? timeZoneLabel.paintedWidth : 0),
+                contentItem.height: timeLabel.height + (main.showDate || timeZoneLabel.visible ? 0.8 * timeLabel.height : 0)
+                contentItem.width: Math.max(timeLabel.width + (main.showDate ? timeZoneLabel.paintedWidth : 0),
                                 timeZoneLabel.paintedWidth, dateLabel.paintedWidth) + Kirigami.Units.largeSpacing
 
-                labelsGrid.rows: labelsGrid.Plasmoid.configuration.showDate ? 1 : 2
+                labelsGrid.rows: main.showDate ? 1 : 2
 
                 timeLabel.height: sizehelper.height
                 timeLabel.width: sizehelper.contentWidth
                 timeLabel.font.pixelSize: timeLabel.height
 
-                timeZoneLabel.height: timeZoneLabel.Plasmoid.configuration.showDate ? 0.7 * timeLabel.height : 0.8 * timeLabel.height
-                timeZoneLabel.width: timeZoneLabel.Plasmoid.configuration.showDate ? timeZoneLabel.paintedWidth : timeLabel.width
+                timeZoneLabel.height: main.showDate ? 0.7 * timeLabel.height : 0.8 * timeLabel.height
+                timeZoneLabel.width: main.showDate ? timeZoneLabel.paintedWidth : timeLabel.width
                 timeZoneLabel.font.pixelSize: timeZoneLabel.height
 
                 dateLabel.height: 0.8 * timeLabel.height
@@ -176,7 +170,7 @@ MouseArea {
                  * the time label is slightly larger than the date or time zone label
                  * and still fits well into the panel with all the applied margins.
                  */
-                sizehelper.height: Math.min(timeZoneLabel.Plasmoid.configuration.showDate || timeZoneLabel.visible ? main.height * 0.56 : main.height * 0.71,
+                sizehelper.height: Math.min(main.showDate || timeZoneLabel.visible ? main.height * 0.56 : main.height * 0.71,
                                             fontHelper.font.pixelSize)
 
                 sizehelper.font.pixelSize: sizehelper.height
@@ -258,7 +252,7 @@ MouseArea {
                 main.Layout.maximumHeight: contentItem.height
                 main.Layout.minimumHeight: main.Layout.maximumHeight
 
-                contentItem.height: contentItem.Plasmoid.configuration.showDate ? labelsGrid.height + dateLabel.contentHeight : labelsGrid.height
+                contentItem.height: main.showDate ? labelsGrid.height + dateLabel.contentHeight : labelsGrid.height
                 contentItem.width: main.width
 
                 labelsGrid.rows: 2
@@ -331,7 +325,7 @@ MouseArea {
                 dateLabel.wrapMode: Text.WordWrap
 
                 sizehelper.height: {
-                    if (sizehelper.Plasmoid?.configuration.showDate) {
+                    if (main.showDate) {
                         if (timeZoneLabel.visible) {
                             return 0.4 * main.height
                         }
@@ -431,7 +425,7 @@ MouseArea {
                 }
                 minimumPixelSize: 1
 
-                text: Qt.locale().toString(clock.dateTime, Plasmoid.configuration.showSeconds === 2 ? main.timeFormatWithSeconds : main.timeFormat)
+                text: Qt.locale().toString(clock.dateTime, main.secondsMode === 2 ? main.timeFormatWithSeconds : main.timeFormat)
                 textFormat: Text.PlainText
 
                 verticalAlignment: Text.AlignVCenter
@@ -457,7 +451,7 @@ MouseArea {
         PlasmaComponents.Label {
             id: dateLabel
 
-            visible: Plasmoid.configuration.showDate
+            visible: main.showDate
 
             font.family: timeLabel.font.family
             font.weight: timeLabel.font.weight
@@ -572,14 +566,14 @@ MouseArea {
                 timezoneString = clock.timeZoneOffset;
                 break;
             }
-            if ((Plasmoid.configuration.showDate || oneLineMode) && Plasmoid.formFactor === PlasmaCore.Types.Horizontal) {
+            if ((main.showDate || oneLineMode) && Plasmoid.formFactor === PlasmaCore.Types.Horizontal) {
                 timezoneString = `(${timezoneString})`;
             }
         }
         // an empty string clears the label and that makes it hidden
         timeZoneLabel.text = timezoneString;
 
-        if (Plasmoid.configuration.showDate) {
+        if (main.showDate) {
             dateLabel.text = main.dateFormatter(clock.dateTime);
         } else {
             // clear it so it doesn't take space in the layout
@@ -597,7 +591,7 @@ MouseArea {
             }
         }
         // replace all placeholders with the widest number (two digits)
-        const format = (Plasmoid.configuration.showSeconds === 2 ? main.timeFormatWithSeconds : main.timeFormat).replace(/(h+|m+|s+)/g, "" + maximumWidthNumber + maximumWidthNumber); // make sure maximumWidthNumber is formatted as string
+        const format = (main.secondsMode === 2 ? main.timeFormatWithSeconds : main.timeFormat).replace(/(h+|m+|s+)/g, "" + maximumWidthNumber + maximumWidthNumber); // make sure maximumWidthNumber is formatted as string
         // build the time string twice, once with an AM time and once with a PM time
         const date = new Date(2000, 0, 1, 1, 0, 0);
         const timeAm = Qt.formatTime(date, format);
@@ -617,7 +611,7 @@ MouseArea {
     function dateTimeChanged() {
         let doCorrections = false;
 
-        if (Plasmoid.configuration.showDate) {
+        if (main.showDate) {
             // If the date has changed, force size recalculation, because the day name
             // or the month name can now be longer/shorter, so we need to adjust applet size
             const currentDate = Qt.formatDateTime(clock.dateTime, "yyyy-MM-dd");
@@ -646,6 +640,8 @@ MouseArea {
         dateFormatterChanged
             .connect(setupLabels);
 
+        showDateChanged.connect(timeFormatCorrection);
+        secondsModeChanged.connect(setupLabels);
         stateChanged
             .connect(setupLabels);
     }

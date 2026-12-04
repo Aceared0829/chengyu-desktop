@@ -26,14 +26,14 @@ ContainmentLayoutManager.AppletContainer {
         : ContainmentLayoutManager.ItemContainer.AfterPressAndHold
 
     Kirigami.Theme.inherit: false
-    Kirigami.Theme.colorSet: (applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.ShadowBackground)
-        && !(applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.StandardBackground)
-        && !(applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.TranslucentBackground)
+    Kirigami.Theme.colorSet: (displayBackgroundHints & PlasmaCore.Types.ShadowBackground)
+        && !(displayBackgroundHints & PlasmaCore.Types.StandardBackground)
+        && !(displayBackgroundHints & PlasmaCore.Types.TranslucentBackground)
             ? Kirigami.Theme.Complementary
             : Kirigami.Theme.Window
 
     onFocusChanged: {
-        if (!focus && !dragActive) {
+        if (!focus && !dragActive && !layout?.desktopWidgetEditing) {
             editMode = false;
         }
     }
@@ -95,9 +95,9 @@ ContainmentLayoutManager.AppletContainer {
             if (!appletContainer.applet) {
                 return "";
             }
-            if (appletContainer.applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.TranslucentBackground) {
+            if (appletContainer.displayBackgroundHints & PlasmaCore.Types.TranslucentBackground) {
                 return "widgets/translucentbackground";
-            } else if (appletContainer.applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.StandardBackground) {
+            } else if (appletContainer.displayBackgroundHints & PlasmaCore.Types.StandardBackground) {
                 return "widgets/background";
             } else {
                 return "";
@@ -108,7 +108,7 @@ ContainmentLayoutManager.AppletContainer {
             // bind to api and hints automatically, refresh non-observable prefix manually
             blurEnabled = Qt.binding(() =>
                    GraphicsInfo.api !== GraphicsInfo.Software
-                && (appletContainer.applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.StandardBackground)
+                && (appletContainer.displayBackgroundHints & PlasmaCore.Types.StandardBackground)
                 && hasElementPrefix("blurred")
             );
         }
@@ -148,7 +148,7 @@ ContainmentLayoutManager.AppletContainer {
             color: Qt.rgba(0, 0, 0, 0.5)
             opacity: 1
 
-            source: appletContainer.applet && appletContainer.applet.plasmoid.effectiveBackgroundHints & PlasmaCore.Types.ShadowBackground
+            source: appletContainer.applet && (appletContainer.displayBackgroundHints & PlasmaCore.Types.ShadowBackground)
                 ? appletContainer.applet : null
             visible: source !== null
         }

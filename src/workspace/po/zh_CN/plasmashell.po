@@ -158,6 +158,11 @@ msgstr "进入编辑模式"
 msgid "Exit Edit Mode"
 msgstr "退出编辑模式"
 
+#: desktopview.cpp
+#, kde-format
+msgid "Manage Desktop Widgets…"
+msgstr "管理桌面小部件…"
+
 #: main.cpp:126
 #, kde-format
 msgid "Plasma Shell"

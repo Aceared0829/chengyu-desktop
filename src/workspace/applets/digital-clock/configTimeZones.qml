@@ -35,24 +35,27 @@ Kirigami.PageRow {
 
     Component.onCompleted: {
         timeZonesRow.realFooter = applicationWindow().footer
+        updateApplicationFooter()
     }
 
-    onVisibleChanged: {
-        if (!visible && timeZonesRow.fakeFooter.parent) {
-            applicationWindow().footer = timeZonesRow.realFooter
-            timeZonesRow.fakeFooter.parent = null
+    function updateApplicationFooter() {
+        if (!realFooter) {
+            return
+        }
+        const app = applicationWindow()
+        if (visible && currentIndex === 1) {
+            if (app.footer !== fakeFooter) {
+                app.footer = fakeFooter
+                realFooter.parent = null
+            }
+        } else if (app.footer === fakeFooter) {
+            app.footer = realFooter
+            fakeFooter.parent = null
         }
     }
 
-    onCurrentIndexChanged: {
-        if (currentIndex == 1) {
-            applicationWindow().footer = timeZonesRow.fakeFooter
-            timeZonesRow.realFooter.parent = null
-        } else {
-            applicationWindow().footer = timeZonesRow.realFooter
-            timeZonesRow.fakeFooter.parent = null
-        }
-    }
+    onVisibleChanged: updateApplicationFooter()
+    onCurrentIndexChanged: updateApplicationFooter()
 
     property Item realFooter
     property Item fakeFooter: QQC2.DialogButtonBox {

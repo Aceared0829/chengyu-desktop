@@ -5,6 +5,7 @@
 */
 
 #include "desktopview.h"
+#include "../../common/glass/theme.h"
 #include "appletconfigmaterial.h"
 #include "containmentconfigview.h"
 #include "screenpool.h"
@@ -35,6 +36,11 @@
 
 using namespace Qt::StringLiterals;
 
+namespace
+{
+const auto desktopWidgetsActionName = QStringLiteral("manage desktop widgets");
+}
+
 DesktopView::DesktopView(Plasma::Corona *corona, QScreen *targetScreen)
     : PlasmaQuick::ContainmentView(corona, nullptr)
     , m_accentColor(Qt::transparent)
@@ -61,6 +67,16 @@ DesktopView::DesktopView(Plasma::Corona *corona, QScreen *targetScreen)
     rootContext()->setContextProperty(QStringLiteral("desktop"), this);
     setSource(corona->kPackage().fileUrl("views", QStringLiteral("Desktop.qml")));
     connect(this, &ContainmentView::containmentChanged, this, &DesktopView::slotContainmentChanged);
+    connect(this, &DesktopView::editingDesktopWidgetsChanged, this, &DesktopView::updateDesktopWidgetsAction);
+
+    connect(corona, &Plasma::Corona::editModeChanged, this, [this](bool editMode) {
+        if (editMode) {
+            cancelDesktopWidgetEditing();
+        } else {
+            m_enteredEditMode = false;
+        }
+        updateDesktopWidgetsAction();
+    });
 
     QObject::connect(corona, &Plasma::Corona::kPackageChanged, this, &DesktopView::coronaPackageChanged);
 
@@ -85,7 +101,11 @@ DesktopView::DesktopView(Plasma::Corona *corona, QScreen *targetScreen)
 #endif
 }
 
-DesktopView::~DesktopView() = default;
+DesktopView::~DesktopView()
+{
+    cancelDesktopWidgetEditing();
+    unregisterDesktopWidgetsAction();
+}
 
 void DesktopView::showEvent(QShowEvent *e)
 {
@@ -430,6 +450,12 @@ bool DesktopView::handleKRunnerTextInput(QKeyEvent *e)
 
 void DesktopView::keyPressEvent(QKeyEvent *e)
 {
+    if (m_editingDesktopWidgets && e->key() == Qt::Key_Escape) {
+        cancelDesktopWidgetEditing();
+        e->accept();
+        return;
+    }
+
     ContainmentView::keyPressEvent(e);
 
     if (e->isAccepted()) {
@@ -451,62 +477,71 @@ void DesktopView::keyPressEvent(QKeyEvent *e)
 
 void DesktopView::showConfigurationInterface(Plasma::Applet *applet)
 {
-    if (m_configView) {
-        if (m_configView->applet() != applet) {
-            m_configView->hide();
-            m_configView->deleteLater();
-        } else {
-            m_configView->show();
-            m_configView->requestActivate();
-            return;
-        }
-    }
-
     if (!applet || !applet->containment()) {
         return;
     }
-
-    applet->containment()->corona()->setEditMode(false);
-
+    if (m_editingDesktopWidgets) {
+        if (m_containment && m_containment->applets().contains(applet)) {
+            Q_EMIT desktopWidgetConfigurationRequested(applet->id());
+        }
+        return;
+    }
     auto *cont = qobject_cast<Plasma::Containment *>(applet);
 
+    if (auto *previous = m_configView.data()) {
+        if (previous->applet() == applet && previous->isVisible()) {
+            previous->requestActivate();
+            return;
+        }
+        m_configView.clear();
+        previous->hide();
+        previous->deleteLater();
+    }
+    applet->containment()->corona()->setEditMode(false);
+
+    PlasmaQuick::ConfigView *configView;
     if (cont && cont->isContainment() && cont->containmentType() == Plasma::Containment::Desktop) {
-        m_configView = new ContainmentConfigView(cont);
-        // if we changed containment with the config open, relaunch the config dialog but for the new containment
-        // third arg is used to disconnect when the config closes
-        connect(this, &ContainmentView::containmentChanged, m_configView.data(), [this]() {
-            // If m_configView is not visible anymore, the user clicked OK instead of apply:
-            // don't reopen it anymore
-            if (!m_configView->isVisible()) {
+        configView = new ContainmentConfigView(cont);
+        connect(this, &ContainmentView::containmentChanged, configView, [this, configView]() {
+            auto *nextContainment = containment();
+            if (m_configView != configView || !configView->isVisible() || !nextContainment) {
                 return;
             }
-            if (containment()->property("wallpaperGraphicsObject").value<QObject *>()) {
-                showConfigurationInterface(containment());
+            if (nextContainment->property("wallpaperGraphicsObject").value<QObject *>()) {
+                showConfigurationInterface(nextContainment);
             } else {
                 // BUG 407619: wallpaperConfiguration is invalid after changing layout
-                connect(containment(), &Plasma::Containment::wallpaperGraphicsObjectChanged, this, [this] {
-                    disconnect(static_cast<Plasma::Containment *>(sender()), &Plasma::Containment::wallpaperGraphicsObjectChanged, this, nullptr);
-                    showConfigurationInterface(static_cast<Plasma::Containment *>(sender()));
-                });
+                connect(
+                    nextContainment,
+                    &Plasma::Containment::wallpaperGraphicsObjectChanged,
+                    configView,
+                    [this, configView, nextContainment] {
+                        if (m_configView == configView && configView->isVisible() && containment() == nextContainment) {
+                            showConfigurationInterface(nextContainment);
+                        }
+                    },
+                    Qt::SingleShotConnection);
             }
         });
     } else {
-        m_configView = new PlasmaQuick::ConfigView(applet);
+        configView = new PlasmaQuick::ConfigView(applet);
     }
-    Chengyu::setupAppletConfigMaterial(m_configView);
-    m_configView->init();
-    m_configView->setTransientParent(this);
-    m_configView->show();
-    connect(this, &QObject::destroyed, m_configView, [this] {
-        m_configView->hide();
-        m_configView->deleteLater();
+    m_configView = configView;
+    Chengyu::setupAppletConfigMaterial(configView);
+    configView->init();
+    configView->setTransientParent(this);
+    connect(this, &QObject::destroyed, configView, [configView] {
+        configView->hide();
+        configView->deleteLater();
     });
-
-    m_configView->requestActivate();
+    configView->show();
+    configView->requestActivate();
 }
 
 void DesktopView::slotContainmentChanged()
 {
+    cancelDesktopWidgetEditing();
+    unregisterDesktopWidgetsAction();
     if (m_containment) {
         disconnect(m_containment, &Plasma::Containment::screenChanged, this, &DesktopView::usedInAccentColorChanged);
         disconnect(m_containment, &Plasma::Containment::availableRelativeScreenRectChanged, this, &DesktopView::strictAvailableScreenRectChanged);
@@ -525,11 +560,6 @@ void DesktopView::slotContainmentChanged()
         connect(desktopEditMode, &QAction::triggered, editMode, &QAction::triggered);
         connect(desktopEditMode, &QAction::triggered, [&]() {
             m_enteredEditMode = true;
-        });
-        connect(m_containment->corona(), &Plasma::Corona::editModeChanged, this, [this](bool editMode) {
-            if (!editMode) {
-                m_enteredEditMode = false;
-            }
         });
         connect(m_containment->corona(), &Plasma::Corona::editModeChanged, desktopEditMode, [desktopEditMode](bool editMode) {
             if (editMode) {
@@ -559,12 +589,73 @@ void DesktopView::slotContainmentChanged()
 
         connect(m_containment->corona(), &Plasma::Corona::immutabilityChanged, desktopEditMode, updateEditModeAction);
         updateEditModeAction(m_containment->corona()->immutability());
+
+        if (Chengyu::isSession()) {
+            auto *containment = m_containment.data();
+            auto *widgetsAction = new QAction(QIcon::fromTheme(QStringLiteral("view-group-symbolic")), i18n("Manage Desktop Widgets…"), containment);
+            m_desktopWidgetsAction = widgetsAction;
+            m_containment->setInternalAction(desktopWidgetsActionName, widgetsAction);
+            connect(widgetsAction, &QAction::triggered, this, [this, widgetsAction]() {
+                if (m_desktopWidgetsAction != widgetsAction || !m_containment || m_editingDesktopWidgets || corona()->isEditMode()
+                    || m_containment->immutability() != Plasma::Types::Mutable) {
+                    return;
+                }
+                if (m_configView && m_configView->isVisible()) {
+                    m_configView->requestActivate();
+                    return;
+                }
+                m_editingDesktopWidgets = true;
+                Q_EMIT editingDesktopWidgetsChanged();
+            });
+            connect(m_containment, &Plasma::Containment::immutabilityChanged, this, &DesktopView::updateDesktopWidgetsAction);
+            updateDesktopWidgetsAction();
+        }
+    }
+}
+
+void DesktopView::unregisterDesktopWidgetsAction()
+{
+    if (!m_containment) {
+        m_desktopWidgetsAction.clear();
+        return;
+    }
+    disconnect(m_containment, &Plasma::Containment::immutabilityChanged, this, &DesktopView::updateDesktopWidgetsAction);
+    if (auto *widgetsAction = m_desktopWidgetsAction.data()) {
+        m_desktopWidgetsAction.clear();
+        disconnect(widgetsAction, &QObject::destroyed, m_containment, nullptr);
+        if (m_containment->internalAction(desktopWidgetsActionName) == widgetsAction) {
+            m_containment->removeInternalAction(desktopWidgetsActionName);
+        } else {
+            widgetsAction->deleteLater();
+        }
+    }
+}
+
+void DesktopView::updateDesktopWidgetsAction()
+{
+    if (m_desktopWidgetsAction) {
+        m_desktopWidgetsAction->setData(m_editingDesktopWidgets);
+        m_desktopWidgetsAction->setVisible(m_containment && m_containment->immutability() == Plasma::Types::Mutable && !corona()->isEditMode()
+                                           && !m_editingDesktopWidgets);
     }
 }
 
 bool DesktopView::enteredEditMode() const
 {
     return m_enteredEditMode;
+}
+
+bool DesktopView::editingDesktopWidgets() const
+{
+    return m_editingDesktopWidgets;
+}
+
+void DesktopView::cancelDesktopWidgetEditing()
+{
+    if (m_editingDesktopWidgets) {
+        m_editingDesktopWidgets = false;
+        Q_EMIT editingDesktopWidgetsChanged();
+    }
 }
 
 void DesktopView::screenGeometryChanged()

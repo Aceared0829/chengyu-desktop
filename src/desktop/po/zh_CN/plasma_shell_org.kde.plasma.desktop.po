@@ -1224,6 +1224,60 @@ msgctxt "@action:button"
 msgid "Exit Edit Mode"
 msgstr "退出编辑模式"
 
+#: contents/views/DesktopEditMode.qml:150
+#, kde-format
+msgctxt "@title"
+msgid "Edit Desktop Widgets"
+msgstr "编辑桌面小部件"
+
+#: contents/views/DesktopWidgetInspector.qml
+#, kde-format
+msgctxt "@title"
+msgid "Widget Properties"
+msgstr "小部件属性"
+
+#: contents/views/DesktopWidgetInspector.qml
+#, kde-format
+msgctxt "@info"
+msgid "Select a widget on the desktop to edit its properties."
+msgstr "选中桌面上的小部件以编辑属性。"
+
+#: contents/views/DesktopWidgetInspector.qml
+#, kde-format
+msgctxt "@option:check"
+msgid "Show background"
+msgstr "显示背景"
+
+#: contents/views/DesktopWidgetInspector.qml
+#, kde-format
+msgctxt "@info"
+msgid "This widget's settings could not be loaded."
+msgstr "无法加载此小部件的设置。"
+
+#: contents/configuration/DesktopWidgetConfiguration.qml
+#, kde-format
+msgctxt "@label:listbox"
+msgid "Settings category"
+msgstr "设置分类"
+
+#: contents/configuration/DesktopWidgetConfiguration.qml
+#, kde-format
+msgctxt "@info"
+msgid "This page could not apply its settings."
+msgstr "该页面的设置未能应用。"
+
+#: contents/configuration/DesktopWidgetConfiguration.qml
+#, kde-format
+msgctxt "@info"
+msgid "This settings page could not be loaded."
+msgstr "无法加载此设置页面。"
+
+#: contents/configuration/DesktopWidgetConfiguration.qml
+#, kde-format
+msgctxt "@info"
+msgid "This keyboard shortcut is already in use."
+msgstr "此键盘快捷键已被占用。"
+
 #: contents/views/Panel.qml:322
 #, kde-format
 msgctxt "@info:whatsthis Accessible name"

@@ -68,6 +68,9 @@ void ContextMenu::restore(const KConfigGroup &config)
                       << QStringLiteral("remove");
 
         if (c->containmentType() == Plasma::Containment::Desktop) {
+            if (Chengyu::isSession()) {
+                m_actionOrder << QStringLiteral("manage desktop widgets");
+            }
             m_actionOrder << QStringLiteral("desktop edit mode");
         } else {
             m_actionOrder << QStringLiteral("edit mode");
@@ -147,9 +150,15 @@ QList<QAction *> ContextMenu::contextualActions()
     Q_ASSERT(cont);
     const auto panelRole = Chengyu::panelRole(cont);
     const bool managedPanel = panelRole != Chengyu::PanelRole::None;
+    const auto *desktopWidgetsAction = cont->internalAction(QStringLiteral("manage desktop widgets"));
+    const bool editingDesktopWidgets = desktopWidgetsAction && desktopWidgetsAction->data().toBool();
     QList<QAction *> actions;
     for (const QString &name : std::as_const(m_actionOrder)) {
         if (!m_actions.value(name) || (managedPanel && (name == u"add widgets" || name == u"remove"))) {
+            continue;
+        }
+        if (editingDesktopWidgets
+            && (name == u"desktop edit mode" || name == u"configure" || name == u"_wallpaper" || name == u"add widgets" || name == u"_add panel")) {
             continue;
         }
 

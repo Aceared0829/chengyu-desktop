@@ -18,9 +18,57 @@ Item {
     property ContainmentItem containment
 
     property QtObject widgetExplorer
+    readonly property var widgetLayout: containment?.appletsLayout ?? null
+    property var activeWidgetLayout: null
+    readonly property bool desktopEditMode: desktop.editingDesktopWidgets || (containment?.plasmoid.corona.editMode ?? false)
+
+    Connections {
+        target: desktop
+        function onEditingDesktopWidgetsChanged() {
+            if (desktop.editingDesktopWidgets) {
+                root.activeWidgetLayout = root.widgetLayout
+                if (!root.activeWidgetLayout) {
+                    desktop.cancelDesktopWidgetEditing()
+                    return
+                }
+                sidePanelStack.state = "closed"
+                root.activeWidgetLayout.desktopWidgetEditing = true
+                if (!root.activeWidgetLayout.desktopWidgetEditing) {
+                    desktop.cancelDesktopWidgetEditing()
+                }
+            } else {
+                if (root.activeWidgetLayout) {
+                    root.activeWidgetLayout.desktopWidgetEditing = false
+                    root.activeWidgetLayout = null
+                }
+            }
+        }
+        function onDesktopWidgetConfigurationRequested(appletId) {
+            root.activeWidgetLayout?.focusDesktopWidgetInspectorById(appletId)
+        }
+    }
+
+    Connections {
+        target: root.activeWidgetLayout
+        function onDesktopWidgetEditingChanged() {
+            if (!root.activeWidgetLayout.desktopWidgetEditing) {
+                desktop.cancelDesktopWidgetEditing()
+            }
+        }
+    }
+
+    function handleDesktopBackgroundClick() {
+        if (desktop.editingDesktopWidgets) {
+            root.activeWidgetLayout?.clearDesktopWidgetSelection()
+        } else if (containment) {
+            containment.plasmoid.corona.editMode = false
+        }
+    }
 
     function toggleWidgetExplorer(containment) {
-
+        if (desktop.editingDesktopWidgets) {
+            return
+        }
         if (sidePanelStack.state === "widgetExplorer") {
             sidePanelStack.state = "closed";
         } else {
@@ -32,7 +80,7 @@ Item {
         }
     }
 
-    readonly property rect editModeRect: {
+    readonly property rect desktopEditBounds: {
         if (!containment) {
             return Qt.rect(0,0,0,0);
         }
@@ -63,11 +111,44 @@ Item {
         return screenRect;
     }
 
-    // Handles click events to exit edit mode around the editModeRect
+    readonly property real widgetInspectorGap: Kirigami.Units.largeSpacing
+    readonly property bool widgetInspectorBelow: desktopEditBounds.width < Kirigami.Units.gridUnit * 48
+    readonly property rect widgetInspectorRect: {
+        const bounds = desktopEditBounds
+        const gap = widgetInspectorGap
+        if (!desktop.editingDesktopWidgets || bounds.width <= 2 * gap || bounds.height <= 2 * gap) {
+            return Qt.rect(0, 0, 0, 0)
+        }
+        if (widgetInspectorBelow) {
+            const height = Math.min(Kirigami.Units.gridUnit * 18, Math.floor(bounds.height * 0.44))
+            return Qt.rect(bounds.x + gap, bounds.y + bounds.height - height - gap, bounds.width - 2 * gap, height)
+        }
+        const width = Math.min(Kirigami.Units.gridUnit * 21, Math.floor(bounds.width * 0.34))
+        const x = Application.layoutDirection === Qt.RightToLeft ? bounds.x + gap : bounds.x + bounds.width - width - gap
+        return Qt.rect(x, bounds.y + gap, width, bounds.height - 2 * gap)
+    }
+    readonly property rect editModeRect: {
+        const bounds = desktopEditBounds
+        const inspector = widgetInspectorRect
+        if (inspector.width <= 0 || inspector.height <= 0) {
+            return bounds
+        }
+        const gap = widgetInspectorGap
+        if (widgetInspectorBelow) {
+            return Qt.rect(bounds.x, bounds.y, bounds.width, Math.max(1, inspector.y - bounds.y - gap))
+        }
+        if (Application.layoutDirection === Qt.RightToLeft) {
+            const x = inspector.x + inspector.width + gap
+            return Qt.rect(x, bounds.y, Math.max(1, bounds.x + bounds.width - x), bounds.height)
+        }
+        return Qt.rect(bounds.x, bounds.y, Math.max(1, inspector.x - bounds.x - gap), bounds.height)
+    }
+
+    // The border clears selection in the widget editor and closes standard edit mode.
     MouseArea {
         id: desktopMouseArea
         anchors.fill: parent
-        onClicked: root.containment.plasmoid.corona.editMode = false
+        onClicked: root.handleDesktopBackgroundClick()
     }
 
     // Coverts the edit mode area and consumes the click events inside it so that
@@ -79,19 +160,24 @@ Item {
         y: editModeLoader.item ? editModeLoader.item.centerY - height / 2 : 0
         width: root.width
         height: root.height
-        readonly property real extraScale: desktop.configuredPanel || sidePanel.visible ? 0.95 : 0.9
-        property real scaleFactor: Math.min(editModeRect.width / root.width, editModeRect.height / root.height) * extraScale
-        scale: root.containment?.plasmoid.corona.editMode ? scaleFactor : 1
+        readonly property real extraScale: desktop.editingDesktopWidgets || desktop.configuredPanel || sidePanel.visible ? 0.95 : 0.9
+        property real scaleFactor: {
+            const editor = editModeLoader.item
+            const header = editor?.stackedInspector ? editor.headerExtent : 0
+            const canvasHeight = Math.max(0, editModeRect.height - header)
+            return Math.min(editModeRect.width / root.width, canvasHeight / root.height) * extraScale
+        }
+        scale: root.desktopEditMode ? scaleFactor : 1
     }
 
     Loader {
         id: editModeLoader
         anchors.fill: parent
         sourceComponent: DesktopEditMode {}
-        active: root.containment?.plasmoid.corona.editMode || editModeUiTimer.running
+        active: root.desktopEditMode || editModeUiTimer.running
         Timer {
             id: editModeUiTimer
-            property bool editMode: root.containment?.plasmoid.corona.editMode ?? false
+            property bool editMode: root.desktopEditMode
             onEditModeChanged: restart()
             interval: 200
         }

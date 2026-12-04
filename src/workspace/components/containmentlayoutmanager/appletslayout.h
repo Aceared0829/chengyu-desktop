@@ -11,6 +11,7 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 
+class QAction;
 class QTimer;
 
 namespace Plasma
@@ -74,6 +75,8 @@ class AppletsLayout : public QQuickItem
 
     Q_PROPERTY(AppletsLayout::EditModeCondition editModeCondition READ editModeCondition WRITE setEditModeCondition NOTIFY editModeConditionChanged)
     Q_PROPERTY(bool editMode READ editMode WRITE setEditMode NOTIFY editModeChanged)
+    Q_PROPERTY(bool desktopWidgetEditing READ desktopWidgetEditing WRITE setDesktopWidgetEditing NOTIFY desktopWidgetEditingChanged)
+    Q_PROPERTY(ItemContainer *selectedDesktopWidget READ selectedDesktopWidget NOTIFY selectedDesktopWidgetChanged)
 
 public:
     enum PreferredLayoutDirection {
@@ -154,6 +157,15 @@ public:
     bool editMode() const;
     void setEditMode(bool edit);
 
+    bool desktopWidgetEditing() const;
+    void setDesktopWidgetEditing(bool editing);
+    Q_INVOKABLE void applyDesktopWidgetChanges();
+    ItemContainer *selectedDesktopWidget() const;
+    Q_INVOKABLE void selectDesktopWidget(ItemContainer *item);
+    Q_INVOKABLE void focusDesktopWidgetInspectorById(uint appletId);
+    Q_INVOKABLE void clearDesktopWidgetSelection();
+    Q_INVOKABLE void focusDesktopWidgetInspector(ItemContainer *item);
+
     Q_INVOKABLE void save();
     Q_INVOKABLE void showPlaceHolderAt(const QRectF &geom);
     Q_INVOKABLE void showPlaceHolderForItem(ItemContainer *item);
@@ -188,7 +200,11 @@ Q_SIGNALS:
     void eventManagerToFilterChanged();
     void editModeConditionChanged();
     void editModeChanged();
+    void editModeRequested();
     void containmentItemChanged();
+    void desktopWidgetEditingChanged();
+    void selectedDesktopWidgetChanged();
+    void desktopWidgetInspectorRequested();
 
 protected:
     bool childMouseEventFilter(QQuickItem *item, QEvent *event) override;
@@ -208,10 +224,27 @@ private Q_SLOTS:
     void appletRemoved(Plasma::Applet *applet);
 
 private:
+    struct DesktopWidgetState {
+        QPointer<Plasma::Applet> applet;
+        QRectF geometry;
+        QSizeF minimumSize;
+        QSizeF preferredSize;
+        qreal rotation = 0;
+        bool visible = false;
+        bool managed = false;
+        bool removed = false;
+        QPointer<QAction> originalRemoveAction;
+        QPointer<QAction> previewRemoveAction;
+    };
+
     AppletContainer *createContainerForApplet(PlasmaQuick::AppletQuickItem *appletItem);
 
     void handleMoveEvent(const QPointF &scenePosition);
     void handleReleaseEvent();
+    void saveLayout();
+    void previewDesktopWidgetRemoval(Plasma::Applet *applet);
+    void finishDesktopWidgetEditing(bool apply);
+    void restoreDesktopWidgetRemoveAction(const DesktopWidgetState &state);
 
     QString m_configKey;
     QString m_fallbackConfigKey;
@@ -235,6 +268,8 @@ private:
     AppletsLayout::EditModeCondition m_editModeCondition = AppletsLayout::Manual;
 
     QHash<Plasma::Applet *, AppletContainer *> m_containerForApplet;
+    QHash<Plasma::Applet *, DesktopWidgetState> m_desktopWidgetSnapshot;
+    QPointer<ItemContainer> m_selectedDesktopWidget;
 
     QSizeF m_minimumItemSize;
     QSizeF m_defaultItemSize;
@@ -245,6 +280,10 @@ private:
     bool m_touchDownWasEditMode = false;
     bool m_editMode = false;
     bool m_relayoutLock = false;
+    bool m_desktopWidgetEditing = false;
+    bool m_applyingDesktopWidgetEditing = false;
+    bool m_finishingDesktopWidgetEditing = false;
+    bool m_saveAfterDesktopWidgetEditing = false;
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(AppletsLayout::LayoutChanges)

@@ -33,7 +33,7 @@ Control {
     Layout.maximumWidth: (contentItem ? contentItem.Layout.maximumWidth : 0) + leftPadding + rightPadding
     Layout.maximumHeight: (contentItem ? contentItem.Layout.maximumHeight : 0) + leftPadding + rightPadding
 
-    contentItem: Plasmoid.faceController.fullRepresentation
+    contentItem: Plasmoid.faceController?.fullRepresentation ?? null
 
     // This empty mousearea serves for the sole purpose of refusing touch events
     // which otherwise are eaten by Control stealing the event from any of its parents
@@ -44,7 +44,7 @@ Control {
     }
 
     Binding {
-        target: Plasmoid.faceController.fullRepresentation
+        target: chartFace.contentItem
         property: "formFactor"
         value: {
             switch (Plasmoid.formFactor) {
