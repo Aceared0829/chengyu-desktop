@@ -2604,6 +2604,8 @@ void ShellCorona::showAddPanelContextMenu(const QPoint pos)
 {
     if (m_addPanelsMenu) {
         m_addPanelsMenu->popup(pos);
+    } else if (m_addPanelAction) {
+        m_addPanelAction->trigger();
     }
 }
 
