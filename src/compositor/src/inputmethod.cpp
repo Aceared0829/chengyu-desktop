@@ -745,22 +745,22 @@ void InputMethod::key(quint32 /*serial*/, quint32 time, quint32 keyCode, Keyboar
 
 void InputMethod::modifiers(quint32 serial, quint32 mods_depressed, quint32 mods_latched, quint32 mods_locked, quint32 group)
 {
+    if (m_keypadModifierSerials.removeOne(serial)) {
+        // This is a client-facing keypad override or its restoration. A grab
+        // may forward it after the keys have been released, so never feed it
+        // back into the compositor's physical modifier state.
+        waylandServer()->seat()->notifyKeyboardModifiers(mods_depressed, mods_latched, mods_locked, group);
+        return;
+    }
     auto xkb = input()->keyboard()->xkb();
-    // A keyboard grab can send its modifiers back. It does not see the modifiers
-    // temporarily hidden for a Windows-style keypad navigation event.
-    const auto sent = xkb->clientModifierState();
-    const auto actual = xkb->modifierState();
-    xkb->updateModifiers(mods_depressed | (actual.depressed & ~sent.depressed),
-                         mods_latched | (actual.latched & ~sent.latched),
-                         mods_locked | (actual.locked & ~sent.locked),
-                         group);
+    xkb->updateModifiers(mods_depressed, mods_latched, mods_locked, group);
     // explicitly forward as previous updates may have been filtered
     xkb->forwardModifiers();
 }
 
 void InputMethod::forwardModifiers(ForwardModifiersForce force)
 {
-    const bool sendModifiers = m_hasPendingModifiers || force == Force;
+    const bool sendModifiers = m_hasPendingModifiers || force != NoForce;
     m_hasPendingModifiers = false;
     if (!sendModifiers) {
         return;
@@ -768,7 +768,17 @@ void InputMethod::forwardModifiers(ForwardModifiersForce force)
     auto xkb = input()->keyboard()->xkb();
     if (m_keyboardGrab) {
         const auto mods = xkb->clientModifierState();
-        m_keyboardGrab->sendModifiers(waylandServer()->display()->nextSerial(),
+        const auto &actual = xkb->modifierState();
+        const quint32 serial = waylandServer()->display()->nextSerial();
+        if (force == ForceKeypadModifiers || mods.depressed != actual.depressed || mods.latched != actual.latched || mods.locked != actual.locked) {
+            // A grab is allowed to consume events without forwarding them.
+            constexpr qsizetype maxPendingKeypadEvents = 128;
+            if (m_keypadModifierSerials.size() == maxPendingKeypadEvents) {
+                m_keypadModifierSerials.removeFirst();
+            }
+            m_keypadModifierSerials.append(serial);
+        }
+        m_keyboardGrab->sendModifiers(serial,
                                       mods.depressed,
                                       mods.latched,
                                       mods.locked,
@@ -952,6 +962,7 @@ void InputMethod::installKeyboardGrab(InputMethodGrabV1 *keyboardGrab)
 {
     auto xkb = input()->keyboard()->xkb();
     m_keyboardGrab = keyboardGrab;
+    m_keypadModifierSerials.clear();
     // Send repeat info based on the current focused client's keyboard version.
     if (const auto keyboard = waylandServer()->seat()->keyboard()) {
         const auto focusedKeyboardSurface = keyboard->focusedSurface();

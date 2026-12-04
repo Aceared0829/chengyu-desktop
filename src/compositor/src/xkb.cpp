@@ -906,7 +906,7 @@ void Xkb::setKeypadNavigationForwarding(bool enabled)
     }
     m_keypadNavigationForwarding = enabled;
     if (auto *method = kwinApp()->inputMethod(); method && method->keyboardGrab()) {
-        method->forwardModifiers(InputMethod::Force);
+        method->forwardModifiers(InputMethod::ForceKeypadModifiers);
     } else {
         forwardModifiers();
     }
