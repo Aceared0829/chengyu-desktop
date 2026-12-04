@@ -17,6 +17,7 @@
 #include <QEventLoop>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QHash>
 #include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -26,6 +27,7 @@
 #include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QScopedValueRollback>
 #include <QSet>
@@ -34,9 +36,11 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QUrlQuery>
 #include <QUuid>
 
 #include <algorithm>
+#include <array>
 #include <csignal>
 #include <functional>
 #include <limits>
@@ -54,11 +58,56 @@ using namespace Chengyu::Mihomo;
 namespace
 {
 const QByteArray emptyRules = "# Rules in this file are evaluated before subscription rules.\nrules: []\n";
+const QByteArray emptyOverrides =
+    "# Optional Mihomo top-level overrides. Chengyu watches this file and applies valid edits.\n"
+    "# DNS and sniffer override individual fields. Other top-level values replace the subscription value.\n"
+    "# Common examples:\n"
+    "# unified-delay: true\n"
+    "# tcp-concurrent: true\n"
+    "# find-process-mode: off\n"
+    "# global-client-fingerprint: chrome\n"
+    "# dns:\n"
+    "#   enable: true\n"
+    "#   enhanced-mode: fake-ip\n"
+    "#   nameserver: [https://1.1.1.1/dns-query]\n"
+    "{}\n";
 volatile std::sig_atomic_t quitRequested = 0;
+
+QHostAddress listenerAddress(const RuntimeOptions &options)
+{
+    return options.allowLan ? QHostAddress(options.bindAddress) : QHostAddress(QHostAddress::LocalHost);
+}
+
+QHostAddress proxyAddress(const RuntimeOptions &options)
+{
+    const auto address = listenerAddress(options);
+    if (address == QHostAddress::AnyIPv4) {
+        return QHostAddress::LocalHost;
+    }
+    if (address == QHostAddress::AnyIPv6) {
+        return QHostAddress::LocalHostIPv6;
+    }
+    return address;
+}
 
 QString json(const QJsonObject &object)
 {
     return QString::fromUtf8(QJsonDocument(object).toJson(QJsonDocument::Compact));
+}
+
+QString manifestPath()
+{
+    return dataDirectory() + u"/subscriptions.json";
+}
+
+QString desktopProxyLeasePath()
+{
+    return dataDirectory() + u"/desktop-proxy-lease.json";
+}
+
+bool startsOnLogin(const QJsonObject &manifest)
+{
+    return manifest.value(u"startOnLogin"_s).toBool(manifest.value(u"systemProxyOnStartup"_s).toBool());
 }
 
 QString timestamp()
@@ -73,6 +122,66 @@ QString subscriptionTitle(const QNetworkReply *reply)
         title = QByteArray::fromBase64(title.mid(7), QByteArray::AbortOnBase64DecodingErrors);
     }
     return QString::fromUtf8(title.left(384)).simplified().left(96);
+}
+
+QJsonObject proxyHealth(const QJsonObject &proxy)
+{
+    QJsonObject health;
+    if (proxy.contains(u"alive"_s)) {
+        health.insert(u"alive"_s, proxy.value(u"alive"_s));
+    }
+    if (proxy.contains(u"udp"_s)) {
+        health.insert(u"udp"_s, proxy.value(u"udp"_s));
+    }
+    if (proxy.contains(u"xudp"_s)) {
+        health.insert(u"xudp"_s, proxy.value(u"xudp"_s));
+    }
+    const auto history = proxy.value(u"history"_s).toArray();
+    if (!history.isEmpty()) {
+        health.insert(u"history"_s, history);
+        const auto latest = history.last().toObject();
+        if (latest.contains(u"delay"_s)) {
+            health.insert(u"latency"_s, latest.value(u"delay"_s));
+        }
+        if (latest.contains(u"time"_s)) {
+            health.insert(u"latencyAt"_s, latest.value(u"time"_s));
+        }
+    }
+    return health;
+}
+
+void mergePreviousHealth(QJsonObject &node, const QJsonObject &previous)
+{
+    if (!node.contains(u"alive"_s) && previous.contains(u"alive"_s)) {
+        node.insert(u"alive"_s, previous.value(u"alive"_s));
+    }
+    if (node.contains(u"latencyAt"_s)) {
+        return;
+    }
+
+    // Keep the most recent explicit latency test when Mihomo has a live
+    // availability flag but has not populated its own history yet. Never let
+    // an old result contradict availability reported by the current core.
+    const bool sameAvailability =
+        !node.contains(u"alive"_s) || !previous.contains(u"alive"_s)
+        || node.value(u"alive"_s) == previous.value(u"alive"_s);
+    if (!sameAvailability) {
+        return;
+    }
+    for (const auto *key : {"latency", "latencyAt", "history"}) {
+        const auto name = QString::fromLatin1(key);
+        if (previous.contains(name)) {
+            node.insert(name, previous.value(name));
+        }
+    }
+}
+
+bool isInformationalNode(const QString &name)
+{
+    static const QRegularExpression marker(
+        uR"(^[\s\p{So}\p{Cf}]*(?:剩余流量|套餐到期|距离下次重置(?:剩余)?|到期时间|过期时间|官网|Traffic remaining|Remaining traffic|Expiry|Expires)(?:\s*[:：]|\s+|\b))"_s,
+        QRegularExpression::CaseInsensitiveOption);
+    return marker.match(name.trimmed()).hasMatch();
 }
 
 #ifdef Q_OS_LINUX
@@ -156,6 +265,29 @@ QVariantMap selectedKeys(const QVariantMap &settings, const QVariantMap &keys)
 class DesktopProxy
 {
 public:
+    static bool isLocalManualProxy(const QVariantMap &settings)
+    {
+        return !loopbackEndpoints(settings).isEmpty();
+    }
+
+    static bool clearStoppedLocalProxy()
+    {
+        const auto settings = Chengyu::readProxyConfig();
+        if (!localProxyStopped(settings) || settings != Chengyu::readProxyConfig()) {
+            return true;
+        }
+        return Chengyu::writeProxyConfig({{u"ProxyType"_s, 0}});
+    }
+
+    static QString takeoverError()
+    {
+        const auto settings = Chengyu::readProxyConfig();
+        if (settings.value(u"ProxyType"_s).toInt() == 0 || localProxyStopped(settings)) {
+            return {};
+        }
+        return u"A desktop proxy is already configured. Disable it before enabling the Mihomo system proxy."_s;
+    }
+
     bool enabled() const
     {
         return enabled(Chengyu::readProxyConfig());
@@ -172,31 +304,41 @@ public:
         const auto lease = QJsonDocument::fromJson(readConfig(path(), error)).object();
         m_ours = typed(lease.value(u"applied"_s).toObject());
         m_previous = typed(lease.value(u"previous"_s).toObject());
+        m_previousWasStopped = lease.value(u"previousWasStopped"_s).toBool();
         return release();
     }
 
-    bool acquire(quint16 port, QString &error)
+    bool acquire(const QHostAddress &host, quint16 port, const QString &bypass, QString &error)
     {
-        if (enabled()) {
+        const auto address = (host.protocol() == QAbstractSocket::IPv6Protocol ? u'[' + host.toString() + u']' : host.toString())
+            + u' ' + QString::number(port);
+        const QString http = u"http://"_s + address;
+        const QString socks = u"socks://"_s + address;
+        const auto current = Chengyu::readProxyConfig();
+        if (enabled(current) && current.value(u"httpProxy"_s).toString() == http && current.value(u"NoProxyFor"_s).toString() == bypass) {
             return true;
         }
-        const auto current = Chengyu::readProxyConfig();
-        if (current.value(u"ProxyType"_s).toInt() != 0) {
+        if (enabled(current)) {
+            error = u"Release the Chengyu system proxy before changing its endpoint or bypass list."_s;
+            return false;
+        }
+        const bool takeOverStoppedProxy = current.value(u"ProxyType"_s).toInt() != 0;
+        if (takeOverStoppedProxy && (!localProxyStopped(current) || current != Chengyu::readProxyConfig())) {
             error = u"A desktop proxy is already configured. Disable it before enabling the Mihomo system proxy."_s;
             return false;
         }
-        const QString address = u"127.0.0.1 "_s + QString::number(port);
-        const QString http = u"http://"_s + address;
-        const QString socks = u"socks://"_s + address;
         m_ours = {{u"ProxyType"_s, 1},
                   {u"httpProxy"_s, http},
                   {u"httpsProxy"_s, http},
                   {u"ftpProxy"_s, QString()},
                   {u"socksProxy"_s, socks},
                   {u"ReversedException"_s, false},
-                  {u"NoProxyFor"_s, u"localhost,127.0.0.1,::1"_s}};
+                  {u"NoProxyFor"_s, bypass}};
         m_previous = selectedKeys(current, m_ours);
-        const QJsonObject lease{{u"applied"_s, QJsonObject::fromVariantMap(m_ours)}, {u"previous"_s, QJsonObject::fromVariantMap(m_previous)}};
+        m_previousWasStopped = takeOverStoppedProxy;
+        const QJsonObject lease{{u"applied"_s, QJsonObject::fromVariantMap(m_ours)},
+                                {u"previous"_s, QJsonObject::fromVariantMap(m_previous)},
+                                {u"previousWasStopped"_s, m_previousWasStopped}};
         if (!writePrivateFile(path(), QJsonDocument(lease).toJson()) || !Chengyu::writeProxyConfig(m_ours)) {
             release();
             error = u"Could not write the KDE system proxy settings."_s;
@@ -217,12 +359,16 @@ public:
                     restore.insert(it.key(), it.value());
                 }
             }
+            if (m_previousWasStopped && restore.contains(u"ProxyType"_s) && localProxyStopped(m_previous)) {
+                restore.insert(u"ProxyType"_s, 0);
+            }
             if (!restore.isEmpty() && !Chengyu::writeProxyConfig(restore)) {
                 return false;
             }
         }
         m_ours.clear();
         m_previous.clear();
+        m_previousWasStopped = false;
         return !QFile::exists(path()) || QFile::remove(path());
     }
 
@@ -232,7 +378,42 @@ public:
     }
 
 private:
-    const QStringList endpointKeys{u"httpProxy"_s, u"httpsProxy"_s, u"socksProxy"_s};
+    inline static const QStringList endpointKeys{u"httpProxy"_s, u"httpsProxy"_s, u"socksProxy"_s, u"ftpProxy"_s};
+
+    static QSet<QPair<QString, quint16>> loopbackEndpoints(const QVariantMap &settings)
+    {
+        if (settings.value(u"ProxyType"_s).toInt() != 1) {
+            return {};
+        }
+        QSet<QPair<QString, quint16>> endpoints;
+        for (const auto &key : endpointKeys) {
+            const auto address = settings.value(key).toString();
+            if (address.isEmpty()) {
+                continue;
+            }
+            const QUrl endpoint(Chengyu::proxyEndpointUrl(address));
+            const auto host = endpoint.host();
+            if (!endpoint.isValid() || endpoint.port() <= 0 || (host != u"localhost" && !QHostAddress(host).isLoopback())) {
+                return {};
+            }
+            endpoints.insert({host, static_cast<quint16>(endpoint.port())});
+        }
+        return endpoints;
+    }
+
+    static bool localProxyStopped(const QVariantMap &settings)
+    {
+        const auto endpoints = loopbackEndpoints(settings);
+        if (endpoints.isEmpty()) {
+            return false;
+        }
+        return std::ranges::all_of(endpoints, [](const auto &endpoint) {
+            QTcpSocket socket;
+            socket.setProxy(QNetworkProxy::NoProxy);
+            socket.connectToHost(endpoint.first, endpoint.second);
+            return !socket.waitForConnected(150) && socket.error() == QAbstractSocket::ConnectionRefusedError;
+        });
+    }
 
     bool ownsEndpoints(const QVariantMap &current) const
     {
@@ -246,7 +427,7 @@ private:
 
     static QString path()
     {
-        return dataDirectory() + u"/desktop-proxy-lease.json";
+        return desktopProxyLeasePath();
     }
 
     static QVariantMap typed(const QJsonObject &object)
@@ -260,6 +441,7 @@ private:
 
     QVariantMap m_ours;
     QVariantMap m_previous;
+    bool m_previousWasStopped = false;
 };
 }
 
@@ -277,8 +459,43 @@ public:
         m_download.setProxy(QNetworkProxy::NoProxy);
         m_manifest = QJsonDocument::fromJson(readConfig(manifestPath(), m_error)).object();
         m_error.clear();
+        QDir().mkpath(configDirectory());
+        const auto runtimePath = runtimeSettingsPath();
+        if (QFileInfo::exists(runtimePath)) {
+            QString runtimeError;
+            const auto runtime = readConfig(runtimePath, runtimeError);
+            if (runtimeError.isEmpty() && !parseRuntimeOptions(runtime, m_runtime, runtimeError)) {
+                m_settingsError = runtimeError;
+                m_error = m_settingsError;
+            } else if (!runtimeError.isEmpty()) {
+                m_settingsError = u"Could not read proxy-settings.yaml. "_s + runtimeError;
+                m_error = m_settingsError;
+            }
+        } else if (!writePrivateFile(runtimePath, renderRuntimeOptions(m_runtime))) {
+            m_error = u"Could not create proxy-settings.yaml."_s;
+        }
+        const auto overridesPath = runtimeOverridesPath();
+        if (QFileInfo::exists(overridesPath)) {
+            QString overridesError;
+            const auto overrides = readConfig(overridesPath, overridesError);
+            if (overridesError.isEmpty() && validateRuntimeOverrides(overrides, overridesError)) {
+                m_overrides = overrides;
+            } else {
+                m_overrides = emptyOverrides;
+                m_overridesError = overridesError;
+                m_error = m_overridesError;
+            }
+        } else if (writePrivateFile(overridesPath, emptyOverrides)) {
+            m_overrides = emptyOverrides;
+        } else {
+            m_error = u"Could not create proxy-overrides.yaml."_s;
+        }
         m_current = m_manifest.value(u"current"_s).toString();
         m_mode = m_manifest.value(u"mode"_s).toString(u"rule"_s);
+        const bool legacyStartup = m_manifest.value(u"systemProxyOnStartup"_s).toBool();
+        m_startOnLogin = startsOnLogin(m_manifest);
+        m_systemProxyEnabled = m_manifest.value(u"systemProxyEnabled"_s).toBool(legacyStartup);
+        m_tunEnabled = m_manifest.value(u"tunEnabled"_s).toBool();
         m_profiles = m_manifest.value(u"profiles"_s).toObject();
         m_core.setProcessChannelMode(QProcess::MergedChannels);
         connect(&m_core, &QProcess::readyReadStandardOutput, this, &MihomoService::inspectCoreOutput);
@@ -302,8 +519,25 @@ public:
             m_ruleTimer.start();
         });
         connect(&m_ruleTimer, &QTimer::timeout, this, &MihomoService::reloadRules);
+        m_settingsTimer.setSingleShot(true);
+        m_settingsTimer.setInterval(250);
+        m_settingsWatcher.addPath(configDirectory());
+        if (QFileInfo::exists(runtimeSettingsPath())) {
+            m_settingsWatcher.addPath(runtimeSettingsPath());
+        }
+        if (QFileInfo::exists(runtimeOverridesPath())) {
+            m_settingsWatcher.addPath(runtimeOverridesPath());
+        }
+        connect(&m_settingsWatcher, &QFileSystemWatcher::fileChanged, this, [this] {
+            m_settingsTimer.start();
+        });
+        connect(&m_settingsWatcher, &QFileSystemWatcher::directoryChanged, this, [this] {
+            m_settingsTimer.start();
+        });
+        connect(&m_settingsTimer, &QTimer::timeout, this, &MihomoService::reloadRuntimeSettings);
         connect(&m_core, &QProcess::finished, this, [this] {
             const bool unexpected = std::exchange(m_ready, false);
+            cancelNodeTest();
             m_metrics = {};
             m_groups = {};
             m_nodes = {};
@@ -331,6 +565,11 @@ public:
             m_error = u"Could not restore the previous system proxy settings."_s;
         }
         watchRules();
+        QTimer::singleShot(0, this, [this] {
+            if (m_startOnLogin && !m_current.isEmpty() && Chengyu::managedProxyMode()) {
+                Start();
+            }
+        });
     }
 
     ~MihomoService() override
@@ -349,6 +588,11 @@ public Q_SLOTS:
             const QUrl url(details.take(u"url"_s).toString());
             details.insert(u"id"_s, it.key());
             details.insert(u"source"_s, url.host());
+            details.insert(u"hasUrl"_s, validSource(url));
+            if (it.key() == m_current) {
+                details.insert(u"nodeCount"_s, int(m_nodes.size()));
+                details.insert(u"ruleCount"_s, int(m_rules.size()));
+            }
             subscriptions.append(details);
         }
         return json({{u"profiles"_s, subscriptions},
@@ -357,8 +601,30 @@ public Q_SLOTS:
                      {u"running"_s, m_ready},
                      {u"busy"_s, m_busy},
                      {u"program"_s, !executable().isEmpty()},
+                     {u"startOnLogin"_s, m_startOnLogin},
+                     {u"systemProxyEnabled"_s, m_systemProxyEnabled},
+                     {u"tunEnabled"_s, m_tunEnabled},
                      {u"systemProxy"_s, systemProxy},
                      {u"desktopProxyInUse"_s, !systemProxy && desktopProxy.value(u"ProxyType"_s).toInt() != 0},
+                     {u"desktopProxyLocal"_s, !systemProxy && DesktopProxy::isLocalManualProxy(desktopProxy)},
+                     {u"proxyPort"_s, m_runtime.proxyPort},
+                     {u"proxyHost"_s, proxyAddress(m_runtime).toString()},
+                     {u"nodeTestRunning"_s, m_delayRemaining > 0},
+                     {u"nodeTestCompleted"_s, m_delayCompleted},
+                     {u"nodeTestTotal"_s, m_delayTotal},
+                     {u"network"_s,
+                      QJsonObject{{u"proxyPort"_s, m_runtime.proxyPort},
+                                  {u"httpPort"_s, m_runtime.httpPort},
+                                  {u"socksPort"_s, m_runtime.socksPort},
+                                  {u"bindAddress"_s, m_runtime.bindAddress},
+                                  {u"allowLan"_s, m_runtime.allowLan},
+                                  {u"ipv6"_s, m_runtime.ipv6},
+                                  {u"tunStack"_s, m_runtime.tunStack},
+                                  {u"nodeTestUrl"_s, m_runtime.nodeTestUrl},
+                                  {u"nodeTestTimeout"_s, m_runtime.nodeTestTimeout},
+                                  {u"systemProxyBypass"_s, m_runtime.systemProxyBypass}}},
+                     {u"settingsPath"_s, runtimeSettingsPath()},
+                     {u"overridesPath"_s, runtimeOverridesPath()},
                      {u"tunAvailable"_s, m_tunAvailable},
                      {u"tun"_s, m_tunActive},
                      {u"previousProxy"_s, m_proxy.originalSettings()},
@@ -419,10 +685,74 @@ public Q_SLOTS:
         });
     }
 
+    QString Delete(const QString &id)
+    {
+        return change([this, &id] {
+            if (!m_profiles.contains(id)) {
+                return u"Profile not found."_s;
+            }
+            const bool active = id == m_current;
+            const bool wasRunning = m_ready;
+            const bool wasProxy = m_proxy.enabled();
+            if (active) {
+                if (const auto error = stopCore(); !error.isEmpty()) {
+                    return error;
+                }
+            }
+
+            const auto previousProfiles = m_profiles;
+            const auto previousCurrent = m_current;
+            m_profiles.remove(id);
+            if (active) {
+                m_current.clear();
+                for (auto it = m_profiles.constBegin(); it != m_profiles.constEnd(); ++it) {
+                    m_current = it.key();
+                    break;
+                }
+            }
+            if (!persist()) {
+                m_profiles = previousProfiles;
+                m_current = previousCurrent;
+                auto error = u"Could not save the subscription list."_s;
+                if (active && (wasRunning || wasProxy)) {
+                    const auto restartError = startCore(m_runtime.proxyPort, wasProxy);
+                    if (!restartError.isEmpty()) {
+                        error += u" The previous subscription could not be restarted."_s;
+                    } else if (wasProxy) {
+                        QString proxyError;
+                        if (!m_proxy.acquire(proxyAddress(m_runtime), m_port, m_runtime.systemProxyBypass, proxyError)) {
+                            error += u' ' + proxyError;
+                        }
+                    }
+                }
+                return error;
+            }
+
+            if (m_autoRefreshProfile == id) {
+                m_autoRefreshProfile.clear();
+            }
+            const bool dataRemoved = QDir(profileData(id)).removeRecursively();
+            const bool rulesRemoved = QDir(QFileInfo(rulesPath(id)).absolutePath()).removeRecursively();
+            watchRules();
+            return dataRemoved && rulesRemoved ? QString() : u"The subscription was removed, but some private files could not be cleaned up."_s;
+        });
+    }
+
     QString Start()
     {
         return change([this] {
-            return startCore();
+            if (m_ready) {
+                return QString();
+            }
+            QString tunError;
+            if (m_tunEnabled) {
+                tunError = setTun(true);
+            }
+            if (const auto error = startCore(m_runtime.proxyPort, m_systemProxyEnabled); !error.isEmpty()) {
+                return QString(tunError + u' ' + error).trimmed();
+            }
+            const auto proxyError = m_systemProxyEnabled ? setSystemProxy(true) : QString();
+            return QString(tunError + u' ' + proxyError).trimmed();
         });
     }
 
@@ -468,7 +798,7 @@ private:
         }
         if (wasProxy && m_ready) {
             QString proxyError;
-            if (!m_proxy.acquire(m_port, proxyError)) {
+            if (!m_proxy.acquire(proxyAddress(m_runtime), m_port, m_runtime.systemProxyBypass, proxyError)) {
                 error += u' ' + proxyError;
             }
         }
@@ -480,65 +810,150 @@ public Q_SLOTS:
     QString SetTun(bool enabled)
     {
         return change([this, enabled] {
-            if (enabled == m_tunActive) {
-                return QString();
-            }
-            if (!m_tunAvailable || m_current.isEmpty() || executable().isEmpty()) {
-                return u"Install the Chengyu TUN service and import a Mihomo subscription first."_s;
-            }
-            QDBusUnixFileDescriptor descriptor;
-            if (enabled) {
-                const QDBusReply<QDBusUnixFileDescriptor> response(tunCall("Open", 120000));
-                if (!response.isValid()) {
-                    return response.error().message();
-                }
-                descriptor = response.value();
-                if (!descriptor.isValid()) {
-                    tunOperation("Close");
-                    return u"The TUN service did not return a network device."_s;
-                }
-            }
-            const bool wasRunning = m_ready;
-            const bool wasProxy = m_proxy.enabled();
-            if (const auto error = stopCore(); !error.isEmpty()) {
-                if (descriptor.isValid()) {
-                    tunOperation("Close");
-                }
-                return error;
-            }
-            m_tunDescriptor = descriptor;
-            auto error = (enabled || wasRunning) ? startCore() : QString();
-            if (!error.isEmpty() && enabled) {
-                const auto closeError = stopCore();
-                if (!closeError.isEmpty()) {
-                    error += u' ' + closeError;
-                }
-                if (wasRunning && !startCore().isEmpty()) {
-                    error += u" The previous proxy could not be restarted.";
-                }
-            }
-            if (wasProxy && m_ready) {
-                QString proxyError;
-                if (!m_proxy.acquire(m_port, proxyError)) {
-                    error += u' ' + proxyError;
-                }
-            }
-            return error.trimmed();
+            return changeRoutingPreference(m_tunEnabled, enabled, &MihomoService::setTun, m_tunActive);
         });
     }
 
     QString SetSystemProxy(bool enabled)
     {
         return change([this, enabled] {
-            if (!enabled) {
-                return m_proxy.release() ? QString() : u"Could not restore the previous system proxy settings."_s;
-            }
-            auto error = startCore();
-            if (error.isEmpty()) {
-                m_proxy.acquire(m_port, error);
-            }
-            return error;
+            return changeRoutingPreference(m_systemProxyEnabled, enabled, &MihomoService::setSystemProxy, m_proxy.enabled());
         });
+    }
+
+    QString SetStartOnLogin(bool enabled)
+    {
+        return change([this, enabled] {
+            return savePreference(m_startOnLogin, enabled);
+        });
+    }
+
+    QString SetProxyPort(int port)
+    {
+        return SetPorts(port, m_runtime.httpPort, m_runtime.socksPort);
+    }
+
+    QString SetPorts(int mixedPort, int httpPort, int socksPort)
+    {
+        return change([this, mixedPort, httpPort, socksPort]() -> QString {
+            QString error;
+            const auto original = readConfig(runtimeSettingsPath(), error);
+            if (!error.isEmpty()) {
+                return u"Could not read proxy-settings.yaml. "_s + error;
+            }
+            RuntimeOptions requested;
+            if (!parseRuntimeOptions(original, requested, error)) {
+                return error;
+            }
+            if (const auto invalidPorts = setListenerPorts(requested, mixedPort, httpPort, socksPort); !invalidPorts.isEmpty()) {
+                return invalidPorts;
+            }
+            return applyRuntimeOptions(requested, true, &original);
+        });
+    }
+
+    QString SetNetworkOptions(const QString &payload)
+    {
+        QJsonParseError parseError;
+        const auto input = QJsonDocument::fromJson(payload.toUtf8(), &parseError).object();
+        if (parseError.error != QJsonParseError::NoError || input.isEmpty()) {
+            return u"The network settings request is invalid."_s;
+        }
+        if (!input.value(u"proxyPort"_s).isDouble() || !input.value(u"httpPort"_s).isDouble()
+            || !input.value(u"socksPort"_s).isDouble() || !input.value(u"allowLan"_s).isBool()
+            || !input.value(u"ipv6"_s).isBool() || !input.value(u"bindAddress"_s).isString()
+            || !input.value(u"tunStack"_s).isString() || !input.value(u"nodeTestUrl"_s).isString()
+            || !input.value(u"nodeTestTimeout"_s).isDouble()
+            || !input.value(u"systemProxyBypass"_s).isString()) {
+            return u"The network settings request is incomplete."_s;
+        }
+        RuntimeOptions requested = m_runtime;
+        if (const auto error = setListenerPorts(requested, input.value(u"proxyPort"_s).toInt(-1), input.value(u"httpPort"_s).toInt(-1),
+                                                input.value(u"socksPort"_s).toInt(-1)); !error.isEmpty()) {
+            return error;
+        }
+        requested.bindAddress = input.value(u"bindAddress"_s).toString();
+        requested.allowLan = input.value(u"allowLan"_s).toBool();
+        requested.ipv6 = input.value(u"ipv6"_s).toBool();
+        requested.tunStack = input.value(u"tunStack"_s).toString();
+        requested.nodeTestUrl = input.value(u"nodeTestUrl"_s).toString();
+        requested.nodeTestTimeout = input.value(u"nodeTestTimeout"_s).toInt();
+        requested.systemProxyBypass = input.value(u"systemProxyBypass"_s).toString();
+        QString error;
+        RuntimeOptions normalized;
+        if (!parseRuntimeOptions(renderRuntimeOptions(requested), normalized, error)) {
+            return error;
+        }
+        return change([this, normalized] {
+            return applyRuntimeOptions(normalized, true);
+        });
+    }
+
+    QString TestNodes(const QString &target)
+    {
+        if (m_busy || m_collecting || m_delayRemaining > 0) {
+            return busyError();
+        }
+        if (!m_ready) {
+            return u"Start Mihomo before testing node latency."_s;
+        }
+        const QUrl url(target, QUrl::StrictMode);
+        if (!url.isValid() || url.host().isEmpty() || url.userInfo().size() || (url.scheme() != u"http" && url.scheme() != u"https")) {
+            return u"Enter a valid HTTP or HTTPS latency test URL."_s;
+        }
+
+        QStringList names;
+        for (const auto &entry : std::as_const(m_nodes)) {
+            const auto name = entry.toObject().value(u"name"_s).toString();
+            if (!name.isEmpty()) {
+                names.append(name);
+            }
+        }
+        if (names.isEmpty()) {
+            return u"No nodes are available to test."_s;
+        }
+
+        m_busy = true;
+        m_error.clear();
+        m_delayRemaining = names.size();
+        m_delayTotal = names.size();
+        m_delayCompleted = 0;
+        m_delaySucceeded = 0;
+        Q_EMIT Changed();
+        for (const auto &name : std::as_const(names)) {
+            const auto encodedName = QUrl::toPercentEncoding(name);
+            const auto endpointBytes = "unix+http://localhost/proxies/"_ba + encodedName + "/delay"_ba;
+            QUrl endpoint = QUrl::fromEncoded(QByteArray(endpointBytes), QUrl::StrictMode);
+            QUrlQuery query;
+            query.addQueryItem(u"url"_s, url.toString(QUrl::FullyEncoded));
+            query.addQueryItem(u"timeout"_s, QString::number(m_runtime.nodeTestTimeout));
+            endpoint.setQuery(query);
+            QNetworkRequest request(endpoint);
+            request.setAttribute(QNetworkRequest::FullLocalServerNameAttribute, socketPath());
+            auto *reply = m_api.get(request);
+            m_delayReplies.insert(reply);
+            connect(reply, &QNetworkReply::finished, this, [this, reply, name] {
+                if (!m_delayReplies.remove(reply)) {
+                    reply->deleteLater();
+                    return;
+                }
+                const auto payload = reply->readAll();
+                const auto object = QJsonDocument::fromJson(payload).object();
+                const bool ok = reply->error() == QNetworkReply::NoError && object.value(u"delay"_s).isDouble();
+                setNodeLatency(name, ok ? object.value(u"delay"_s).toInt() : 0, ok);
+                if (ok) {
+                    ++m_delaySucceeded;
+                }
+                ++m_delayCompleted;
+                reply->deleteLater();
+                if (--m_delayRemaining == 0) {
+                    finishNodeTest();
+                } else {
+                    Q_EMIT Changed();
+                }
+            });
+        }
+        return {};
     }
 
     QString SetMode(const QString &mode)
@@ -646,12 +1061,13 @@ private:
 
     static QString executable()
     {
+#ifdef CHENGYU_MIHOMO_PATH
+        const auto bundled = QString::fromUtf8(CHENGYU_MIHOMO_PATH);
+        if (QFileInfo(bundled).isExecutable()) {
+            return bundled;
+        }
+#endif
         return QStandardPaths::findExecutable(u"mihomo"_s);
-    }
-
-    static QString manifestPath()
-    {
-        return dataDirectory() + u"/subscriptions.json";
     }
 
     static QString profileData(const QString &id)
@@ -669,6 +1085,46 @@ private:
         return profileData(id) + u"/last-good-rules.yaml";
     }
 
+    static QJsonObject networkOptions(const RuntimeOptions &options)
+    {
+        return {{u"proxyPort"_s, options.proxyPort},
+                {u"httpPort"_s, options.httpPort},
+                {u"socksPort"_s, options.socksPort},
+                {u"bindAddress"_s, options.bindAddress},
+                {u"allowLan"_s, options.allowLan},
+                {u"ipv6"_s, options.ipv6},
+                {u"tunStack"_s, options.tunStack},
+                {u"nodeTestUrl"_s, options.nodeTestUrl},
+                {u"nodeTestTimeout"_s, options.nodeTestTimeout},
+                {u"systemProxyBypass"_s, options.systemProxyBypass}};
+    }
+
+    static bool coreOptionsChanged(const RuntimeOptions &left, const RuntimeOptions &right)
+    {
+        return left.proxyPort != right.proxyPort || left.httpPort != right.httpPort || left.socksPort != right.socksPort
+            || left.bindAddress != right.bindAddress || left.allowLan != right.allowLan
+            || left.ipv6 != right.ipv6 || left.tunStack != right.tunStack;
+    }
+
+    static QString setListenerPorts(RuntimeOptions &options, int mixed, int http, int socks)
+    {
+        if (mixed < 1024 || mixed > 65535) {
+            return u"Choose a proxy port between 1024 and 65535."_s;
+        }
+        for (const auto port : {http, socks}) {
+            if (port != 0 && (port < 1024 || port > 65535)) {
+                return u"Optional listener ports must be 0 to disable them, or between 1024 and 65535."_s;
+            }
+        }
+        if (mixed == http || mixed == socks || (http != 0 && http == socks)) {
+            return u"Enabled listener ports must be unique."_s;
+        }
+        options.proxyPort = static_cast<quint16>(mixed);
+        options.httpPort = static_cast<quint16>(http);
+        options.socksPort = static_cast<quint16>(socks);
+        return {};
+    }
+
     static QJsonObject newProfile(const QString &name)
     {
         return {{u"name"_s, name}, {u"updated"_s, timestamp()}};
@@ -679,7 +1135,344 @@ private:
         m_manifest.insert(u"profiles"_s, m_profiles);
         m_manifest.insert(u"mode"_s, m_mode);
         m_manifest.insert(u"current"_s, m_current);
+        m_manifest.remove(u"systemProxyOnStartup"_s);
+        m_manifest.insert(u"startOnLogin"_s, m_startOnLogin);
+        m_manifest.insert(u"systemProxyEnabled"_s, m_systemProxyEnabled);
+        m_manifest.insert(u"tunEnabled"_s, m_tunEnabled);
         return writePrivateFile(manifestPath(), QJsonDocument(m_manifest).toJson());
+    }
+
+    bool networkPortAvailable(const RuntimeOptions &options, const RuntimeOptions &previous, QString &error) const
+    {
+        const auto address = listenerAddress(options);
+        if (address.isNull()) {
+            error = u"Choose a valid local listen address."_s;
+            return false;
+        }
+        for (const auto port : {options.proxyPort, options.httpPort, options.socksPort}) {
+            if (port == 0 || (m_ready && (port == m_port || port == previous.httpPort || port == previous.socksPort))) {
+                continue;
+            }
+            QTcpServer listener;
+            if (!listener.listen(address, port)) {
+                error = u"Proxy port %1 cannot be bound to %2. Choose another port or address."_s
+                            .arg(port)
+                            .arg(options.bindAddress);
+                return false;
+            }
+            listener.close();
+        }
+        return true;
+    }
+
+    QString restoreRuntime(const RuntimeOptions &previous, bool restart, bool systemProxy, QString error)
+    {
+        if (m_ready) {
+            const auto stopError = stopCore(true);
+            if (!stopError.isEmpty()) {
+                error += u' ' + stopError;
+            }
+        }
+        m_runtime = previous;
+        if (restart) {
+            const auto startError = startCore(previous.proxyPort, true);
+            if (!startError.isEmpty()) {
+                return error + u" The previous network settings could not be restarted. "_s + startError;
+            }
+            if (systemProxy) {
+                QString proxyError;
+                if (!m_proxy.acquire(proxyAddress(previous), m_port, previous.systemProxyBypass, proxyError)) {
+                    error += u' ' + proxyError;
+                }
+            }
+        }
+        return error;
+    }
+
+    QString applyRuntimeOptions(const RuntimeOptions &requested, bool persistFile, const QByteArray *expectedFile = nullptr)
+    {
+        const auto saveSettings = [&requested, persistFile, expectedFile]() -> QString {
+            if (!persistFile) {
+                return {};
+            }
+            const auto path = runtimeSettingsPath();
+            QString error;
+            if (expectedFile && (readConfig(path, error) != *expectedFile || !error.isEmpty())) {
+                return u"The network settings changed on disk. Apply the ports again after they reload."_s;
+            }
+            return writePrivateFile(path, renderRuntimeOptions(requested)) ? QString() : u"Could not save proxy-settings.yaml."_s;
+        };
+        const auto previous = m_runtime;
+        if (requested.proxyPort != previous.proxyPort || requested.httpPort != previous.httpPort
+            || requested.socksPort != previous.socksPort || !m_ready) {
+            QString portError;
+            if (!networkPortAvailable(requested, previous, portError)) {
+                return portError;
+            }
+        }
+
+        const bool restart = coreOptionsChanged(previous, requested);
+        const bool bypassChanged = previous.systemProxyBypass != requested.systemProxyBypass;
+        const bool wasRunning = m_ready;
+        const bool wasProxy = m_proxy.enabled();
+        if (!restart && !bypassChanged) {
+            if (const auto error = saveSettings(); !error.isEmpty()) {
+                return error;
+            }
+            m_runtime = requested;
+            if (persistFile) {
+                m_settingsError.clear();
+            }
+            return {};
+        }
+
+        if (restart) {
+            if (wasRunning) {
+                if (const auto error = stopCore(true); !error.isEmpty()) {
+                    return error;
+                }
+            }
+            m_runtime = requested;
+            if (wasRunning) {
+                const auto startError = startCore(m_runtime.proxyPort, true);
+                if (!startError.isEmpty()) {
+                    return restoreRuntime(previous, wasRunning, wasProxy, startError);
+                }
+            }
+        } else {
+            m_runtime = requested;
+        }
+
+        QString error;
+        if (wasProxy && (restart || bypassChanged)) {
+            if (!m_proxy.release()) {
+                error = u"Could not release the previous system proxy settings."_s;
+            }
+            if (error.isEmpty() && !m_proxy.acquire(proxyAddress(requested), m_port, requested.systemProxyBypass, error)) {
+                error = error.isEmpty() ? u"Could not update the system proxy."_s : error;
+            }
+        }
+        if (error.isEmpty()) {
+            error = saveSettings();
+        }
+        if (!error.isEmpty()) {
+            return restoreRuntime(previous, wasRunning, wasProxy, error);
+        }
+        if (persistFile) {
+            m_settingsError.clear();
+        }
+        return {};
+    }
+
+    void reloadAdvancedOverrides()
+    {
+        const auto path = runtimeOverridesPath();
+        if (!m_settingsWatcher.files().contains(path) && QFileInfo::exists(path)) {
+            m_settingsWatcher.addPath(path);
+        }
+        QString error;
+        const auto data = QFileInfo::exists(path) ? readConfig(path, error) : emptyOverrides;
+        if (!error.isEmpty() || !validateRuntimeOverrides(data, error)) {
+            m_overridesError = error;
+            m_error = error;
+            Q_EMIT Changed();
+            return;
+        }
+        if (data == m_overrides) {
+            if (!m_overridesError.isEmpty()) {
+                if (m_error == m_overridesError) {
+                    m_error = m_settingsError;
+                }
+                m_overridesError.clear();
+                Q_EMIT Changed();
+            }
+            return;
+        }
+
+        // Validation succeeded, so a previous startup or live-reload error no
+        // longer describes the file being applied. Clear it before change()
+        // computes the aggregate status; otherwise the stale error remains
+        // visible after an otherwise successful hot reload.
+        m_overridesError.clear();
+        const auto result = change([this, data] {
+            const auto previous = m_overrides;
+            m_overrides = data;
+            if (m_current.isEmpty()) {
+                return QString();
+            }
+            QString reloadError;
+            const auto source = readConfig(sourcePath(m_current), reloadError);
+            const auto rules = readConfig(rulesPath(m_current), reloadError);
+            if (!reloadError.isEmpty() || !prepare(m_current, source, rules, reloadError)
+                || (m_ready && !reloadCore(reloadError))) {
+                m_overrides = previous;
+                return reloadError;
+            }
+            m_rulesStatus = m_ready ? u"Advanced overrides loaded."_s : u"Advanced overrides validated."_s;
+            return QString();
+        });
+        if (!result.isEmpty()) {
+            m_overridesError = result;
+        }
+    }
+
+    void reloadRuntimeSettings()
+    {
+        if (m_busy || m_collecting) {
+            m_settingsTimer.start();
+            return;
+        }
+        reloadAdvancedOverrides();
+        const auto path = runtimeSettingsPath();
+        if (!m_settingsWatcher.files().contains(path) && QFileInfo::exists(path)) {
+            m_settingsWatcher.addPath(path);
+        }
+        QString error;
+        const auto data = readConfig(path, error);
+        RuntimeOptions requested;
+        if (error.isEmpty() && !parseRuntimeOptions(data, requested, error)) {
+            m_settingsError = error;
+            m_error = m_settingsError;
+            Q_EMIT Changed();
+            return;
+        }
+        if (!error.isEmpty()) {
+            m_settingsError = u"Could not reload proxy-settings.yaml. "_s + error;
+            m_error = m_settingsError;
+            Q_EMIT Changed();
+            return;
+        }
+        if (networkOptions(requested) == networkOptions(m_runtime)) {
+            if (!m_settingsError.isEmpty()) {
+                if (m_error == m_settingsError) {
+                    m_error = m_overridesError;
+                }
+                m_settingsError.clear();
+                Q_EMIT Changed();
+            }
+            return;
+        }
+        m_settingsError.clear();
+        const auto result = change([this, requested] {
+            return applyRuntimeOptions(requested, false);
+        });
+        m_settingsError = result;
+    }
+
+    QString setTun(bool enabled)
+    {
+        if (enabled == m_tunActive) {
+            return QString();
+        }
+        if (!m_tunAvailable || m_current.isEmpty() || executable().isEmpty()) {
+            return u"Install the Chengyu TUN service and import a Mihomo subscription first."_s;
+        }
+        QDBusUnixFileDescriptor descriptor;
+        if (enabled) {
+            const QDBusReply<QDBusUnixFileDescriptor> response(tunCall("Open", 120000));
+            if (!response.isValid()) {
+                return response.error().message();
+            }
+            descriptor = response.value();
+            if (!descriptor.isValid()) {
+                tunOperation("Close");
+                return u"The TUN service did not return a network device."_s;
+            }
+        }
+        const bool wasRunning = m_ready;
+        const bool wasProxy = m_proxy.enabled();
+        const auto previousDescriptor = m_tunDescriptor;
+        if (const auto error = stopCore(!enabled); !error.isEmpty()) {
+            if (descriptor.isValid()) {
+                tunOperation("Close");
+            }
+            QString proxyError;
+            if (wasProxy && m_ready) {
+                m_proxy.acquire(proxyAddress(m_runtime), m_port, m_runtime.systemProxyBypass, proxyError);
+            }
+            return QString(error + u' ' + proxyError).trimmed();
+        }
+        m_tunDescriptor = descriptor;
+        auto error = (enabled || wasRunning) ? startCore(m_runtime.proxyPort, wasProxy || m_systemProxyEnabled) : QString();
+        if (error.isEmpty() && enabled && !wasProxy && !DesktopProxy::clearStoppedLocalProxy()) {
+            error = u"Could not clear the stopped local desktop proxy."_s;
+        }
+        if (!error.isEmpty()) {
+            const auto closeError = stopCore();
+            if (!closeError.isEmpty()) {
+                error += u' ' + closeError;
+            }
+            m_tunDescriptor = previousDescriptor;
+            if (wasRunning && !startCore(m_runtime.proxyPort, wasProxy).isEmpty()) {
+                error += u" The previous proxy could not be restarted.";
+            }
+        } else if (!enabled && previousDescriptor.isValid()) {
+            error = tunOperation("Close");
+        }
+        if (wasProxy && m_ready) {
+            QString proxyError;
+            if (!m_proxy.acquire(proxyAddress(m_runtime), m_port, m_runtime.systemProxyBypass, proxyError)) {
+                error += u' ' + proxyError;
+            }
+        }
+        return error.trimmed();
+    }
+
+    QString setSystemProxy(bool enabled)
+    {
+        if (!enabled) {
+            return m_proxy.release() ? QString() : u"Could not restore the previous system proxy settings."_s;
+        }
+        if (m_proxy.enabled()) {
+            return QString();
+        }
+        if (const auto error = DesktopProxy::takeoverError(); !error.isEmpty()) {
+            return error;
+        }
+        if (!m_ready || m_port != m_runtime.proxyPort) {
+            QTcpServer preferredPort;
+            if (!preferredPort.listen(listenerAddress(m_runtime), m_runtime.proxyPort)) {
+                return u"Local proxy port %1 is already in use. Stop the other proxy before enabling the Chengyu system proxy."_s.arg(m_runtime.proxyPort);
+            }
+            preferredPort.close();
+        }
+        if (m_ready && m_port != m_runtime.proxyPort) {
+            if (const auto error = stopCore(true); !error.isEmpty()) {
+                return error;
+            }
+        }
+        auto error = m_ready ? QString() : startCore(m_runtime.proxyPort, true);
+        if (!error.isEmpty()) {
+            return error;
+        }
+        m_proxy.acquire(proxyAddress(m_runtime), m_port, m_runtime.systemProxyBypass, error);
+        return error;
+    }
+
+    QString savePreference(bool &preference, bool enabled)
+    {
+        if (preference == enabled) {
+            return {};
+        }
+        preference = enabled;
+        if (persist()) {
+            return {};
+        }
+        preference = !enabled;
+        return u"Could not save the proxy preference."_s;
+    }
+
+    QString changeRoutingPreference(bool &preference, bool enabled, QString (MihomoService::*apply)(bool), bool wasActive)
+    {
+        if (const auto error = (this->*apply)(enabled); !error.isEmpty()) {
+            return error;
+        }
+        const auto error = savePreference(preference, enabled);
+        if (!error.isEmpty() && enabled != wasActive) {
+            const auto restoreError = (this->*apply)(wasActive);
+            return QString(error + u' ' + restoreError).trimmed();
+        }
+        return error;
     }
 
     QString busyError() const
@@ -695,7 +1488,7 @@ private:
         m_busy = true;
         Q_EMIT Changed();
         const auto result = operation();
-        m_error = result;
+        m_error = result.isEmpty() ? (!m_overridesError.isEmpty() ? m_overridesError : m_settingsError) : result;
         m_busy = false;
         Q_EMIT Changed();
         return result;
@@ -763,6 +1556,9 @@ private:
                 }
             }
             reply->deleteLater();
+            if (m_error.isEmpty()) {
+                m_error = !m_overridesError.isEmpty() ? m_overridesError : m_settingsError;
+            }
             m_busy = false;
             Q_EMIT Changed();
         });
@@ -770,7 +1566,7 @@ private:
 
     void refreshCurrentSubscription()
     {
-        if (!m_ready || m_busy || m_collecting) {
+        if (!m_ready) {
             return;
         }
         const auto profile = m_profiles.value(m_current).toObject();
@@ -782,6 +1578,10 @@ private:
         }
         const QUrl url(profile.value(u"url"_s).toString());
         if (validSource(url)) {
+            if (m_busy || m_collecting) {
+                QTimer::singleShot(250, this, &MihomoService::refreshCurrentSubscription);
+                return;
+            }
             m_autoRefreshProfile = m_current;
             m_autoRefreshAttempt = now;
             fetch(m_current, profile, url);
@@ -870,13 +1670,19 @@ private:
             outbound = underlyingInterface();
         }
 #endif
-        const auto payload = combineConfig(source, rules, socketPath(), m_port, m_mode, m_tunDescriptor.isValid(), {}, error);
+        auto runtime = m_runtime;
+        runtime.proxyPort = m_port ? m_port : m_runtime.proxyPort;
+        const auto payload = combineConfig(source, rules, m_overrides, socketPath(), m_mode, m_tunDescriptor.isValid(), {}, runtime, error);
         if (!error.isEmpty()) {
             return false;
         }
         const auto program = executable();
         if (program.isEmpty()) {
             error = u"Mihomo is not installed. Install the mihomo executable to validate configurations."_s;
+            return false;
+        }
+        if (!seedDefaultGeoData(source, profileData(id))) {
+            error = u"Could not prepare the bundled Mihomo GeoIP and GeoSite data."_s;
             return false;
         }
         const auto path = profileData(id) + u"/validation.yaml";
@@ -916,24 +1722,33 @@ private:
         }
         // Metadata downloads during validation use the existing system route;
         // only the serving instance needs a separate exit from a proxy TUN.
-        const auto runtime = outbound.isEmpty() ? payload : combineConfig(source, rules, socketPath(), m_port, m_mode, false, outbound, error);
-        if (!error.isEmpty() || !writePrivateFile(candidatePath(id), runtime)) {
+        const auto runtimePayload = outbound.isEmpty()
+            ? payload
+            : combineConfig(source, rules, m_overrides, socketPath(), m_mode, false, outbound, runtime, error);
+        if (!error.isEmpty() || !writePrivateFile(candidatePath(id), runtimePayload)) {
             error = u"Could not save the generated Mihomo configuration."_s;
             return false;
         }
         return true;
     }
 
-    QString startCore()
+    QString startCore(quint16 preferredPort = 0, bool requirePreferredPort = false)
     {
         if (m_ready) {
             return {};
+        }
+        if (preferredPort == 0) {
+            preferredPort = m_runtime.proxyPort;
         }
         if (m_current.isEmpty()) {
             return u"Import a subscription before starting Mihomo."_s;
         }
         QTcpServer port;
-        if (!m_socketDir.isValid() || !port.listen(QHostAddress::LocalHost)) {
+        if (!m_socketDir.isValid()) {
+            return u"Could not allocate a private Mihomo controller and local proxy port."_s;
+        }
+        const auto address = listenerAddress(m_runtime);
+        if (!port.listen(address, preferredPort) && (requirePreferredPort || !port.listen(address))) {
             return u"Could not allocate a private Mihomo controller and local proxy port."_s;
         }
         m_port = port.serverPort();
@@ -977,11 +1792,19 @@ private:
         for (int attempt = 0; attempt < 28 && m_core.state() != QProcess::NotRunning; ++attempt) {
             if (QFile::exists(socketPath())) {
                 const auto version = request("GET", u"/version"_s, {}, 400);
-                QTcpSocket proxy;
-                proxy.setProxy(QNetworkProxy::NoProxy);
-                proxy.connectToHost(QHostAddress::LocalHost, m_port);
+                const auto host = proxyAddress(m_runtime);
+                const auto canConnect = [&host](quint16 port) {
+                    if (port == 0) {
+                        return true;
+                    }
+                    QTcpSocket proxy;
+                    proxy.setProxy(QNetworkProxy::NoProxy);
+                    proxy.connectToHost(host, port);
+                    return proxy.waitForConnected(100);
+                };
                 inspectCoreOutput();
-                if (version.ok && proxy.waitForConnected(100) && (!m_tunDescriptor.isValid() || m_tunListening)) {
+                if (version.ok && canConnect(m_port) && canConnect(m_runtime.httpPort) && canConnect(m_runtime.socksPort)
+                    && (!m_tunDescriptor.isValid() || m_tunListening)) {
                     if (m_tunDescriptor.isValid()) {
                         if (const auto error = tunOperation("Enable"); !error.isEmpty()) {
                             stopCore();
@@ -1012,8 +1835,11 @@ private:
 
     QString stopCore(bool keepTun = false)
     {
+        cancelNodeTest();
         if (!m_proxy.release()) {
-            return u"Could not restore the previous system proxy settings."_s;
+            const auto tunError = keepTun ? QString() : closeTun();
+            const auto proxyError = u"Could not restore the previous system proxy settings."_s;
+            return tunError.isEmpty() ? proxyError : proxyError + u' ' + tunError;
         }
         if (keepTun && m_tunDescriptor.isValid() && m_tunActive) {
             if (const auto error = tunOperation("Pause"); !error.isEmpty()) {
@@ -1078,7 +1904,7 @@ private:
                 error = startCore();
             }
             if (error.isEmpty() && wasProxy) {
-                m_proxy.acquire(m_port, error);
+                m_proxy.acquire(proxyAddress(m_runtime), m_port, m_runtime.systemProxyBypass, error);
             }
             return error.isEmpty() ? u"The TUN service stopped. Mihomo is running with its local proxy port."_s : error;
         });
@@ -1179,6 +2005,93 @@ private:
 #endif
     }
 
+    static int nodeSortRank(const QJsonObject &node)
+    {
+        if (!node.contains(u"latencyAt"_s)) {
+            return 4;
+        }
+        if (!node.value(u"alive"_s).toBool()) {
+            return 3;
+        }
+        return node.value(u"latency"_s).toInt() > 0 ? 0 : 2;
+    }
+
+    static void sortNodes(QJsonArray &nodes)
+    {
+        QList<QJsonObject> values;
+        values.reserve(nodes.size());
+        for (const auto &value : std::as_const(nodes)) {
+            values.append(value.toObject());
+        }
+        std::stable_sort(values.begin(), values.end(), [](const auto &left, const auto &right) {
+            const auto leftRank = nodeSortRank(left);
+            const auto rightRank = nodeSortRank(right);
+            if (leftRank != rightRank) {
+                return leftRank < rightRank;
+            }
+            if (leftRank == 0) {
+                const auto latency = left.value(u"latency"_s).toInt() - right.value(u"latency"_s).toInt();
+                if (latency != 0) {
+                    return latency < 0;
+                }
+            }
+            return left.value(u"name"_s).toString().localeAwareCompare(right.value(u"name"_s).toString()) < 0;
+        });
+        nodes = {};
+        for (const auto &node : std::as_const(values)) {
+            nodes.append(node);
+        }
+    }
+
+    void setNodeLatency(const QString &name, int latency, bool alive)
+    {
+        const auto measuredAt = QDateTime::currentMSecsSinceEpoch();
+        for (qsizetype index = 0; index < m_nodes.size(); ++index) {
+            auto node = m_nodes.at(index).toObject();
+            if (node.value(u"name"_s).toString() != name) {
+                continue;
+            }
+            node.insert(u"alive"_s, alive);
+            node.insert(u"latency"_s, alive ? latency : 0);
+            node.insert(u"latencyAt"_s, measuredAt);
+            QJsonArray history = node.value(u"history"_s).toArray();
+            history.append(QJsonObject{{u"time"_s, measuredAt}, {u"delay"_s, alive ? latency : 0}});
+            while (history.size() > 10) {
+                history.removeFirst();
+            }
+            node.insert(u"history"_s, history);
+            m_nodes.replace(index, node);
+            return;
+        }
+    }
+
+    void cancelNodeTest()
+    {
+        const auto replies = std::exchange(m_delayReplies, {});
+        const bool wasTesting = m_delayRemaining > 0;
+        m_delayRemaining = 0;
+        m_delayTotal = 0;
+        m_delayCompleted = 0;
+        m_delaySucceeded = 0;
+        for (auto *reply : replies) {
+            reply->abort();
+        }
+        if (wasTesting) {
+            m_busy = false;
+        }
+    }
+
+    void finishNodeTest()
+    {
+        m_delayRemaining = 0;
+        m_busy = false;
+        sortNodes(m_nodes);
+        if (m_delaySucceeded == 0 && m_delayTotal > 0) {
+            m_error = u"Every node failed the latency test."_s;
+        }
+        Q_EMIT Changed();
+    }
+
     bool collectGroups()
     {
         const auto result = request("GET", u"/proxies"_s);
@@ -1187,17 +2100,44 @@ private:
         }
         const auto proxies = result.object.value(u"proxies"_s).toObject();
         QJsonArray groups;
-        QJsonArray nodes;
+        QHash<QString, QJsonObject> nodeObjects;
+        QHash<QString, QString> nodeProviders;
+        QHash<QString, QSet<QString>> nodeGroups;
+        QHash<QString, QJsonObject> previousNodes;
+        for (const auto &entry : std::as_const(m_nodes)) {
+            const auto node = entry.toObject();
+            previousNodes.insert(node.value(u"name"_s).toString(), node);
+        }
         const QSet<QString> builtins{u"DIRECT"_s, u"REJECT"_s, u"REJECT-DROP"_s, u"PASS"_s, u"PASS-RULE"_s, u"COMPATIBLE"_s};
         for (auto it = proxies.constBegin(); it != proxies.constEnd(); ++it) {
             const auto object = it.value().toObject();
             if (object.contains(u"all"_s)) {
-                groups.append(QJsonObject{{u"name"_s, it.key()},
-                                          {u"now"_s, object.value(u"now"_s)},
-                                          {u"type"_s, object.value(u"type"_s)},
-                                          {u"all"_s, object.value(u"all"_s)}});
-            } else if (!builtins.contains(it.key())) {
-                nodes.append(QJsonObject{{u"name"_s, it.key()}, {u"type"_s, object.value(u"type"_s)}});
+                QJsonArray members;
+                for (const auto &member : object.value(u"all"_s).toArray()) {
+                    if (!isInformationalNode(member.toString())) {
+                        members.append(member);
+                    }
+                }
+                auto group = QJsonObject{{u"name"_s, it.key()},
+                                         {u"now"_s, object.value(u"now"_s)},
+                                         {u"type"_s, object.value(u"type"_s)},
+                                         {u"all"_s, members}};
+                const auto health = proxyHealth(object);
+                for (auto healthIt = health.constBegin(); healthIt != health.constEnd(); ++healthIt) {
+                    group.insert(healthIt.key(), healthIt.value());
+                }
+                groups.append(group);
+                for (const auto &member : std::as_const(members)) {
+                    nodeGroups[member.toString()].insert(it.key());
+                }
+            } else if (!builtins.contains(it.key()) && !isInformationalNode(it.key())) {
+                auto node = QJsonObject{{u"name"_s, it.key()}, {u"type"_s, object.value(u"type"_s)}};
+                const auto health = proxyHealth(object);
+                for (auto healthIt = health.constBegin(); healthIt != health.constEnd(); ++healthIt) {
+                    node.insert(healthIt.key(), healthIt.value());
+                }
+                mergePreviousHealth(node, previousNodes.value(it.key()));
+                nodeObjects.insert(it.key(), node);
             }
         }
         const auto providers = request("GET", u"/providers/proxies"_s);
@@ -1211,18 +2151,44 @@ private:
                 for (const auto &entry : provider.value(u"proxies"_s).toArray()) {
                     const auto proxy = entry.toObject();
                     const auto name = proxy.value(u"name"_s).toString();
-                    if (!name.isEmpty()) {
-                        nodes.append(QJsonObject{{u"name"_s, name}, {u"type"_s, proxy.value(u"type"_s)}, {u"provider"_s, it.key()}});
+                    if (!name.isEmpty() && !isInformationalNode(name)) {
+                        auto node = nodeObjects.value(name);
+                        node.insert(u"name"_s, name);
+                        if (!node.contains(u"type"_s)) {
+                            node.insert(u"type"_s, proxy.value(u"type"_s));
+                        }
+                        const auto health = proxyHealth(proxy);
+                        for (auto healthIt = health.constBegin(); healthIt != health.constEnd(); ++healthIt) {
+                            node.insert(healthIt.key(), healthIt.value());
+                        }
+                        mergePreviousHealth(node, previousNodes.value(name));
+                        nodeProviders.insert(name, it.key());
+                        nodeObjects.insert(name, node);
                     }
                 }
             }
         } else {
             for (const auto &entry : std::as_const(m_nodes)) {
-                if (entry.toObject().contains(u"provider"_s)) {
-                    nodes.append(entry);
+                const auto node = entry.toObject();
+                if (node.contains(u"provider"_s)) {
+                    nodeObjects.insert(node.value(u"name"_s).toString(), node);
                 }
             }
         }
+        QStringList nodeNames = nodeObjects.keys();
+        nodeNames.sort(Qt::CaseInsensitive);
+        QJsonArray nodes;
+        for (const auto &name : std::as_const(nodeNames)) {
+            auto node = nodeObjects.value(name);
+            if (const auto provider = nodeProviders.value(name); !provider.isEmpty()) {
+                node.insert(u"provider"_s, provider);
+            }
+            auto memberships = nodeGroups.value(name).values();
+            memberships.sort(Qt::CaseInsensitive);
+            node.insert(u"groups"_s, QJsonArray::fromStringList(memberships));
+            nodes.append(node);
+        }
+        sortNodes(nodes);
         if (m_groups == groups && m_nodes == nodes) {
             return false;
         }
@@ -1265,16 +2231,24 @@ private:
     QJsonObject m_profiles;
     QString m_current;
     QString m_mode;
+    RuntimeOptions m_runtime;
+    QString m_settingsError;
+    QString m_overridesError;
     QTemporaryDir m_socketDir;
     QNetworkAccessManager m_api;
     QNetworkAccessManager m_download;
     QProcess m_core;
     QFileSystemWatcher m_watcher;
+    QFileSystemWatcher m_settingsWatcher;
     QTimer m_ruleTimer;
+    QTimer m_settingsTimer;
     QTimer m_nodeTimer;
     QTimer m_subscriptionTimer;
     QDateTime m_autoRefreshAttempt;
     QString m_autoRefreshProfile;
+    bool m_startOnLogin = false;
+    bool m_systemProxyEnabled = false;
+    bool m_tunEnabled = false;
     DesktopProxy m_proxy;
     QDBusUnixFileDescriptor m_tunDescriptor;
     QDBusServiceWatcher m_tunWatcher;
@@ -1286,10 +2260,16 @@ private:
     bool m_busy = false;
     bool m_ready = false;
     bool m_collecting = false;
+    int m_delayRemaining = 0;
+    int m_delayCompleted = 0;
+    int m_delayTotal = 0;
+    int m_delaySucceeded = 0;
+    QSet<QNetworkReply *> m_delayReplies;
     QString m_error;
     QString m_version;
     QString m_rulesStatus;
     QByteArray m_lastRules;
+    QByteArray m_overrides;
     QJsonObject m_metrics;
     QJsonArray m_groups;
     QJsonArray m_nodes;
@@ -1305,6 +2285,16 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     QCoreApplication::setApplicationName(u"chengyu-proxy-service"_s);
+    if (app.arguments().contains(u"--login"_s)) {
+        QString error;
+        const auto manifest = QJsonDocument::fromJson(readConfig(manifestPath(), error)).object();
+        const bool start = startsOnLogin(manifest) && !manifest.value(u"current"_s).toString().isEmpty() && Chengyu::managedProxyMode();
+        // An unclean shutdown may have left KDE pointing at a stopped listener.
+        if (!start && !QFileInfo::exists(desktopProxyLeasePath())) {
+            return 0;
+        }
+        return QProcess::execute(u"/usr/bin/systemctl"_s, {u"--user"_s, u"start"_s, u"chengyu-proxy.service"_s});
+    }
     auto bus = QDBusConnection::sessionBus();
     if (!bus.registerService(QString::fromLatin1(serviceName))) {
         return 1;

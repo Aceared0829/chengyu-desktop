@@ -40,16 +40,13 @@ const std::array<QString, 5> environmentKeys{
     u"ChengyuEnvHttp"_s, u"ChengyuEnvHttps"_s, u"ChengyuEnvFtp"_s, u"ChengyuEnvSocks"_s, u"ChengyuEnvExceptions"_s};
 const QRegularExpression environmentVariable(u"^[a-zA-Z_][a-zA-Z_0-9]*$"_s);
 
-bool managedMode()
-{
-    const KConfig config(u"chengyuproxyrc"_s, KConfig::NoGlobals);
-    return config.group(u"Proxy"_s).readEntry(u"Managed"_s, false);
-}
-
 bool saveManagedMode(bool enabled)
 {
     KConfig config(u"chengyuproxyrc"_s, KConfig::NoGlobals);
     auto group = config.group(u"Proxy"_s);
+    if (group.isEntryImmutable(u"Managed"_s)) {
+        return false;
+    }
     group.writeEntry(u"Managed"_s, enabled);
     return group.sync();
 }
@@ -67,9 +64,7 @@ QString configuredEnvironmentVariable(const QVariantMap &values, std::size_t ind
 
 QString displayUrl(const QString &stored)
 {
-    auto result = stored;
-    static const QRegularExpression port(u" (\\d+)$"_s);
-    result.replace(port, u":\\1"_s);
+    const auto result = Chengyu::proxyEndpointUrl(stored);
     const QUrl url(result);
     if (url.isValid() && !url.userInfo().isEmpty()) {
         return url.toString(QUrl::RemoveUserInfo | QUrl::FullyEncoded);
@@ -151,12 +146,14 @@ public:
 
         connect(m_mode, &QComboBox::currentIndexChanged, this, &ProxyModule::update);
         connect(m_manualMode, &QComboBox::currentIndexChanged, this, &ProxyModule::update);
+        connect(m_mihomo, &MihomoPage::portStateChanged, this, &ProxyModule::updateSaveState);
     }
 
     void load() override
     {
+        m_mihomo->resetPortDraft();
         m_saved = Chengyu::readProxyConfig();
-        m_savedManaged = managedMode();
+        m_savedManaged = Chengyu::managedProxyMode();
         if (m_savedManaged) {
             const auto previous = MihomoPage::previousDesktopProxy();
             for (auto it = previous.cbegin(); it != previous.cend(); ++it) {
@@ -173,6 +170,13 @@ public:
             return;
         }
         if (currentMode() == Mihomo) {
+            if (m_savedManaged) {
+                if (const auto error = m_mihomo->applyPorts(); !error.isEmpty()) {
+                    m_status->setText(error);
+                    m_status->show();
+                    return;
+                }
+            }
             if (!m_savedManaged && !saveManagedMode(true)) {
                 m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
                 m_status->show();
@@ -182,8 +186,17 @@ public:
             update();
             return;
         }
+        bool wasRunning = false;
         if (m_savedManaged) {
-            if (const auto error = m_mihomo->stopForModeChange(); !error.isEmpty()) {
+            if (!saveManagedMode(false)) {
+                m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
+                m_status->show();
+                return;
+            }
+            if (auto error = m_mihomo->stopForModeChange(wasRunning); !error.isEmpty()) {
+                if (!saveManagedMode(true)) {
+                    error += u' ' + i18nd("chengyu_proxy", "The previous configuration method could not be restored.");
+                }
                 m_status->setText(error);
                 m_status->show();
                 return;
@@ -192,29 +205,38 @@ public:
             return;
         }
         if (!Chengyu::writeProxyConfig(settings)) {
-            m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
-            m_status->show();
-            return;
-        }
-        if (m_savedManaged && !saveManagedMode(false)) {
-            m_status->setText(i18nd("chengyu_proxy", "The proxy settings could not be saved."));
+            auto error = i18nd("chengyu_proxy", "The proxy settings could not be saved.");
+            if (m_savedManaged) {
+                if (!saveManagedMode(true)) {
+                    error += u' ' + i18nd("chengyu_proxy", "The previous configuration method could not be restored.");
+                }
+                if (wasRunning) {
+                    const auto restartError = m_mihomo->restartAfterFailedModeChange();
+                    if (!restartError.isEmpty()) {
+                        error += u' ' + restartError;
+                    }
+                }
+            }
+            m_status->setText(error);
             m_status->show();
             return;
         }
         m_savedManaged = false;
         m_saved = settings;
+        m_mihomo->resetPortDraft();
         update();
     }
 
     bool canApply() const
     {
-        return m_valid;
+        return m_valid && (currentMode() != Mihomo || !m_mihomo->hasPortChanges() || m_mihomo->canApplyPorts());
     }
 
     Q_SIGNAL void canApplyChanged();
 
     void defaults() override
     {
+        m_mihomo->resetPortDraft();
         populate(Chengyu::proxyDefaults);
         update();
     }
@@ -433,21 +455,17 @@ private:
             m_testReply.clear();
             reply->abort();
         }
-        const bool wasValid = m_valid;
         const auto settings = candidate();
         const int mode = currentMode();
         const bool managed = mode == Mihomo;
-        const bool changed = managed != m_savedManaged || (!managed && settings != m_saved);
+        const bool changed = hasChanges(settings);
         const bool manual = m_mode->currentData().toInt() == Manual;
         m_pages->setCurrentIndex(mode);
         m_manualMode->setVisible(manual);
         m_manualModeLabel->setVisible(manual);
         m_mihomo->setSelected(managed, m_savedManaged);
         m_test->setVisible(!managed);
-        setNeedsSave(changed);
-        if (m_valid != wasValid) {
-            Q_EMIT canApplyChanged();
-        }
+        updateSaveState();
         setRepresentsDefaults(mode == Direct);
         const bool testAvailable = m_valid && testProxy(settings).has_value();
         m_test->setEnabled(testAvailable);
@@ -467,6 +485,17 @@ private:
         m_status->setVisible(!m_status->text().isEmpty());
     }
 
+    void updateSaveState()
+    {
+        setNeedsSave(hasChanges(candidate()));
+        Q_EMIT canApplyChanged();
+    }
+
+    bool hasChanges(const QVariantMap &settings) const
+    {
+        const bool managed = currentMode() == Mihomo;
+        return managed != m_savedManaged || (managed ? m_mihomo->hasPortChanges() : settings != m_saved);
+    }
     QComboBox *m_mode = nullptr;
     QComboBox *m_manualMode = nullptr;
     QWidget *m_manualModeLabel = nullptr;

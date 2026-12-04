@@ -128,7 +128,7 @@ bool cleanup()
     return removeRoutes() && QFile::remove(journal);
 }
 
-QString routingConflicts()
+QString routingConflicts(bool allowOwnedInterface = false)
 {
     const auto links = run(ip, {u"-j"_s, u"-d"_s, u"link"_s, u"show"_s});
     if (!links.ok) {
@@ -140,6 +140,9 @@ QString routingConflicts()
         const auto name = link.value(u"ifname"_s).toString();
         const auto kind = link.value(u"linkinfo"_s).toObject().value(u"info_kind"_s).toString();
         if (name == deviceName) {
+            if (allowOwnedInterface) {
+                continue;
+            }
             return u"The Chengyu TUN interface name is already in use."_s;
         }
         if ((kind == u"tun" || kind == u"wireguard") && link.value(u"flags"_s).toArray().contains(u"UP"_s)) {
@@ -250,7 +253,9 @@ public:
             closeLease();
         });
         m_openDeadline.setSingleShot(true);
-        m_openDeadline.setInterval(45000);
+        // A new or fallback configuration can spend up to two 45-second
+        // validation passes before Mihomo is ready to accept the descriptor.
+        m_openDeadline.setInterval(120000);
         connect(&m_openDeadline, &QTimer::timeout, this, [this] {
             closeLease();
         });
@@ -284,7 +289,7 @@ public Q_SLOTS:
         }
         const auto result = PolkitQt1::Authority::instance()->checkAuthorizationSync(action,
                                                                                      PolkitQt1::SystemBusNameSubject(sender),
-                                                                                     PolkitQt1::Authority::AllowUserInteraction);
+                                                                                     PolkitQt1::Authority::None);
         if (result != PolkitQt1::Authority::Result::Yes || !bus->isServiceRegistered(sender).value()) {
             return deny(u"Authorization to enable TUN was denied or cancelled."_s);
         }
@@ -327,6 +332,9 @@ public Q_SLOTS:
         }
         if (m_active) {
             return {};
+        }
+        if (const auto conflict = routingConflicts(true); !conflict.isEmpty()) {
+            return conflict;
         }
         for (const auto &family : {u"-4"_s, u"-6"_s}) {
             if (!run(ip, defaultRoute(family, u"add"_s)).ok || !run(ip, routeRule(family, u"add"_s)).ok) {

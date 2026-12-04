@@ -14,6 +14,7 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusReply>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
@@ -22,6 +23,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QHash>
 #include <QHeaderView>
 #include <QHostAddress>
 #include <QJsonArray>
@@ -30,6 +32,7 @@
 #include <QLineEdit>
 #include <QLinearGradient>
 #include <QLocale>
+#include <QMessageBox>
 #include <QNetworkAccessManager>
 #include <QNetworkProxy>
 #include <QNetworkReply>
@@ -42,6 +45,7 @@
 #include <QResizeEvent>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStyleOptionTab>
@@ -51,6 +55,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <limits>
 
 using namespace Qt::StringLiterals;
 using namespace Chengyu::Mihomo;
@@ -301,6 +306,17 @@ protected:
     }
 };
 
+class NumericTableItem : public QTableWidgetItem
+{
+public:
+    using QTableWidgetItem::QTableWidgetItem;
+
+    bool operator<(const QTableWidgetItem &other) const override
+    {
+        return data(Qt::UserRole).toLongLong() < other.data(Qt::UserRole).toLongLong();
+    }
+};
+
 QDBusMessage message(const char *method, const QVariantList &arguments = {})
 {
     auto call = QDBusMessage::createMethodCall(QString::fromLatin1(serviceName),
@@ -364,20 +380,35 @@ QString profileDetails(const QJsonObject &profile)
         return {};
     }
     const auto source = profile.value(u"source"_s).toString();
-    QStringList details{source.isEmpty() ? i18nd("chengyu_proxy", "Local YAML") : source};
+    QStringList details{source.isEmpty() ? i18nd("chengyu_proxy", "Source · Local YAML") : i18nd("chengyu_proxy", "Source · %1", source)};
     const auto updated = QDateTime::fromString(profile.value(u"updated"_s).toString(), Qt::ISODate);
     if (updated.isValid()) {
-        details.append(i18nd("chengyu_proxy", "Updated %1", QLocale().toString(updated, QLocale::ShortFormat)));
+        details.append(i18nd("chengyu_proxy", "Updated · %1", QLocale().toString(updated, QLocale::ShortFormat)));
     }
     const auto usage = profile.value(u"usage"_s).toObject();
     if (usage.value(u"total"_s).toInteger() > 0) {
         const auto used = usage.value(u"upload"_s).toInteger() + usage.value(u"download"_s).toInteger();
-        details.append(i18nd("chengyu_proxy", "Subscription usage %1 / %2", QLocale().formattedDataSize(used), bytes(usage, u"total"_s)));
+        const auto total = usage.value(u"total"_s).toInteger();
+        const auto remaining = qMax<qint64>(0, total - used);
+        details.append(i18nd("chengyu_proxy", "Traffic · %1 of %2 used (%3%) · %4 remaining",
+                             QLocale().formattedDataSize(used),
+                             QLocale().formattedDataSize(total),
+                             qRound(100.0 * double(used) / double(total)),
+                             QLocale().formattedDataSize(remaining)));
     }
     if (const auto expires = usage.value(u"expire"_s).toInteger(); expires > 0) {
-        details.append(i18nd("chengyu_proxy", "Expires %1", QLocale().toString(QDateTime::fromSecsSinceEpoch(expires), QLocale::ShortFormat)));
+        const auto expiry = QDateTime::fromSecsSinceEpoch(expires);
+        const auto days = qMax<qint64>(0, QDateTime::currentDateTime().secsTo(expiry) / (24 * 60 * 60));
+        details.append(i18nd("chengyu_proxy", "Expires · %1 · %2 days remaining",
+                             QLocale().toString(expiry, QLocale::ShortFormat),
+                             days));
     }
-    return details.join(u"  ·  "_s);
+    if (profile.contains(u"nodeCount"_s) || profile.contains(u"ruleCount"_s)) {
+        details.append(i18nd("chengyu_proxy", "Loaded · %1 nodes · %2 rules",
+                             profile.value(u"nodeCount"_s).toInt(),
+                             profile.value(u"ruleCount"_s).toInt()));
+    }
+    return details.join(u'\n');
 }
 
 QJsonObject itemWith(const QJsonArray &items, const QString &key, const QString &value)
@@ -479,16 +510,61 @@ void MihomoPage::setSelected(bool selected, bool applied)
     }
 }
 
+bool MihomoPage::hasPortChanges() const
+{
+    return m_networkDirty;
+}
+
+bool MihomoPage::canApplyPorts() const
+{
+    return writable();
+}
+
+void MihomoPage::resetPortDraft()
+{
+    m_networkDirty = false;
+    updateNetworkControls(m_state.value(u"network"_s).toObject());
+}
+
+QString MihomoPage::applyPorts()
+{
+    if (!m_networkDirty) {
+        return {};
+    }
+    if (!canApplyPorts()) {
+        return i18nd("chengyu_proxy", "The Mihomo background service is unavailable.");
+    }
+    const auto ports = QVariantList{m_proxyPort->value(), m_httpPort->value(), m_socksPort->value()};
+    m_pending = true;
+    m_callError.clear();
+    updateState(m_state);
+    const QDBusReply<QString> reply(QDBusConnection::sessionBus().call(message("SetPorts", ports), QDBus::Block, 240000));
+    m_pending = false;
+    m_callError = reply.isValid() ? reply.value() : i18nd("chengyu_proxy", "Could not contact the Mihomo service.");
+    if (m_callError.isEmpty()) {
+        auto network = m_state.value(u"network"_s).toObject();
+        network.insert(u"proxyPort"_s, ports[0].toInt());
+        network.insert(u"httpPort"_s, ports[1].toInt());
+        network.insert(u"socksPort"_s, ports[2].toInt());
+        m_state.insert(u"network"_s, network);
+        m_networkDirty = false;
+    }
+    updateState(m_state);
+    refresh();
+    return m_callError;
+}
+
 void MihomoPage::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
-    if (m_takeoverControls) {
-        m_takeoverControls->setDirection(event->size().width() >= 540 ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+    if (m_portFields) {
+        m_portFields->setDirection(event->size().width() >= 460 ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
     }
     const auto orientation = event->size().width() >= 800 ? Qt::Horizontal : Qt::Vertical;
     if (m_ruleSplitter && m_ruleSplitter->orientation() != orientation) {
         m_ruleSplitter->setOrientation(orientation);
     }
+    updateNodeTableColumns();
 }
 
 QVariantMap MihomoPage::previousDesktopProxy()
@@ -508,17 +584,28 @@ QVariantMap MihomoPage::previousDesktopProxy()
     return settings;
 }
 
-QString MihomoPage::stopForModeChange()
+QString MihomoPage::stopForModeChange(bool &wasRunning)
 {
     const auto bus = QDBusConnection::sessionBus();
     if (!bus.isConnected() || !bus.interface()->isServiceRegistered(QString::fromLatin1(serviceName)).value()) {
         return {};
     }
-    const auto result = bus.call(message("Stop"), QDBus::Block, 3500);
+    const QDBusReply<QString> state(bus.call(message("State"), QDBus::Block, 6000));
+    if (!state.isValid()) {
+        return i18nd("chengyu_proxy", "Could not contact the Mihomo service.");
+    }
+    wasRunning = QJsonDocument::fromJson(state.value().toUtf8()).object().value(u"running"_s).toBool();
+    const auto result = bus.call(message("Stop"), QDBus::Block, 15000);
     if (result.type() == QDBusMessage::ErrorMessage) {
         return i18nd("chengyu_proxy", "Could not stop the Mihomo service.");
     }
     return result.arguments().value(0).toString();
+}
+
+QString MihomoPage::restartAfterFailedModeChange()
+{
+    const QDBusReply<QString> reply(QDBusConnection::sessionBus().call(message("Start"), QDBus::Block, 240000));
+    return reply.isValid() ? reply.value() : i18nd("chengyu_proxy", "Could not contact the Mihomo service.");
 }
 
 QWidget *MihomoPage::overview()
@@ -559,10 +646,6 @@ QWidget *MihomoPage::overview()
     auto *network = new ProxySection(page);
     auto *routeLayout = sectionLayout(network);
     routeLayout->setSpacing(7);
-    m_takeoverControls = new QBoxLayout(QBoxLayout::TopToBottom);
-    m_takeoverControls->setSpacing(16);
-    routeLayout->addLayout(m_takeoverControls);
-    routeLayout->addWidget(new ProxyDivider(network));
     const auto controlRow = [network](const QString &name, QLabel *detail, QWidget *control) {
         auto *row = new QHBoxLayout;
         auto *description = new QVBoxLayout;
@@ -573,15 +656,24 @@ QWidget *MihomoPage::overview()
         row->addWidget(control, 0, Qt::AlignVCenter);
         return row;
     };
+    m_startOnLogin = new ProxySwitch(network);
+    m_startOnLogin->setAccessibleName(i18nd("chengyu_proxy", "Launch at login"));
+    auto *startupHint = textLabel(network);
+    startupHint->setText(i18nd("chengyu_proxy", "Start Mihomo automatically after signing in."));
+    routeLayout->addLayout(controlRow(i18nd("chengyu_proxy", "Launch at login"), startupHint, m_startOnLogin));
+    routeLayout->addWidget(new ProxyDivider(network));
+
     m_tun = new ProxySwitch(network);
     m_tun->setAccessibleName(i18nd("chengyu_proxy", "Virtual network interface"));
     m_tunHint = textLabel(network);
-    m_takeoverControls->addLayout(controlRow(i18nd("chengyu_proxy", "Virtual network interface · TUN"), m_tunHint, m_tun), 1);
+    routeLayout->addLayout(controlRow(i18nd("chengyu_proxy", "Virtual network interface · TUN"), m_tunHint, m_tun));
+    routeLayout->addWidget(new ProxyDivider(network));
 
     m_systemProxy = new ProxySwitch(network);
     m_systemProxy->setAccessibleName(i18nd("chengyu_proxy", "System proxy"));
     m_systemProxyHint = textLabel(network);
-    m_takeoverControls->addLayout(controlRow(i18nd("chengyu_proxy", "System proxy"), m_systemProxyHint, m_systemProxy), 1);
+    routeLayout->addLayout(controlRow(i18nd("chengyu_proxy", "System proxy"), m_systemProxyHint, m_systemProxy));
+    routeLayout->addWidget(new ProxyDivider(network));
 
     m_mode = new QComboBox(network);
     m_mode->addItem(i18nd("chengyu_proxy", "Rule"), u"rule"_s);
@@ -591,6 +683,43 @@ QWidget *MihomoPage::overview()
     m_summary = textLabel(network);
     routeLayout->addLayout(controlRow(i18nd("chengyu_proxy", "Routing mode"), m_summary, m_mode));
     layout->addWidget(network);
+
+    auto *networkSettings = new ProxySection(page);
+    auto *networkSettingsLayout = sectionLayout(networkSettings);
+    networkSettingsLayout->addWidget(heading(i18nd("chengyu_proxy", "Proxy ports"), networkSettings, 3));
+    m_portFields = new QBoxLayout(QBoxLayout::TopToBottom);
+    m_portFields->setSpacing(12);
+    networkSettingsLayout->addLayout(m_portFields);
+    const auto portField = [networkSettings](bool optional) {
+        auto *field = new QSpinBox(networkSettings);
+        field->setRange(optional ? 0 : 1024, 65535);
+        field->setAccelerated(true);
+        field->setAlignment(Qt::AlignRight);
+        if (optional) {
+            field->setSpecialValueText(i18nd("chengyu_proxy", "Off"));
+            field->setToolTip(i18nd("chengyu_proxy", "Set an optional port to 0 to turn it off."));
+        }
+        return field;
+    };
+    m_proxyPort = portField(false);
+    m_httpPort = portField(true);
+    m_socksPort = portField(true);
+    m_proxyPort->setToolTip(i18nd("chengyu_proxy", "Mihomo accepts HTTP and SOCKS5 through this shared port."));
+    for (const auto &[label, field] :
+         {std::pair{i18nd("chengyu_proxy", "Mixed proxy port:"), m_proxyPort},
+          std::pair{i18nd("chengyu_proxy", "Separate HTTP port:"), m_httpPort},
+          std::pair{i18nd("chengyu_proxy", "Separate SOCKS port:"), m_socksPort}}) {
+        auto *column = new QVBoxLayout;
+        column->setSpacing(4);
+        auto *caption = textLabel(networkSettings);
+        caption->setText(label);
+        caption->setBuddy(field);
+        field->setAccessibleName(label);
+        column->addWidget(caption);
+        column->addWidget(field);
+        m_portFields->addLayout(column, 1);
+    }
+    layout->addWidget(networkSettings);
 
     auto *statistics = new ProxySection(page);
     auto *statisticsLayout = sectionLayout(statistics);
@@ -638,12 +767,21 @@ QWidget *MihomoPage::overview()
     connect(m_systemProxy, &QCheckBox::clicked, this, [this](bool enabled) {
         call("SetSystemProxy", {enabled});
     });
+    connect(m_startOnLogin, &QCheckBox::clicked, this, [this](bool enabled) {
+        call("SetStartOnLogin", {enabled});
+    });
     connect(m_tun, &QCheckBox::clicked, this, [this](bool enabled) {
         call("SetTun", {enabled});
     });
     connect(m_mode, &QComboBox::activated, this, [this] {
         call("SetMode", {m_mode->currentData()});
     });
+    for (auto *field : {m_proxyPort, m_httpPort, m_socksPort}) {
+        connect(field, &QSpinBox::valueChanged, this, [this] {
+            m_networkDirty = true;
+            updateNetworkControls(m_state.value(u"network"_s).toObject());
+        });
+    }
     return page;
 }
 
@@ -656,6 +794,7 @@ QWidget *MihomoPage::subscriptions()
     m_local = new QPushButton(i18nd("chengyu_proxy", "Import YAML…"), page);
     m_activate = new QPushButton(i18nd("chengyu_proxy", "Activate"), page);
     m_refreshProfile = new QPushButton(i18nd("chengyu_proxy", "Update"), page);
+    m_deleteProfile = new QPushButton(i18nd("chengyu_proxy", "Delete"), page);
     m_profiles = new QComboBox(page);
     m_profiles->setAccessibleName(i18nd("chengyu_proxy", "Subscriptions"));
     m_profiles->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -663,7 +802,7 @@ QWidget *MihomoPage::subscriptions()
     layout->addWidget(m_profiles);
     m_profileDetails = textLabel(page);
     layout->addWidget(m_profileDetails);
-    for (auto *button : {m_import, m_local, m_activate, m_refreshProfile}) {
+    for (auto *button : {m_import, m_local, m_activate, m_refreshProfile, m_deleteProfile}) {
         actions->addWidget(button);
     }
     actions->addStretch();
@@ -711,6 +850,20 @@ QWidget *MihomoPage::subscriptions()
     connect(m_refreshProfile, &QPushButton::clicked, this, [this] {
         call("Refresh", {m_profiles->currentData()});
     });
+    connect(m_deleteProfile, &QPushButton::clicked, this, [this] {
+        const auto id = m_profiles->currentData().toString();
+        const auto profile = itemWith(m_state.value(u"profiles"_s).toArray(), u"id"_s, id);
+        if (profile.isEmpty()) {
+            return;
+        }
+        const bool active = id == m_state.value(u"current"_s).toString();
+        const auto text = active
+            ? i18nd("chengyu_proxy", "Delete “%1”?\n\nIt is the active subscription. Mihomo, TUN and the system proxy will stop before its private files are removed.", profile.value(u"name"_s).toString())
+            : i18nd("chengyu_proxy", "Delete “%1” and its saved private files?", profile.value(u"name"_s).toString());
+        if (QMessageBox::question(this, i18nd("chengyu_proxy", "Delete Subscription"), text) == QMessageBox::Yes) {
+            call("Delete", {id});
+        }
+    });
     connect(m_profiles, &QComboBox::activated, this, [this] {
         updateState(m_state);
     });
@@ -728,33 +881,62 @@ QWidget *MihomoPage::nodes()
     m_nodes->setMinimumContentsLength(14);
     m_select = new QPushButton(i18nd("chengyu_proxy", "Select Node"), page);
     m_startForNodes = new QPushButton(i18nd("chengyu_proxy", "Start Mihomo to load nodes"), page);
+    m_testAllNodes = new QPushButton(i18nd("chengyu_proxy", "Test All Nodes"), page);
+    m_nodeTestStatus = textLabel(page);
+    m_nodeTestStatus->setWordWrap(false);
     m_chain = textLabel(page);
+    m_chain->setMinimumHeight(fontMetrics().lineSpacing() * 2 + 2);
     form->addRow(i18nd("chengyu_proxy", "Policy group:"), m_groups);
     form->addRow(i18nd("chengyu_proxy", "Node:"), m_nodes);
     form->addRow(m_select);
     form->addRow(i18nd("chengyu_proxy", "Current path:"), m_chain);
     layout->addLayout(form);
-    layout->addWidget(m_startForNodes, 0, Qt::AlignLeft);
+    auto *nodeActions = new QHBoxLayout;
+    nodeActions->addWidget(m_startForNodes);
+    nodeActions->addWidget(m_testAllNodes);
+    nodeActions->addWidget(m_nodeTestStatus, 1);
+    layout->addLayout(nodeActions);
     m_nodeCount = heading({}, page);
     layout->addWidget(m_nodeCount);
-    m_nodeInventory = table(page, {i18nd("chengyu_proxy", "Node"), i18nd("chengyu_proxy", "Protocol"), i18nd("chengyu_proxy", "Provider"),
-                                  i18nd("chengyu_proxy", "Current group")});
+    m_nodeDetails = textLabel(page);
+    m_nodeDetails->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_nodeDetails->setMaximumHeight(fontMetrics().lineSpacing() * 3 + 6);
+    m_nodeDetails->setVisible(false);
+    layout->addWidget(m_nodeDetails);
+    m_nodeInventory = table(page, {i18nd("chengyu_proxy", "Status"), i18nd("chengyu_proxy", "Node"), i18nd("chengyu_proxy", "Protocol"),
+                                  i18nd("chengyu_proxy", "Latency"), i18nd("chengyu_proxy", "UDP"), i18nd("chengyu_proxy", "Provider"),
+                                  i18nd("chengyu_proxy", "Policy groups")});
     m_nodeInventory->setObjectName(u"nodeInventory"_s);
+    m_nodeInventory->setWordWrap(false);
+    m_nodeInventory->setSortingEnabled(true);
+    m_nodeInventory->sortByColumn(3, Qt::AscendingOrder);
+    m_nodeInventory->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_nodeInventory->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_nodeInventory->horizontalHeader()->setStretchLastSection(false);
     m_nodeInventory->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_nodeInventory->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    m_nodeInventory->horizontalHeader()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
+    m_nodeInventory->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
     m_nodeInventory->horizontalHeader()->setMaximumSectionSize(210);
+    m_nodeInventory->horizontalHeader()->setMinimumSectionSize(48);
+    m_nodeInventory->setColumnWidth(5, 150);
+    m_nodeInventory->setColumnWidth(6, 230);
     layout->addWidget(m_nodeInventory, 1);
     connect(m_groups, &QComboBox::activated, this, &MihomoPage::updateGroups);
+    connect(m_nodes, &QComboBox::currentIndexChanged, this, &MihomoPage::updateNodeInventoryDetails);
     connect(m_select, &QPushButton::clicked, this, [this] {
-        call("Select", {m_groups->currentText(), m_nodes->currentText()});
+        call("Select", {m_groups->currentText(), m_nodes->currentData().toString()});
     });
     connect(m_startForNodes, &QPushButton::clicked, this, [this] {
         call("Start");
     });
+    connect(m_testAllNodes, &QPushButton::clicked, this, [this] {
+        const auto url = m_state.value(u"network"_s).toObject().value(u"nodeTestUrl"_s).toString();
+        call("TestNodes", {url});
+    });
     connect(m_nodeInventory, &QTableWidget::cellClicked, this, [this](int row, int) {
-        if (const int index = m_nodes->findText(m_nodeInventory->item(row, 0)->text()); index >= 0) {
+        if (const int index = m_nodes->findData(m_nodeInventory->item(row, 1)->text()); index >= 0) {
             m_nodes->setCurrentIndex(index);
+            m_nodeInventory->selectRow(row);
         }
     });
     return page;
@@ -894,6 +1076,7 @@ void MihomoPage::call(const char *method, const QVariantList &arguments)
     const QByteArrayView action(method);
     m_openNodesAfterImport = action == "Import";
     m_importCount = action == "Import" || action == "ImportFile" ? m_state.value(u"profiles"_s).toArray().size() : -1;
+    m_deleteCount = action == "Delete" ? m_state.value(u"profiles"_s).toArray().size() : -1;
     updateState(m_state);
     const int timeout = action == "SetTun" ? 240000 : 120000;
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message(method, arguments), timeout), this);
@@ -908,7 +1091,7 @@ void MihomoPage::call(const char *method, const QVariantList &arguments)
 
 void MihomoPage::refresh()
 {
-    if (!m_selected || !m_applied || m_readingState) {
+    if (!m_selected || !m_applied || m_pending || m_readingState) {
         return;
     }
     m_readingState = true;
@@ -916,7 +1099,7 @@ void MihomoPage::refresh()
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
         const QDBusPendingReply<QString> reply = *watcher;
         m_readingState = false;
-        if (m_selected && m_applied) {
+        if (m_selected && m_applied && !m_pending) {
             if (reply.isError()) {
                 m_callError = i18nd("chengyu_proxy", "The Mihomo background service is unavailable.");
             }
@@ -954,19 +1137,38 @@ void MihomoPage::updateState(const QJsonObject &state)
     m_startForNodes->setVisible(!running && !id.isEmpty());
     m_startForNodes->setEnabled(m_start->isEnabled());
     const bool desktopProxyInUse = state.value(u"desktopProxyInUse"_s).toBool();
-    m_systemProxy->setEnabled(writable() && program && !id.isEmpty() && !desktopProxyInUse);
-    m_systemProxy->setChecked(state.value(u"systemProxy"_s).toBool());
-    m_systemProxyHint->setText(desktopProxyInUse ? i18nd("chengyu_proxy", "The desktop already uses another proxy.")
-                                                : i18nd("chengyu_proxy", "For apps using desktop proxy settings"));
+    const bool desktopProxyLocal = state.value(u"desktopProxyLocal"_s).toBool();
+    const bool systemProxy = state.value(u"systemProxy"_s).toBool();
+    const bool systemProxyEnabled = state.value(u"systemProxyEnabled"_s).toBool(systemProxy);
+    m_systemProxy->setEnabled(writable() && (systemProxyEnabled || (program && !id.isEmpty() && (!desktopProxyInUse || desktopProxyLocal))));
+    m_systemProxy->setChecked(systemProxyEnabled);
+    m_systemProxyHint->setText(systemProxy ? i18nd("chengyu_proxy", "Active for apps using system proxy settings.")
+                               : desktopProxyInUse && !desktopProxyLocal ? i18nd("chengyu_proxy", "The desktop already uses another proxy.")
+                               : systemProxyEnabled ? i18nd("chengyu_proxy", "On · currently inactive")
+                                                    : i18nd("chengyu_proxy", "For apps using desktop proxy settings."));
+    m_startOnLogin->setEnabled(writable());
+    m_startOnLogin->setChecked(state.value(u"startOnLogin"_s).toBool());
     const bool tunAvailable = state.value(u"tunAvailable"_s).toBool();
     const bool tun = state.value(u"tun"_s).toBool();
-    m_tun->setEnabled(writable() && (tun || (tunAvailable && program && !id.isEmpty())));
-    m_tun->setChecked(tun);
+    const bool tunEnabled = state.value(u"tunEnabled"_s).toBool(tun);
+    m_tun->setEnabled(writable() && (tunEnabled || (tunAvailable && program && !id.isEmpty())));
+    m_tun->setChecked(tunEnabled);
     m_tunHint->setText(tun ? i18nd("chengyu_proxy", "Virtual interface active")
-                           : tunAvailable ? i18nd("chengyu_proxy", "Enabling TUN requires administrator authentication.")
-                                          : i18nd("chengyu_proxy", "The Chengyu TUN system service is missing."));
+                           : !tunAvailable ? i18nd("chengyu_proxy", "The Chengyu TUN system service is missing.")
+                           : tunEnabled ? i18nd("chengyu_proxy", "On · currently inactive")
+                                        : i18nd("chengyu_proxy", "Routes traffic from apps through Mihomo."));
     m_mode->setEnabled(writable());
     m_mode->setCurrentIndex(qMax(0, m_mode->findData(state.value(u"mode"_s).toString())));
+    updateNetworkControls(state.value(u"network"_s).toObject());
+    const bool nodeTestRunning = state.value(u"nodeTestRunning"_s).toBool();
+    const int nodeTestCompleted = state.value(u"nodeTestCompleted"_s).toInt();
+    const int nodeTestTotal = state.value(u"nodeTestTotal"_s).toInt();
+    m_testAllNodes->setEnabled(writable() && running && state.value(u"nodes"_s).toArray().size() > 0);
+    m_nodeTestStatus->setText(nodeTestRunning
+                                  ? i18nd("chengyu_proxy", "Testing · %1 / %2", nodeTestCompleted, nodeTestTotal)
+                                  : nodeTestTotal > 0 && nodeTestCompleted >= nodeTestTotal
+                                  ? i18nd("chengyu_proxy", "Latency updated · %1 nodes", nodeTestTotal)
+                                  : i18nd("chengyu_proxy", "Tests every loaded node in parallel."));
     const auto name = current.value(u"name"_s).toString();
     m_subscription->setText(name.isEmpty() ? i18nd("chengyu_proxy", "No subscription imported")
                                            : i18nd("chengyu_proxy", "Active subscription · %1", name));
@@ -1002,6 +1204,7 @@ void MihomoPage::updateState(const QJsonObject &state)
     m_local->setEnabled(writable() && program);
     m_activate->setEnabled(writable() && !selection.isEmpty() && selection != id);
     m_refreshProfile->setEnabled(writable() && !selectedProfile.value(u"source"_s).toString().isEmpty());
+    m_deleteProfile->setEnabled(writable() && !selection.isEmpty());
     auto error = state.value(u"error"_s).toString();
     if (!m_callError.isEmpty()) {
         error = m_callError;
@@ -1015,6 +1218,12 @@ void MihomoPage::updateState(const QJsonObject &state)
         }
         m_importCount = -1;
         m_openNodesAfterImport = false;
+    }
+    if (m_deleteCount >= 0 && !busy && !state.isEmpty() && (profiles.size() < m_deleteCount || !error.isEmpty())) {
+        if (error.isEmpty() && profiles.size() < m_deleteCount) {
+            m_notice = i18nd("chengyu_proxy", "Subscription deleted.");
+        }
+        m_deleteCount = -1;
     }
     if (error == u"Mihomo timed out while checking the configuration. Check connectivity to its GeoIP and GeoSite download sources.") {
         error = i18nd("chengyu_proxy", "Mihomo timed out while checking the configuration. Check connectivity to its GeoIP and GeoSite download sources.");
@@ -1077,42 +1286,104 @@ void MihomoPage::updateGroups()
     const auto groups = m_state.value(u"groups"_s).toArray();
     auto group = itemWith(groups, u"name"_s, m_groups->currentText());
     const auto advertised = group.value(u"now"_s).toString();
-    const auto previous = m_nodes->currentText();
+    const auto previous = m_nodes->currentData().toString();
     const auto members = group.value(u"all"_s).toArray();
+    const auto inventory = m_state.value(u"nodes"_s).toArray();
     if (members != m_nodes->property("availableNodes").toJsonArray()) {
         m_nodes->setProperty("availableNodes", members);
         m_nodes->clear();
         for (const auto &member : members) {
-            m_nodes->addItem(member.toString());
+            const auto nodeName = member.toString();
+            const auto node = itemWith(inventory, u"name"_s, nodeName);
+            const auto latency = node.value(u"latency"_s).toInt();
+            const auto status = node.contains(u"alive"_s) && !node.value(u"alive"_s).toBool()
+                ? i18nd("chengyu_proxy", "Unavailable")
+                : latency > 0 ? i18nd("chengyu_proxy", "%1 ms", latency)
+                              : node.contains(u"latencyAt"_s) ? i18nd("chengyu_proxy", "Timeout")
+                                                             : i18nd("chengyu_proxy", "Untested");
+            m_nodes->addItem(i18nd("chengyu_proxy", "%1 · %2", nodeName, status), nodeName);
         }
     }
-    const auto inventory = m_state.value(u"nodes"_s).toArray();
     if (inventory != m_nodeInventory->property("inventory").toJsonArray() || members != m_nodeInventory->property("members").toJsonArray()) {
         m_nodeInventory->setProperty("inventory", inventory);
         m_nodeInventory->setProperty("members", members);
+        m_nodeInventory->setSortingEnabled(false);
         m_nodeInventory->setRowCount(inventory.size());
         for (int row = 0; row < inventory.size(); ++row) {
             const auto node = inventory.at(row).toObject();
             const auto name = node.value(u"name"_s).toString();
             const auto provider = node.value(u"provider"_s).toString();
+            const bool hasHealth = node.contains(u"alive"_s);
+            const bool alive = node.value(u"alive"_s).toBool();
+            const auto status = hasHealth ? (alive ? i18nd("chengyu_proxy", "Available") : i18nd("chengyu_proxy", "Unavailable"))
+                                          : i18nd("chengyu_proxy", "Unknown");
+            const auto latency = node.value(u"latency"_s).toInt();
+            const bool tested = node.contains(u"latencyAt"_s);
+            const auto latencyText = latency > 0 ? i18nd("chengyu_proxy", "%1 ms", latency)
+                                                 : tested ? i18nd("chengyu_proxy", "Timeout")
+                                                          : i18nd("chengyu_proxy", "Untested");
+            auto *statusItem = new QTableWidgetItem(status);
+            statusItem->setForeground(QBrush(hasHealth && alive ? palette().color(QPalette::Link)
+                                                                : hasHealth ? QColor(u"#d34f5f"_s)
+                                                                            : palette().color(QPalette::Text)));
+            const auto measuredAt = node.value(u"latencyAt"_s).toVariant().toLongLong();
+            statusItem->setToolTip(measuredAt > 0
+                                       ? i18nd("chengyu_proxy", "Last tested · %1",
+                                               QLocale().toString(QDateTime::fromMSecsSinceEpoch(measuredAt), QLocale::ShortFormat))
+                                       : QString());
+            m_nodeInventory->setItem(row, 0, statusItem);
             auto *label = new QTableWidgetItem(name);
             label->setToolTip(name);
-            m_nodeInventory->setItem(row, 0, label);
-            m_nodeInventory->setItem(row, 1, new QTableWidgetItem(node.value(u"type"_s).toString()));
-            m_nodeInventory->setItem(row, 2, new QTableWidgetItem(provider.isEmpty() ? u"—"_s : provider));
-            m_nodeInventory->setItem(row, 3, new QTableWidgetItem(members.contains(name) ? i18nd("chengyu_proxy", "Member") : u"—"_s));
+            m_nodeInventory->setItem(row, 1, label);
+            m_nodeInventory->setItem(row, 2, new QTableWidgetItem(node.value(u"type"_s).toString()));
+            auto *latencyItem = new NumericTableItem(latencyText);
+            latencyItem->setData(Qt::UserRole,
+                                 latency > 0 ? latency
+                                             : tested ? std::numeric_limits<int>::max() - 1
+                                                      : std::numeric_limits<int>::max());
+            latencyItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            m_nodeInventory->setItem(row, 3, latencyItem);
+            const bool udp = node.value(u"udp"_s).toBool();
+            m_nodeInventory->setItem(row, 4, new QTableWidgetItem(node.contains(u"udp"_s)
+                                                                    ? (udp ? i18nd("chengyu_proxy", "Supported") : i18nd("chengyu_proxy", "Unsupported"))
+                                                                    : i18nd("chengyu_proxy", "Unknown")));
+            m_nodeInventory->setItem(row, 5, new QTableWidgetItem(provider.isEmpty() ? u"—"_s : provider));
+            auto policyGroups = node.value(u"groups"_s).toArray().toVariantList();
+            QStringList policies;
+            for (const auto &value : policyGroups) {
+                auto policy = value.toString();
+                if (members.contains(name) && policy == m_groups->currentText()) {
+                    policy = i18nd("chengyu_proxy", "%1 · current", policy);
+                }
+                policies.append(policy);
+            }
+            auto *groupsItem = new QTableWidgetItem(policies.isEmpty() ? u"—"_s : policies.join(u", "_s));
+            groupsItem->setToolTip(groupsItem->text());
+            m_nodeInventory->setItem(row, 6, groupsItem);
         }
+        m_nodeInventory->setSortingEnabled(true);
+        m_nodeInventory->sortByColumn(3, Qt::AscendingOrder);
     }
     const bool running = m_state.value(u"running"_s).toBool();
-    m_nodeCount->setText(i18nd("chengyu_proxy", "Loaded nodes · %1", inventory.size()));
+    int available = 0;
+    for (const auto &value : inventory) {
+        const auto node = value.toObject();
+        if (!node.contains(u"alive"_s) || node.value(u"alive"_s).toBool()) {
+            ++available;
+        }
+    }
+    m_nodeCount->setText(i18nd("chengyu_proxy", "Loaded nodes · %1 · %2 available or untested", inventory.size(), available));
     m_nodeCount->setVisible(running);
+    m_nodeDetails->setVisible(running);
     m_nodeInventory->setVisible(running);
-    const auto previousIndex = sender() == m_groups ? -1 : m_nodes->findText(previous);
-    m_nodes->setCurrentIndex(previousIndex >= 0 ? previousIndex : qMax(0, m_nodes->findText(advertised)));
+    updateNodeTableColumns();
+    const auto previousIndex = sender() == m_groups ? -1 : m_nodes->findData(previous);
+    m_nodes->setCurrentIndex(previousIndex >= 0 ? previousIndex : qMax(0, m_nodes->findData(advertised)));
+    updateNodeInventoryDetails();
     m_select->setEnabled(writable()
                          && (group.value(u"type"_s).toString() == u"Selector" || group.value(u"type"_s).toString() == u"URLTest"
                              || group.value(u"type"_s).toString() == u"Fallback")
-                         && !m_nodes->currentText().isEmpty());
+                         && !m_nodes->currentData().toString().isEmpty());
     const auto chainFor = [&groups](QString name) {
         QStringList chain;
         QSet<QString> visited;
@@ -1123,9 +1394,96 @@ void MihomoPage::updateGroups()
         }
         return chain.isEmpty() ? u"—"_s : chain.join(u" → "_s);
     };
-    m_chain->setText(chainFor(m_groups->currentText()));
+    auto chainText = chainFor(m_groups->currentText());
+    const auto activeNode = itemWith(inventory, u"name"_s, advertised);
+    if (!activeNode.isEmpty()) {
+        if (activeNode.contains(u"alive"_s) && !activeNode.value(u"alive"_s).toBool()) {
+            chainText += i18nd("chengyu_proxy", " · Unavailable");
+        } else if (activeNode.value(u"latency"_s).toInt() > 0) {
+            chainText += i18nd("chengyu_proxy", " · %1 ms", activeNode.value(u"latency"_s).toInt());
+        }
+    }
+    m_chain->setText(chainText);
     const auto policy = defaultPolicy(m_state);
     m_summary->setText(policy.isEmpty() ? u"—"_s : i18nd("chengyu_proxy", "Default path: %1", chainFor(policy)));
+}
+
+void MihomoPage::updateNodeInventoryDetails()
+{
+    if (!m_nodeDetails || !m_nodes) {
+        return;
+    }
+    const auto selection = m_nodes->currentData().toString();
+    const auto inventory = m_state.value(u"nodes"_s).toArray();
+    const auto policyGroups = m_state.value(u"groups"_s).toArray();
+    auto name = selection;
+    auto node = itemWith(inventory, u"name"_s, name);
+    QSet<QString> visited;
+    while (node.isEmpty() && !name.isEmpty() && !visited.contains(name)) {
+        visited.insert(name);
+        name = itemWith(policyGroups, u"name"_s, name).value(u"now"_s).toString();
+        node = itemWith(inventory, u"name"_s, name);
+    }
+    if (selection.isEmpty() || node.isEmpty()) {
+        m_nodeDetails->clear();
+        m_nodeDetails->setToolTip({});
+        return;
+    }
+    const auto latency = node.value(u"latency"_s).toInt();
+    const auto latencyText = latency > 0 ? i18nd("chengyu_proxy", "%1 ms", latency) : i18nd("chengyu_proxy", "Untested");
+    const auto udpText = node.contains(u"udp"_s)
+        ? (node.value(u"udp"_s).toBool() ? i18nd("chengyu_proxy", "Supported") : i18nd("chengyu_proxy", "Unsupported"))
+        : i18nd("chengyu_proxy", "Unknown");
+    const auto provider = node.value(u"provider"_s).toString();
+    QStringList groups;
+    for (const auto &value : node.value(u"groups"_s).toArray()) {
+        groups.append(value.toString());
+    }
+    const auto details = i18nd("chengyu_proxy", "Protocol · %1 · Latency · %2 · UDP · %3 · Provider · %4 · Policy groups · %5",
+                               node.value(u"type"_s).toString(),
+                               latencyText,
+                               udpText,
+                               provider.isEmpty() ? u"—"_s : provider,
+                               groups.isEmpty() ? u"—"_s : groups.join(u", "_s));
+    const auto route = selection == name ? name : selection + u" → "_s + name;
+    m_nodeDetails->setText(i18nd("chengyu_proxy", "%1\n%2", route, details));
+    m_nodeDetails->setToolTip(m_nodeDetails->text());
+    for (int row = 0; row < m_nodeInventory->rowCount(); ++row) {
+        if (m_nodeInventory->item(row, 1) && m_nodeInventory->item(row, 1)->text() == name) {
+            m_nodeInventory->selectRow(row);
+            break;
+        }
+    }
+}
+
+void MihomoPage::updateNetworkControls(const QJsonObject &network)
+{
+    const int mixed = network.value(u"proxyPort"_s).toInt(7897);
+    const int http = network.value(u"httpPort"_s).toInt();
+    const int socks = network.value(u"socksPort"_s).toInt();
+    if (!m_networkDirty) {
+        const QSignalBlocker mixedBlocker(m_proxyPort);
+        const QSignalBlocker httpBlocker(m_httpPort);
+        const QSignalBlocker socksBlocker(m_socksPort);
+        m_proxyPort->setValue(mixed);
+        m_httpPort->setValue(http);
+        m_socksPort->setValue(socks);
+    }
+    m_networkDirty = m_proxyPort->value() != mixed || m_httpPort->value() != http || m_socksPort->value() != socks;
+    for (auto *field : {m_proxyPort, m_httpPort, m_socksPort}) {
+        field->setEnabled(writable());
+    }
+    Q_EMIT portStateChanged();
+}
+
+void MihomoPage::updateNodeTableColumns()
+{
+    if (!m_nodeInventory) {
+        return;
+    }
+    const int width = m_nodeInventory->viewport()->width();
+    m_nodeInventory->setColumnHidden(5, width < 680);
+    m_nodeInventory->setColumnHidden(6, width < 820);
 }
 
 void MihomoPage::readRules(bool discard)
@@ -1203,6 +1561,7 @@ void MihomoPage::probe(bool ipCheck)
 {
     auto *output = ipCheck ? m_ipResult : m_testResult;
     const int port = m_state.value(u"port"_s).toInt();
+    const auto host = m_state.value(u"proxyHost"_s).toString(u"127.0.0.1"_s);
     const QUrl url(ipCheck ? u"https://www.cloudflare.com/cdn-cgi/trace"_s : m_testUrl->text().trimmed(), QUrl::StrictMode);
     if (!port || !url.isValid() || url.host().isEmpty() || (url.scheme() != u"http" && url.scheme() != u"https") || !url.userInfo().isEmpty()) {
         output->setText(i18nd("chengyu_proxy", "Enter a valid HTTP or HTTPS website URL."));
@@ -1213,7 +1572,7 @@ void MihomoPage::probe(bool ipCheck)
     m_ip->setEnabled(false);
     output->setText(i18nd("chengyu_proxy", "Testing through the Mihomo local proxy…"));
     auto *network = new QNetworkAccessManager(this);
-    network->setProxy(QNetworkProxy(QNetworkProxy::HttpProxy, u"127.0.0.1"_s, port));
+    network->setProxy(QNetworkProxy(QNetworkProxy::HttpProxy, host, port));
     QNetworkRequest request(url);
     request.setTransferTimeout(8500);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
@@ -1231,29 +1590,55 @@ void MihomoPage::probe(bool ipCheck)
     });
     connect(reply, &QNetworkReply::finished, this, [this, network, reply, elapsed, ipCheck, output] {
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto groups = m_state.value(u"groups"_s).toArray();
+        const auto inventory = m_state.value(u"nodes"_s).toArray();
+        QStringList route;
+        QSet<QString> visited;
+        auto routeName = defaultPolicy(m_state);
+        while (!routeName.isEmpty() && !visited.contains(routeName)) {
+            route.append(routeName);
+            visited.insert(routeName);
+            routeName = itemWith(groups, u"name"_s, routeName).value(u"now"_s).toString();
+        }
+        if (!route.isEmpty()) {
+            const auto node = itemWith(inventory, u"name"_s, route.last());
+            if (node.contains(u"alive"_s) && !node.value(u"alive"_s).toBool()) {
+                route.append(i18nd("chengyu_proxy", "unavailable"));
+            } else if (node.value(u"latency"_s).toInt() > 0) {
+                route.append(i18nd("chengyu_proxy", "%1 ms", node.value(u"latency"_s).toInt()));
+            }
+        }
+        const auto routeText = route.isEmpty() ? i18nd("chengyu_proxy", "route unavailable") : route.join(u" → "_s);
         QString result;
         if (ipCheck && status == 200 && reply->error() == QNetworkReply::NoError) {
             QString ip;
-            QString location;
+            QHash<QString, QString> fields;
             for (const auto &line : reply->readAll().split('\n')) {
-                if (line.startsWith("ip="))
-                    ip = QString::fromLatin1(line.sliced(3));
-                if (line.startsWith("loc="))
-                    location = QString::fromLatin1(line.sliced(4));
+                const auto separator = line.indexOf('=');
+                if (separator > 0) {
+                    fields.insert(QString::fromLatin1(line.left(separator)), QString::fromLatin1(line.sliced(separator + 1)).trimmed());
+                }
             }
+            ip = fields.value(u"ip"_s);
             const QHostAddress address(ip);
             if (address.isNull()) {
                 result = i18nd("chengyu_proxy", "The response did not contain a public IP.");
             } else {
                 const auto family = address.protocol() == QAbstractSocket::IPv6Protocol ? u"IPv6"_s : u"IPv4"_s;
-                result = i18nd("chengyu_proxy", "Public %1 %2 · Region %3", family, address.toString(), location.isEmpty() ? u"—"_s : location);
+                result = i18nd("chengyu_proxy", "Public %1 %2 · Region %3 · ASN %4 · Edge %5 · %6",
+                               family,
+                               address.toString(),
+                               fields.value(u"loc"_s, u"—"_s),
+                               fields.value(u"asn"_s, u"—"_s),
+                               fields.value(u"colo"_s, u"—"_s),
+                               fields.value(u"tls"_s, u"—"_s));
             }
         } else if (status) {
             result = i18nd("chengyu_proxy", "HTTP %1 · %2 ms through the Mihomo port", status, elapsed.elapsed());
         } else {
             result = i18nd("chengyu_proxy", "Connection failed through the Mihomo port.");
         }
-        output->setText(result);
+        output->setText(result + u'\n' + i18nd("chengyu_proxy", "Route · %1", routeText));
         m_testing = false;
         m_test->setEnabled(m_state.value(u"running"_s).toBool());
         m_ip->setEnabled(m_test->isEnabled());

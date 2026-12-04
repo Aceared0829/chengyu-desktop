@@ -1,10 +1,10 @@
 pkgname=chengyu-desktop
-pkgver=1.1.0preview.2
+pkgver=1.1.1
 pkgrel=1
 pkgdesc='Chengyu Wayland desktop and session (KWin and Plasma runtime)'
 arch=('x86_64')
 url='https://github.com/ChengYuLinux/chengyu-desktop'
-license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' 'MIT' 'BSD-2-Clause' 'BSD-3-Clause')
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' 'MIT' 'BSD-2-Clause' 'BSD-3-Clause' 'GPL-3.0-only')
 provides=('kwin=6.8.3' 'plasma-workspace=6.8.3' 'plasma-desktop=6.8.3')
 conflicts=('kwin' 'plasma-workspace' 'plasma-desktop')
 depends=(
@@ -33,8 +33,24 @@ makedepends=('cmake' 'ninja' 'pkgconf' 'extra-cmake-modules' 'qcoro' 'plasma-way
              'wayland-protocols' 'vulkan-headers' 'xorgproto')
 optdepends=('sddm: display manager' 'power-profiles-daemon: energy profiles' 'cachyos-wallpapers: wallpapers'
             'whitesur-cursor-theme-git: pointer theme' 'plasma-pa: audio controls' 'plasma-nm: network controls'
-            'bluedevil: Bluetooth controls' 'kscreen: display configuration' 'mihomo: managed proxy engine')
+            'bluedevil: Bluetooth controls' 'kscreen: display configuration')
 options=('!lto' '!debug')
+
+# Pin the proxy engine and databases so clean installs are self-contained.
+_mihomo_version=v1.19.34
+_geodata=https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/b1c616a56980f95ff38f7a87f632a20e2811c1ca
+source=("$_geodata/geoip.metadb" "$_geodata/geoip.dat" "$_geodata/geosite.dat" "$_geodata/GeoLite2-ASN.mmdb"
+        'meta-rules-dat-LICENSE::https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/4178770badecb1b349fbcd62c737e0d7a2079729/LICENSE'
+        "https://github.com/MetaCubeX/mihomo/releases/download/$_mihomo_version/mihomo-linux-amd64-$_mihomo_version.gz"
+        'mihomo-LICENSE::https://raw.githubusercontent.com/MetaCubeX/mihomo/v1.19.34/LICENSE')
+sha256sums=('fd85e0deff7bd11d984a95062f13a02552c0349a1f3a9b245e71160ab3598367'
+            '9dc8e7de8db8300ce27b606f4a30632265713d2f33bcc568c0d2c44c825c8687'
+            'b17bad0a2b2a46d9cab7de45327a73e81aca9e362faf7c44c1430704acba86e3'
+            'cb8dcc465b4a1e90940520c74ed87972ea962e390580912bfe4aa94bc82cf1d0'
+            '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986'
+            '223fab877e5795ce780ba39902e5f0b1113c1256ae244a7160f1165e017e9ccc'
+            '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986')
+noextract=(geoip.metadb geoip.dat geosite.dat GeoLite2-ASN.mmdb mihomo-linux-amd64-$_mihomo_version.gz)
 
 _project=${CHENGYU_SOURCE_DIR:-"$startdir/../.."}
 _chengyu_prefix=/opt/chengyu-desktop
@@ -94,6 +110,16 @@ package() {
     local brightness_qml=org/kde/plasma/private/brightnesscontrolplugin
     local component shortcut
     cp -a "$srcdir/stage/." "$pkgdir/"
+    local geodata="$pkgdir/usr/share/chengyu/proxy-geodata"
+    install -Dm644 "$srcdir/geoip.metadb" "$geodata/geoip.metadb"
+    install -Dm644 "$srcdir/geoip.dat" "$geodata/GeoIP.dat"
+    install -Dm644 "$srcdir/geosite.dat" "$geodata/GeoSite.dat"
+    install -Dm644 "$srcdir/GeoLite2-ASN.mmdb" "$geodata/ASN.mmdb"
+    install -Dm644 "$srcdir/meta-rules-dat-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/meta-rules-dat/LICENSE"
+    install -Dm644 "$srcdir/mihomo-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/mihomo/LICENSE"
+    install -d "$pkgdir/usr/lib"
+    gzip -dc "$srcdir/mihomo-linux-amd64-$_mihomo_version.gz" > "$pkgdir/usr/lib/chengyu-mihomo"
+    chmod 755 "$pkgdir/usr/lib/chengyu-mihomo"
     # Expose one desktop session while still providing the upstream ABI to service packages.
     rm -f "$pkgdir/usr/share/wayland-sessions/plasma.desktop"
     bash "$_project/scripts/install-defaults.sh" "$target"

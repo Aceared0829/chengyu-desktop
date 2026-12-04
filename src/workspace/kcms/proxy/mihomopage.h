@@ -15,6 +15,7 @@ class QPlainTextEdit;
 class QPushButton;
 class QResizeEvent;
 class QSplitter;
+class QSpinBox;
 class QTabBar;
 class QStackedWidget;
 class QTableWidget;
@@ -28,8 +29,16 @@ class MihomoPage : public QWidget
 public:
     explicit MihomoPage(QWidget *parent);
     void setSelected(bool selected, bool applied);
-    QString stopForModeChange();
+    bool hasPortChanges() const;
+    bool canApplyPorts() const;
+    void resetPortDraft();
+    QString applyPorts();
+    QString stopForModeChange(bool &wasRunning);
+    QString restartAfterFailedModeChange();
     static QVariantMap previousDesktopProxy();
+
+Q_SIGNALS:
+    void portStateChanged();
 
 private Q_SLOTS:
     void refresh();
@@ -48,6 +57,9 @@ private:
     void updateState(const QJsonObject &state);
     void updateMetrics(const QJsonObject &metrics);
     void updateGroups();
+    void updateNodeInventoryDetails();
+    void updateNodeTableColumns();
+    void updateNetworkControls(const QJsonObject &network);
     void readRules(bool discard = false);
     void probe(bool ipCheck);
     bool writable() const;
@@ -66,24 +78,32 @@ private:
     QLabel *m_downloaded;
     QLabel *m_trafficDetails;
     MihomoTrafficChart *m_chart;
-    QBoxLayout *m_takeoverControls = nullptr;
     QCheckBox *m_systemProxy;
     QLabel *m_systemProxyHint;
+    QCheckBox *m_startOnLogin;
     QCheckBox *m_tun;
     QLabel *m_tunHint;
     QComboBox *m_mode;
+    QBoxLayout *m_portFields = nullptr;
+    QSpinBox *m_proxyPort;
+    QSpinBox *m_httpPort;
+    QSpinBox *m_socksPort;
     QPushButton *m_start;
     QPushButton *m_import;
     QPushButton *m_local;
     QPushButton *m_activate;
     QPushButton *m_refreshProfile;
+    QPushButton *m_deleteProfile;
     QComboBox *m_profiles;
     QComboBox *m_groups;
     QComboBox *m_nodes;
     QLabel *m_nodeCount;
+    QLabel *m_nodeDetails;
+    QLabel *m_nodeTestStatus;
     QTableWidget *m_nodeInventory;
     QPushButton *m_select;
     QPushButton *m_startForNodes;
+    QPushButton *m_testAllNodes;
     QLabel *m_chain;
     QLabel *m_rulesPath;
     QLabel *m_rulesStatus;
@@ -107,6 +127,7 @@ private:
     QString m_callError;
     QString m_notice;
     qsizetype m_importCount = -1;
+    qsizetype m_deleteCount = -1;
     bool m_openNodesAfterImport = false;
     bool m_selected = false;
     bool m_applied = false;
@@ -115,4 +136,5 @@ private:
     bool m_readingMetrics = false;
     bool m_testing = false;
     bool m_ruleConflict = false;
+    bool m_networkDirty = false;
 };

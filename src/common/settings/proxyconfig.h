@@ -7,12 +7,25 @@
 #include <KProtocolManager>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QRegularExpression>
 #include <QVariantMap>
 
 namespace Chengyu
 {
 inline const QString proxyConfigFile = QStringLiteral("kioslaverc");
 inline const QString proxyConfigGroup = QStringLiteral("Proxy Settings");
+
+inline bool managedProxyMode()
+{
+    const KConfig config(QStringLiteral("chengyuproxyrc"), KConfig::NoGlobals);
+    return config.group(QStringLiteral("Proxy")).readEntry(QStringLiteral("Managed"), false);
+}
+
+inline QString proxyEndpointUrl(QString stored)
+{
+    static const QRegularExpression port(QStringLiteral(" (\\d+)$"));
+    return stored.replace(port, QStringLiteral(":\\1"));
+}
 
 inline const QVariantMap proxyDefaults{
     {QStringLiteral("ProxyType"), 0},
