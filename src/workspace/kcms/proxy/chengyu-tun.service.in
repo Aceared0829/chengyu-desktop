@@ -1,0 +1,21 @@
+[Unit]
+Description=Chengyu TUN interface and routing helper
+After=dbus.service
+
+[Service]
+Type=dbus
+BusName=org.chengyu.ProxyTun
+ExecStart=@KDE_INSTALL_FULL_LIBEXECDIR@/chengyu-tun-helper
+ExecStopPost=@KDE_INSTALL_FULL_LIBEXECDIR@/chengyu-tun-helper --cleanup
+RuntimeDirectory=chengyu-tun
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+UMask=0077
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+DevicePolicy=closed
+DeviceAllow=/dev/net/tun rw

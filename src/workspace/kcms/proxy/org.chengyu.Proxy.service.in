@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.chengyu.Proxy
+Exec=@KDE_INSTALL_FULL_LIBEXECDIR@/chengyu-proxy-service
+SystemdService=chengyu-proxy.service

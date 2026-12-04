@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Chengyu Proxy
+Comment=Activate the managed proxy background service for this session
+Exec="@KDE_INSTALL_FULL_LIBEXECDIR@/chengyu-proxy-service" --login
+Icon=preferences-system-network-proxy
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel

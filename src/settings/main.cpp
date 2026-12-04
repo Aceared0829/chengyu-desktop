@@ -63,7 +63,7 @@ int main(int argc, char *argv[])
         // About data
         aboutData = KAboutData(QStringLiteral("kinfocenter"),
                                i18n("Info Center"),
-                               QStringLiteral(PROJECT_VERSION),
+                               QStringLiteral(CHENGYU_DESKTOP_VERSION),
                                i18n("Centralized and convenient overview of system information."),
                                KAboutLicense::GPL,
                                i18n("(c) 2009, Ben Cooksley"));
@@ -74,7 +74,7 @@ int main(int argc, char *argv[])
     } else {
         aboutData = KAboutData(QStringLiteral("systemsettings"),
                                i18n("System Settings"),
-                               QStringLiteral(PROJECT_VERSION),
+                               QStringLiteral(CHENGYU_DESKTOP_VERSION),
                                i18n("Central configuration center by KDE."),
                                KAboutLicense::GPL,
                                i18n("(c) 2009, Ben Cooksley"));

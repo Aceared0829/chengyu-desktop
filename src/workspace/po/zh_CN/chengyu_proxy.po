@@ -1,6 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Chengyu Desktop\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 16:43+0800\n"
 "PO-Revision-Date: 2026-12-01 00:00+0800\n"
 "Last-Translator: Chengyu Desktop contributors\n"
 "Language-Team: Chinese (Simplified)\n"
@@ -9,65 +11,885 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "No proxy"
-msgstr "不使用代理"
+#: src/workspace/kcms/proxy/mihomopage.cpp:1249
+msgid " · %1 ms"
+msgstr " · %1 毫秒"
 
-msgid "Manual proxy"
-msgstr "手动配置代理"
+#: src/workspace/kcms/proxy/mihomopage.cpp:1247
+msgid " · Unavailable"
+msgstr " · 不可用"
 
-msgid "Proxy auto-configuration URL"
-msgstr "代理自动配置 URL"
+#: src/workspace/kcms/proxy/mihomopage.cpp:1295
+msgid ""
+"%1\n"
+"%2"
+msgstr ""
+"%1\n"
+"%2"
 
-msgid "Auto-detect proxy settings"
-msgstr "自动检测代理配置"
+#: src/workspace/kcms/proxy/mihomopage.cpp:1053
+msgid "%1 (active)"
+msgstr "%1（当前）"
 
-msgid "Use proxy environment variables"
-msgstr "使用代理环境变量"
+#: src/workspace/kcms/proxy/mihomopage.cpp:1358
+msgid "%1 active connections"
+msgstr "%1 个活跃连接"
 
-msgid "Proxy mode:"
-msgstr "代理模式："
+#: src/workspace/kcms/proxy/mihomopage.cpp:1349
+msgid "%1 active connections · CPU %2 · Memory %3"
+msgstr "%1 个活跃连接 · CPU %2 · 内存 %3"
 
-msgid "Proxy auto-configuration URL:"
-msgstr "代理自动配置 URL："
+#: src/workspace/kcms/proxy/mihomopage.cpp:1165
+#: src/workspace/kcms/proxy/mihomopage.cpp:1182
+#: src/workspace/kcms/proxy/mihomopage.cpp:1279
+#: src/workspace/kcms/proxy/mihomopage.cpp:1433
+msgid "%1 ms"
+msgstr "%1 毫秒"
 
-msgid "HTTP proxy:"
-msgstr "HTTP 代理："
+#: src/workspace/kcms/proxy/mihomopage.cpp:1166
+msgid "%1 · %2"
+msgstr "%1 · %2"
 
-msgid "HTTPS proxy:"
-msgstr "HTTPS 代理："
+#: src/workspace/kcms/proxy/mihomopage.cpp:1204
+msgid "%1 · current"
+msgstr "%1 · 当前"
 
-msgid "FTP proxy:"
-msgstr "FTP 代理："
+#: src/workspace/kcms/proxy/mihomopage.cpp:94
+#: src/workspace/kcms/proxy/mihomopage.cpp:1339
+msgid "%1/s"
+msgstr "%1/s"
 
-msgid "SOCKS proxy:"
-msgstr "SOCKS 代理："
+#: src/workspace/kcms/proxy/mihomopage.cpp:684
+msgid "Activate"
+msgstr "启用"
 
-msgid "Exceptions:"
-msgstr "例外地址："
+#: src/workspace/kcms/proxy/mihomopage.cpp:567
+msgid "Active subscription"
+msgstr "当前订阅"
 
+#: src/workspace/kcms/proxy/mihomopage.cpp:1038
+msgid "Active subscription · %1"
+msgstr "当前订阅 · %1"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:494
+msgid "Apply this configuration method to manage Mihomo."
+msgstr "点击「应用」后可管理 Mihomo。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:607
+msgid "At login · System proxy"
+msgstr "登录时 · 系统代理"
+
+#: src/workspace/kcms/proxy/proxy.cpp:249
 msgid "Auto Detect"
 msgstr "自动检测"
 
-msgid "Use the HTTP proxy for all protocols"
-msgstr "所有协议使用同一个 HTTP 代理"
+#: src/workspace/kcms/proxy/proxy.cpp:121
+msgid "Auto-detect proxy settings"
+msgstr "自动检测代理配置"
 
-msgid "Use proxy settings only for addresses in the exceptions list"
-msgstr "仅对例外列表中的地址使用代理"
+#: src/workspace/kcms/proxy/mihomopage.cpp:1179
+msgid "Available"
+msgstr "可用"
 
+#: src/workspace/kcms/proxy/mihomopage.cpp:1019
+msgid "Can take over after the other local proxy stops."
+msgstr "另一项本机代理停止后可接管。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:929
+msgid "Check Public IP"
+msgstr "检测出口 IP"
+
+#: src/workspace/kcms/proxy/proxy.cpp:117
+msgid "Configuration method:"
+msgstr "配置方式："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1464
+msgid "Connection failed through the Mihomo port."
+msgstr "通过 Mihomo 端口连接失败。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:447
+#: src/workspace/kcms/proxy/mihomopage.cpp:625
+msgid "Connections"
+msgstr "连接"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1343
+#: src/workspace/kcms/proxy/mihomopage.cpp:1344
+msgid "Core total %1"
+msgstr "本次累计 %1"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:962
+msgid "Could not contact the Mihomo service."
+msgstr "无法连接 Mihomo 服务。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:537
+msgid "Could not stop the Mihomo service."
+msgstr "无法停止 Mihomo 服务。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:778
+msgid "Current path:"
+msgstr "当前路径："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:836
+msgid "Custom Mihomo rules file"
+msgstr "Mihomo 自定义规则文件"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1254
+msgid "Default path: %1"
+msgstr "默认路径：%1"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:686
+msgid "Delete"
+msgstr "删除"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:752
+msgid "Delete Subscription"
+msgstr "删除订阅"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:751
+msgid "Delete “%1” and its saved private files?"
+msgstr "要删除“%1”及其保存的私有文件吗？"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:750
+msgid ""
+"Delete “%1”?\n"
+"\n"
+"It is the active subscription. Mihomo, TUN and the system proxy will stop "
+"before its private files are removed."
+msgstr ""
+"要删除“%1”吗？\n"
+"\n"
+"这是当前订阅。删除其私有文件前，Mihomo、TUN 和系统代理都会停止。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:884
+msgid "Destination"
+msgstr "目标地址"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:448
+msgid "Diagnostics"
+msgstr "诊断"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:613
+msgid "Direct"
+msgstr "直连"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:885
+msgid "Download"
+msgstr "下载"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:641
+msgid "Download · solid line"
+msgstr "下载 · 实线"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1099
+msgid "Downloading and checking the subscription…"
+msgstr "正在下载并校验订阅…"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:839
+msgid "Effective Rule"
+msgstr "生效规则"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:843
+msgid "Effective Rules"
+msgstr "生效规则"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:605
+msgid "Enable the system proxy when the session starts"
+msgstr "登录会话启动时启用系统代理"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1032
+msgid "Uses the protected Chengyu TUN service in the active desktop session."
+msgstr "当前活动桌面会话通过受保护的澄屿 TUN 服务工作。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1392
+msgid "Enter a valid HTTP or HTTPS website URL."
+msgstr "请输入有效的 HTTP 或 HTTPS 网站地址。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:457
+msgid ""
+"Enter a valid proxy server, script URL or environment variable before "
+"applying."
+msgstr "请输入有效的代理地址、脚本 URL 或环境变量名。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:237
+msgid "Exceptions:"
+msgstr "例外地址："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:388
+msgid "Expires · %1 · %2 days remaining"
+msgstr "到期 · %1 · 剩余 %2 天"
+
+#: src/workspace/kcms/proxy/proxy.cpp:236
+msgid "FTP proxy:"
+msgstr "FTP 代理："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1021
+msgid "For apps using desktop proxy settings"
+msgstr "供遵循桌面代理设置的应用使用"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:612
+msgid "Global"
+msgstr "全局"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1462
+msgid "HTTP %1 · %2 ms through the Mihomo port"
+msgstr "经 Mihomo 端口 · HTTP %1 · %2 毫秒"
+
+#: src/workspace/kcms/proxy/proxy.cpp:235
+msgid "HTTP proxy:"
+msgstr "HTTP 代理："
+
+#: src/workspace/kcms/proxy/proxy.cpp:235
+msgid "HTTPS proxy:"
+msgstr "HTTPS 代理："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:623
+msgid "IP and website tests"
+msgstr "出口 IP 与网站测试"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:682
+msgid "Import Link…"
+msgstr "导入链接…"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:731
+msgid "Import Mihomo Configuration"
+msgstr "导入 Mihomo 配置"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:702
+msgid "Import Subscription"
+msgstr "导入订阅"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:683
+msgid "Import YAML…"
+msgstr "导入 YAML…"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1138
+msgid "Import a subscription to create its rules.yaml file."
+msgstr "导入订阅后将创建对应的 rules.yaml。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:714
+msgid "Import and Use"
+msgstr "导入并使用"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:789
+msgid "Latency"
+msgstr "延迟"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:622
+msgid "Live traffic"
+msgstr "实时流量"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1221
+msgid "Loaded nodes · %1 · %2 available or untested"
+msgstr "已加载节点 · %1 · %2 个可用或未测试"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:393
+msgid "Loaded · %1 nodes · %2 rules"
+msgstr "已加载 · %1 个节点 · %2 条规则"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:926
+msgid "Look up the public IP and region of the current route."
+msgstr "查询当前分流路径的公网 IP 与地区。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:572
+msgid "Manage"
+msgstr "管理"
+
+#: src/workspace/kcms/proxy/proxy.cpp:123
+msgid "Manual configuration:"
+msgstr "手动配置："
+
+#: src/workspace/kcms/proxy/proxy.cpp:116
+msgid "Manual proxy"
+msgstr "手动配置代理"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1009
+msgid "Mihomo executable not found"
+msgstr "找不到 Mihomo 可执行文件"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1093
+msgid ""
+"Mihomo timed out while checking the configuration. Check connectivity to its "
+"GeoIP and GeoSite download sources."
+msgstr "Mihomo 校验配置超时，请检查 GeoIP 和 GeoSite 下载源是否可达。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1025
+msgid "Mihomo will start on port 7897 and enable the system proxy after login."
+msgstr "登录后启动 Mihomo（端口 7897），并启用系统代理。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1348
+#: src/workspace/kcms/proxy/mihomopage.cpp:1356
+msgid "No live connection data"
+msgstr "暂无实时连接数据"
+
+#: src/workspace/kcms/proxy/proxy.cpp:114
+msgid "No proxy"
+msgstr "不使用代理"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1037
+msgid "No subscription imported"
+msgstr "尚未导入订阅"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:788
+msgid "Node"
+msgstr "节点"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:776
+msgid "Node:"
+msgstr "节点："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:444
+msgid "Nodes"
+msgstr "节点"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:852
+msgid "Open File Location"
+msgstr "打开文件位置"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:885
+msgid "Outbound Path"
+msgstr "出站路径"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:924
+msgid "Outbound address"
+msgstr "出口地址"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:443
+msgid "Overview"
+msgstr "总览"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:775
+msgid "Policy group:"
+msgstr "策略组："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:790
+msgid "Policy groups"
+msgstr "所属策略组"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:788
+#: src/workspace/kcms/proxy/mihomopage.cpp:884
+msgid "Protocol"
+msgstr "协议"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1288
+msgid ""
+"Protocol · %1 · Latency · %2 · UDP · %3 · Provider · %4 · Policy groups · %5"
+msgstr "协议 · %1 · 延迟 · %2 · UDP · %3 · 来源 · %4 · 所属策略组 · %5"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:789
+msgid "Provider"
+msgstr "来源"
+
+#: src/workspace/kcms/proxy/proxy.cpp:120
+msgid "Proxy auto-configuration URL"
+msgstr "代理自动配置 URL"
+
+#: src/workspace/kcms/proxy/proxy.cpp:134
+msgid "Proxy auto-configuration URL:"
+msgstr "代理自动配置 URL："
+
+#: src/workspace/kcms/proxy/proxy.cpp:119
+msgid "Proxy server addresses"
+msgstr "代理服务器地址"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1453
+msgid "Public %1 %2 · Region %3 · ASN %4 · Edge %5 · %6"
+msgstr "公网 %1 %2 · 地区 %3 · ASN %4 · 边缘节点 %5 · %6"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:67
+msgid "Recent upload and download rates"
+msgstr "近期上传和下载速度"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:851
+msgid "Reload File"
+msgstr "重新读取文件"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1466
+msgid "Route · %1"
+msgstr "路径 · %1"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:614
+#: src/workspace/kcms/proxy/mihomopage.cpp:616
+msgid "Routing mode"
+msgstr "分流模式"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:611
+#: src/workspace/kcms/proxy/mihomopage.cpp:884
+msgid "Rule"
+msgstr "规则"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:446
+msgid "Rules"
+msgstr "规则"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1007
+msgid "Running · %1 · Port %2"
+msgstr "运行中 · %1 · 端口 %2"
+
+#: src/workspace/kcms/proxy/proxy.cpp:236
+msgid "SOCKS proxy:"
+msgstr "SOCKS 代理："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:850
+msgid "Save Rules"
+msgstr "保存规则"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:771
+msgid "Select Node"
+msgstr "选择节点"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:912
+msgid "Send an HTTP request through Mihomo and measure the response time."
+msgstr "通过 Mihomo 发起 HTTP 请求，查看状态码和响应耗时。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:708
+msgid "Show subscription link"
+msgstr "显示订阅链接"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1357
+msgid "Showing %1 of %2 active connections"
+msgstr "显示 %1 条活跃连接，共 %2 条"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:369
+msgid "Source · %1"
+msgstr "来源 · %1"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:369
+msgid "Source · Local YAML"
+msgstr "来源 · 本地 YAML"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1011
+msgid "Start"
+msgstr "启动"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1026
+msgid "Start Mihomo manually after login."
+msgstr "登录后手动启动 Mihomo。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:772
+msgid "Start Mihomo to load nodes"
+msgstr "启动 Mihomo 并加载节点"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:788
+msgid "Status"
+msgstr "状态"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1011
+msgid "Stop"
+msgstr "停止"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1008
+msgid "Stopped"
+msgstr "已停止"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:709
+msgid "Subscription URL:"
+msgstr "订阅链接："
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1088
+msgid "Subscription deleted."
+msgstr "订阅已删除。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1097
+msgid "Subscription saved, but Mihomo could not activate it: %1"
+msgstr "订阅已保存，但 Mihomo 启用失败：%1"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1078
+msgid "Subscription saved."
+msgstr "订阅已保存。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:445
+#: src/workspace/kcms/proxy/mihomopage.cpp:688
+msgid "Subscriptions"
+msgstr "订阅"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1196
+#: src/workspace/kcms/proxy/mihomopage.cpp:1281
+msgid "Supported"
+msgstr "支持"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:600
+#: src/workspace/kcms/proxy/mihomopage.cpp:602
+msgid "System proxy"
+msgstr "系统代理"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:839
+msgid "Target"
+msgstr "目标"
+
+#: src/workspace/kcms/proxy/proxy.cpp:145
+msgid "Test HTTPS Connection"
+msgstr "测试 HTTPS 连接"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:910
+msgid "Test Website"
+msgstr "测试网站"
+
+#: src/workspace/kcms/proxy/proxy.cpp:453
+msgid "Test a direct or proxy HTTPS request without applying the draft."
+msgstr "直接测试当前配置的 HTTPS 请求，无需先应用。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:405
+msgid "Testing the HTTPS connection…"
+msgstr "正在测试 HTTPS 连接…"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1398
+msgid "Testing through the Mihomo local proxy…"
+msgstr "正在通过 Mihomo 本地代理测试…"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1033
+msgid "The Chengyu TUN system service is missing."
+msgstr "缺少 Chengyu TUN 系统服务。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:418
+msgid "The HTTPS connection failed."
+msgstr "HTTPS 连接失败。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:417
+msgid "The HTTPS connection succeeded."
+msgstr "HTTPS 连接成功。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:980
+msgid "The Mihomo background service is unavailable."
+msgstr "Mihomo 后台服务不可用。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1020
+msgid "The desktop already uses another proxy."
+msgstr "桌面当前已配置其他代理。"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1140
+msgid ""
+"The file changed on disk while you were editing it. Reload the file to use "
+"the disk version."
+msgstr "编辑期间磁盘上的文件已更改。重新读取文件可使用磁盘版本。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:175
+#: src/workspace/kcms/proxy/proxy.cpp:193
+#: src/workspace/kcms/proxy/proxy.cpp:198
 msgid "The proxy settings could not be saved."
 msgstr "无法保存代理设置。"
 
+#: src/workspace/kcms/proxy/mihomopage.cpp:1450
+msgid "The response did not contain a public IP."
+msgstr "响应中没有公网 IP。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:459
+msgid "There are unapplied proxy changes."
+msgstr "代理设置有尚未应用的更改。"
+
+#: src/workspace/kcms/proxy/proxy.cpp:463
 msgid "These settings apply to applications that use KDE network settings."
 msgstr "此设置对使用 KDE 网络配置的应用生效。"
 
-msgid "Enter a valid proxy server, script URL or environment variable before applying."
-msgstr "请输入有效的代理地址、脚本 URL 或环境变量名。"
+#: src/workspace/kcms/proxy/proxy.cpp:454
+msgid ""
+"This test needs a direct connection or a supported HTTPS or SOCKS proxy. PAC "
+"and auto-detect are used after applying."
+msgstr "测试需要直连或支持的 HTTPS、SOCKS 代理。PAC 和自动检测在应用后生效。"
 
-msgid "Proxy changes are in effect for this preview. Apply to keep them."
-msgstr "代理已临时生效。点击「应用」保存。"
+#: src/workspace/kcms/proxy/mihomopage.cpp:379
+msgid "Traffic · %1 of %2 used (%3%) · %4 remaining"
+msgstr "流量 · 已用 %1 / %2（%3%）· 剩余 %4"
 
-msgid "The proxy configuration could not be previewed."
-msgstr "无法预览代理设置。"
+#: src/workspace/kcms/proxy/mihomopage.cpp:789
+msgid "UDP"
+msgstr "UDP"
 
-msgid "There are unapplied proxy changes."
-msgstr "代理设置有尚未应用的更改。"
+#: src/workspace/kcms/proxy/mihomopage.cpp:1164
+#: src/workspace/kcms/proxy/mihomopage.cpp:1179
+msgid "Unavailable"
+msgstr "不可用"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1180
+#: src/workspace/kcms/proxy/mihomopage.cpp:1197
+#: src/workspace/kcms/proxy/mihomopage.cpp:1282
+msgid "Unknown"
+msgstr "未知"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1196
+#: src/workspace/kcms/proxy/mihomopage.cpp:1281
+msgid "Unsupported"
+msgstr "不支持"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1165
+#: src/workspace/kcms/proxy/mihomopage.cpp:1182
+#: src/workspace/kcms/proxy/mihomopage.cpp:1279
+msgid "Untested"
+msgstr "未测试"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:685
+msgid "Update"
+msgstr "更新"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:372
+msgid "Updated · %1"
+msgstr "更新于 %1"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:885
+msgid "Upload"
+msgstr "上传"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:642
+msgid "Upload · dashed line"
+msgstr "上传 · 虚线"
+
+#: src/workspace/kcms/proxy/proxy.cpp:115
+msgid "Use Mihomo"
+msgstr "使用 Mihomo"
+
+#: src/workspace/kcms/proxy/proxy.cpp:122
+msgid "Use proxy environment variables"
+msgstr "使用代理环境变量"
+
+#: src/workspace/kcms/proxy/proxy.cpp:272
+msgid "Use proxy settings only for addresses in the exceptions list"
+msgstr "仅对例外列表中的地址使用代理"
+
+#: src/workspace/kcms/proxy/proxy.cpp:264
+msgid "Use the HTTP proxy for all protocols"
+msgstr "所有协议使用同一个 HTTP 代理"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1031
+msgid "Virtual interface active"
+msgstr "虚拟网卡已开启"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:595
+msgid "Virtual network interface"
+msgstr "虚拟网卡"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:597
+msgid "Virtual network interface · TUN"
+msgstr "虚拟网卡 · TUN"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:909
+msgid "Website URL"
+msgstr "网站地址"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:906
+msgid "Website connectivity"
+msgstr "网站连通性"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1100
+msgid "Working…"
+msgstr "正在处理…"
+
+msgid "Allow LAN connections:"
+msgstr "允许局域网连接："
+
+msgid "Allow Mihomo to resolve and connect through IPv6."
+msgstr "允许 Mihomo 通过 IPv6 解析和建立连接。"
+
+msgid "Allow other devices on the local network to use this proxy listener."
+msgstr "允许局域网内的其他设备使用此代理监听端口。"
+
+msgid "Apply Network Settings"
+msgstr "应用网络设置"
+
+msgid "Comma-separated hosts, domains, IP addresses and CIDR ranges that should not use the system proxy."
+msgstr "以逗号分隔不使用系统代理的主机、域名、IP 地址和 CIDR 网段。"
+
+msgid "Every node latency test uses this URL."
+msgstr "所有节点延迟测试都会使用此网址。"
+
+msgid "Adds an HTTP-only listener when enabled."
+msgstr "开启后增加一个仅提供 HTTP 协议的监听端口。"
+
+msgid "Adds a SOCKS5-only listener when enabled."
+msgstr "开启后增加一个仅提供 SOCKS5 协议的监听端口。"
+
+msgid "Advanced Mihomo options are unavailable."
+msgstr "高级 Mihomo 选项当前不可用。"
+
+msgid "Advanced Mihomo overrides · %1 · DNS, sniffer, groups and other top-level options"
+msgstr "高级 Mihomo 覆盖 · %1 · DNS、嗅探、策略组及其他顶层选项"
+
+msgid "Advanced YAML"
+msgstr "高级 YAML"
+
+msgid "How long each node may take before it is shown as timed out."
+msgstr "每个节点在显示为超时前允许等待的最长时间。"
+
+msgid "IPv6:"
+msgstr "IPv6："
+
+msgid "Import a subscription to create the shared proxy settings file."
+msgstr "导入订阅后即可创建共享代理设置文件。"
+
+msgid "Last tested · %1"
+msgstr "上次测试 · %1"
+
+msgid "Latency test URL:"
+msgstr "延迟测试网址："
+
+msgid "Latency test timeout:"
+msgstr "延迟测试超时："
+
+msgid "Latency updated · %1 nodes"
+msgstr "延迟已更新 · %1 个节点"
+
+msgid "Listen address:"
+msgstr "监听地址："
+
+msgid "Listening and routing settings are synchronized with the text file."
+msgstr "监听与路由设置已和文本配置同步。"
+
+msgid "Mihomo accepts HTTP and SOCKS5 through this shared port."
+msgstr "Mihomo 通过这个共享端口同时提供 HTTP 和 SOCKS5 服务。"
+
+msgid "Mihomo will start on port %1 and enable the system proxy after login."
+msgstr "登录后 Mihomo 将使用端口 %1 启动并启用系统代理。"
+
+msgid "Mixed proxy port:"
+msgstr "混合代理端口："
+
+msgid "Separate HTTP port:"
+msgstr "独立 HTTP 端口："
+
+msgid "Separate SOCKS port:"
+msgstr "独立 SOCKS 端口："
+
+msgid "Network changes are not applied yet."
+msgstr "网络设置尚未应用。"
+
+msgid "Network controls"
+msgstr "网络控制"
+
+msgid "Open Settings"
+msgstr "打开设置"
+
+msgid "Shared text configuration · %1 · external edits apply automatically"
+msgstr "共享文本配置 · %1 · 外部修改会自动生效"
+
+msgid "System proxy bypass:"
+msgstr "系统代理例外："
+
+msgid "System · kernel stack"
+msgstr "系统 · 内核栈"
+
+msgid "TUN stack:"
+msgstr "TUN 栈："
+
+msgid "Test All Nodes"
+msgstr "测试全部节点"
+
+msgid "Testing · %1 / %2"
+msgstr "正在测试 · %1 / %2"
+
+msgid "Tests every loaded node in parallel."
+msgstr "并行测试所有已加载节点。"
+
+msgid "Timeout"
+msgstr "超时"
+
+msgid "Use 127.0.0.1 for this computer, or a local interface address for LAN access."
+msgstr "仅供本机使用请填 127.0.0.1；需要局域网访问时填写本机接口地址。"
+
+msgid "gVisor · isolated stack"
+msgstr "gVisor · 隔离栈"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1436
+msgid "route unavailable"
+msgstr "路径不可用"
+
+#: src/workspace/kcms/proxy/mihomopage.cpp:1431
+msgid "unavailable"
+msgstr "不可用"
+
+#~ msgid "Proxy mode:"
+#~ msgstr "代理模式："
+
+#~ msgid "Proxy changes are in effect for this preview. Apply to keep them."
+#~ msgstr "代理已临时生效。点击「应用」保存。"
+
+#~ msgid "The proxy configuration could not be previewed."
+#~ msgstr "无法预览代理设置。"
+
+#~ msgid "Connection and Routing"
+#~ msgstr "连接与分流"
+
+#~ msgid "Subscription and Traffic"
+#~ msgstr "订阅与流量"
+
+#~ msgid "Core:"
+#~ msgstr "内核："
+
+#~ msgid "Use the local Mihomo port for desktop applications"
+#~ msgstr "让遵循桌面代理设置的应用使用 Mihomo"
+
+#~ msgid "System proxy:"
+#~ msgstr "系统代理："
+
+#~ msgid "The TUN system service is unavailable in this build."
+#~ msgstr "此版本尚未提供 TUN 系统服务。"
+
+#~ msgid "Routing:"
+#~ msgstr "分流模式："
+
+#~ msgid "Active subscription:"
+#~ msgstr "当前订阅："
+
+#~ msgid "Current selection:"
+#~ msgstr "当前策略链："
+
+#~ msgid "Traffic:"
+#~ msgstr "流量："
+
+#~ msgid "Name (optional):"
+#~ msgstr "名称（可选）："
+
+#~ msgid "Expires %1"
+#~ msgstr "到期时间 %1"
+
+#~ msgid "Subscription usage %1 / %2"
+#~ msgstr "订阅已用 %1 / %2"
+
+#~ msgid ""
+#~ "↑ %1   ↓ %2\n"
+#~ "Uploaded %3 · Downloaded %4 · Core memory %5"
+#~ msgstr ""
+#~ "↑ %1   ↓ %2\n"
+#~ "已上传 %3 · 已下载 %4 · 内核内存 %5"
+
+#~ msgid "%1 active connections · Core CPU %2"
+#~ msgstr "%1 个活跃连接 · 内核 CPU %2"
+
+#~ msgid "Route this user's applications through the virtual network interface"
+#~ msgstr "通过虚拟网卡接管当前用户的应用流量"
+
+#~ msgid "Current group"
+#~ msgstr "当前策略组"
+
+#~ msgid "Member"
+#~ msgstr "组内成员"
+
+msgid "Launch at login"
+msgstr "登录时启动"
+
+msgid "Start Mihomo automatically after signing in."
+msgstr "登录桌面后自动启动 Mihomo。"
+
+msgid "Active for apps using system proxy settings."
+msgstr "已对遵循系统代理设置的应用生效。"
+
+msgid "For apps using desktop proxy settings."
+msgstr "供遵循系统代理设置的应用使用。"
+
+msgid "On · currently inactive"
+msgstr "已设为开启 · 当前未生效"
+
+msgid "Routes traffic from apps through Mihomo."
+msgstr "将应用流量交给 Mihomo 处理。"
+
+msgid "Proxy ports"
+msgstr "代理端口"
+
+msgid "Set an optional port to 0 to turn it off."
+msgstr "独立端口填 0 即可关闭。"
+
+msgid "Apply Ports"
+msgstr "应用端口"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "The previous configuration method could not be restored."
+msgstr "无法恢复先前的代理配置方式。"
