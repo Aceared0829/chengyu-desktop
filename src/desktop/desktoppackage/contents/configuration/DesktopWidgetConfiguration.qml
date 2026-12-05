@@ -18,6 +18,7 @@ Item {
     property bool pageUnavailable: false
     property bool saveRejected: false
     property bool shortcutRejected: false
+    property bool nativeSettingsLocked: false
     property bool initializedPreview: false
     property bool rebasingConfigFields: false
     property color surfaceColor: Kirigami.Theme.backgroundColor
@@ -219,8 +220,12 @@ Item {
     function applyEmbeddedPageHooks() {
         saveRejected = false
         shortcutRejected = false
+        nativeSettingsLocked = false
         const pending = []
         for (const category of categories) {
+            if (category.key === "shortcuts") {
+                continue
+            }
             const record = pages[category.key]
             if (record && (changedFields(record).length > 0 || record.page.unsavedChanges || record.reportedDirty)) {
                 pending.push({ category, page: record.page, order: pending.length })
@@ -238,6 +243,11 @@ Item {
             }
         }
         return true
+    }
+
+    function validateEmbeddedApply() {
+        nativeSettingsLocked = configDialog.configModel?.validateDesktopWidgetPreview?.(root) === false
+        return !nativeSettingsLocked
     }
 
     function embeddedShortcutDraft() {
@@ -422,11 +432,14 @@ Item {
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
-            visible: root.pageUnavailable || root.saveRejected || root.shortcutRejected
+            visible: root.pageUnavailable || root.saveRejected || root.shortcutRejected || root.nativeSettingsLocked
             type: Kirigami.MessageType.Warning
             text: {
                 if (root.shortcutRejected) {
                     return i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "This keyboard shortcut is already in use.")
+                }
+                if (root.nativeSettingsLocked) {
+                    return i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "Some of this widget’s settings are locked and could not be applied.")
                 }
                 return root.saveRejected
                     ? i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "This page could not apply its settings.")

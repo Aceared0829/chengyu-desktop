@@ -110,6 +110,11 @@ void ItemContainer::cancelEdit()
     setEditMode(false);
 }
 
+void ItemContainer::cancelPendingSizeHintAdjustment()
+{
+    m_sizeHintAdjustTimer->stop();
+}
+
 void ItemContainer::setEditMode(bool editMode)
 {
     if (m_editMode == editMode) {

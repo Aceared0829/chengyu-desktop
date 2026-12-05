@@ -52,10 +52,10 @@ public:
     Q_INVOKABLE QQuickItem *createDesktopWidgetConfigurationPage(QQuickItem *owner, QQmlComponent *component, QQuickItem *host, const QVariantMap &properties);
     Q_INVOKABLE void previewDesktopWidgetSettings(QQuickItem *owner, const QVariantMap &values);
     Q_INVOKABLE bool desktopWidgetShortcutAvailable(const QKeySequence &shortcut) const;
-    QKeySequence desktopWidgetShortcutDraft() const;
+    std::optional<QKeySequence> desktopWidgetShortcutDraft() const;
     void rejectDesktopWidgetShortcut();
-    bool validateDesktopWidgetConfiguration();
     bool applyDesktopWidgetConfigurationHooks();
+    bool validateDesktopWidgetConfiguration();
     bool commitDesktopWidgetConfiguration();
     void finishDesktopWidgetConfiguration(bool apply);
 

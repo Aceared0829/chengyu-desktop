@@ -14,6 +14,10 @@ ConfigModel {
         desktopPreviewController = Plasmoid.createDesktopWidgetPreview(owner)
     }
 
+    function validateDesktopWidgetPreview(owner) {
+        return desktopPreviewController === null || Plasmoid.validateDesktopWidgetPreview(owner)
+    }
+
     function commitDesktopWidgetPreview(owner) {
         return desktopPreviewController === null || Plasmoid.commitDesktopWidgetPreview(owner)
     }

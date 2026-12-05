@@ -69,6 +69,14 @@ KConfigGroup configGroup(KConfigGroup group, const QStringList &path)
     return group;
 }
 
+bool canWriteConfigEdits(const KConfigGroup &root, const QList<ConfigEdit> &edits)
+{
+    return std::ranges::none_of(edits, [&root](const ConfigEdit &edit) {
+        const auto group = configGroup(root, edit.groups);
+        return group.isImmutable() || group.isEntryImmutable(edit.key);
+    });
+}
+
 void writeConfigEdits(const KConfigGroup &root, const QList<ConfigEdit> &edits)
 {
     for (const auto &edit : edits) {
@@ -181,6 +189,12 @@ KSysGuard::SensorFaceController *SystemMonitor::createDesktopWidgetPreview(QObje
     return controller;
 }
 
+bool SystemMonitor::validateDesktopWidgetPreview(QObject *owner) const
+{
+    return m_desktopWidgetPreview && m_desktopWidgetPreview->parent() == owner && immutability() == Plasma::Types::Mutable
+        && canWriteConfigEdits(config(), m_desktopWidgetPreview->edits());
+}
+
 bool SystemMonitor::commitDesktopWidgetPreview(QObject *owner)
 {
     if (!m_desktopWidgetPreview || m_desktopWidgetPreview->parent() != owner || immutability() != Plasma::Types::Mutable) {
@@ -188,12 +202,9 @@ bool SystemMonitor::commitDesktopWidgetPreview(QObject *owner)
     }
     const auto preview = m_desktopWidgetPreview;
     const auto changes = preview->edits();
-    auto saved = config();
-    for (const auto &edit : changes) {
-        const auto group = configGroup(saved, edit.groups);
-        if (group.isImmutable() || group.isEntryImmutable(edit.key)) {
-            return false;
-        }
+    const auto saved = config();
+    if (!canWriteConfigEdits(saved, changes)) {
+        return false;
     }
     writeConfigEdits(saved, changes);
     writeConfigEdits(preview->initial.group(u"Widget"_s), changes);

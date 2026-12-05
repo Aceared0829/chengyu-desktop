@@ -1293,6 +1293,12 @@ msgstr "该页面的设置未能应用。"
 #: contents/configuration/DesktopWidgetConfiguration.qml
 #, kde-format
 msgctxt "@info"
+msgid "Some of this widget’s settings are locked and could not be applied."
+msgstr "此小部件的部分设置已锁定，无法应用更改。"
+
+#: contents/configuration/DesktopWidgetConfiguration.qml
+#, kde-format
+msgctxt "@info"
 msgid "This settings page could not be loaded."
 msgstr "无法加载此设置页面。"
 

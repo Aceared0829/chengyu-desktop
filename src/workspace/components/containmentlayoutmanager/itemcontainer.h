@@ -87,6 +87,7 @@ public:
     void setEditMode(bool edit);
 
     bool dragActive() const;
+    void cancelPendingSizeHintAdjustment();
 
     Q_INVOKABLE void cancelEdit();
 

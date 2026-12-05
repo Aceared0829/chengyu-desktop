@@ -578,6 +578,11 @@ bool AppletsLayout::validateDesktopWidgetAdditions()
         if (!m_desktopWidgetEditing) {
             return false;
         }
+        const auto validated = m_desktopWidgetSnapshot.find(state.applet);
+        if (!item || validated == m_desktopWidgetSnapshot.end()) {
+            return false;
+        }
+        validated->geometry = QRectF(item->position(), item->size());
     }
     return true;
 }
@@ -820,37 +825,33 @@ void AppletsLayout::applyDesktopWidgetChanges()
         }
     }
     QSet<QString> stagedShortcuts;
+    QList<std::pair<QPointer<Plasma::Applet>, QKeySequence>> shortcutChanges;
     const auto editedWidgets = addedWidgets + existingWidgets;
     for (const auto &item : editedWidgets) {
         if (!item) {
             continue;
         }
-        if (!item->validateDesktopWidgetConfiguration()) {
+        const auto shortcut = item->desktopWidgetShortcutDraft();
+        if (!item || !m_desktopWidgetEditing) {
+            return;
+        }
+        if (!shortcut) {
+            continue;
+        }
+        const auto key = shortcut->toString(QKeySequence::PortableText);
+        if (!item->desktopWidgetShortcutAvailable(*shortcut) || (!key.isEmpty() && stagedShortcuts.contains(key))) {
+            item->rejectDesktopWidgetShortcut();
             focusDesktopWidgetInspector(item);
             return;
         }
-        const auto shortcut = item->desktopWidgetShortcutDraft().toString(QKeySequence::PortableText);
-        if (!shortcut.isEmpty()) {
-            if (stagedShortcuts.contains(shortcut)) {
-                item->rejectDesktopWidgetShortcut();
-                focusDesktopWidgetInspector(item);
-                return;
-            }
-            stagedShortcuts.insert(shortcut);
+        if (!key.isEmpty()) {
+            stagedShortcuts.insert(key);
         }
+        shortcutChanges.append({item->applet()->applet(), *shortcut});
     }
-    const auto saveWidgetSettings = [this](const QList<QPointer<AppletContainer>> &widgets) {
+    const auto runWidgetSettings = [this](const QList<QPointer<AppletContainer>> &widgets, bool (AppletContainer::*operation)()) {
         for (const auto &item : widgets) {
-            if (item && !item->applyDesktopWidgetConfigurationHooks()) {
-                focusDesktopWidgetInspector(item);
-                return false;
-            }
-            if (!m_desktopWidgetEditing) {
-                return false;
-            }
-        }
-        for (const auto &item : widgets) {
-            if (item && !item->commitDesktopWidgetConfiguration()) {
+            if (item && !(item.data()->*operation)()) {
                 focusDesktopWidgetInspector(item);
                 return false;
             }
@@ -860,12 +861,28 @@ void AppletsLayout::applyDesktopWidgetChanges()
         }
         return true;
     };
-    // An added widget's settings are still part of its transient applet
-    // group. Check its resulting size before writing any existing widget.
-    if (!saveWidgetSettings(addedWidgets) || !validateDesktopWidgetAdditions() || !saveWidgetSettings(existingWidgets)) {
+    using Widget = AppletContainer;
+    // Only the transient applets may be written before placement is accepted.
+    if (!runWidgetSettings(addedWidgets, &Widget::applyDesktopWidgetConfigurationHooks)
+        || !runWidgetSettings(addedWidgets, &Widget::validateDesktopWidgetConfiguration)
+        || !runWidgetSettings(addedWidgets, &Widget::commitDesktopWidgetConfiguration) || !validateDesktopWidgetAdditions()
+        || !runWidgetSettings(existingWidgets, &Widget::applyDesktopWidgetConfigurationHooks)
+        || !runWidgetSettings(existingWidgets, &Widget::validateDesktopWidgetConfiguration)
+        || !runWidgetSettings(existingWidgets, &Widget::commitDesktopWidgetConfiguration)) {
         return;
     }
-    finishDesktopWidgetEditing(lockStateUnchanged());
+    const QPointer containment(m_containment);
+    const bool applied = lockStateUnchanged();
+    finishDesktopWidgetEditing(applied);
+    if (applied && containment) {
+        // Register shortcuts after the layout has retained the added applets.
+        // A failed Apply leaves both the draft shortcuts and global state alone.
+        for (const auto &[applet, shortcut] : shortcutChanges) {
+            if (applet && applet->containment() == containment && !applet->destroyed() && applet->immutability() == Plasma::Types::Mutable) {
+                applet->setGlobalShortcut(shortcut);
+            }
+        }
+    }
 }
 
 void AppletsLayout::finishDesktopWidgetEditing(bool apply)
@@ -913,7 +930,7 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
             item->setVisible(false);
             continue;
         }
-        if (!(apply && state.removed)
+        if (!state.added && !(apply && state.removed)
             && (layoutSizeHint(item, "minimumWidth", "minimumHeight") != state.minimumSize
                 || layoutSizeHint(item, "preferredWidth", "preferredHeight") != state.preferredSize)) {
             pendingSizeHints.append(item);
@@ -927,11 +944,7 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
                     m_layoutManager->positionItemAndAssign(item);
                 }
                 if (state.added) {
-                    if (m_layoutManager->itemIsManaged(item)) {
-                        additions.append(state.applet);
-                    } else {
-                        removed.append(state.applet);
-                    }
+                    additions.append(state.applet);
                 }
             }
         } else if (state.removed || state.geometry != QRectF(item->position(), item->size()) || state.rotation != item->rotation()
@@ -971,11 +984,7 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
             continue;
         }
         const QRectF before(item->position(), item->size());
-        const QPointer applet(item->applet() ? item->applet()->applet() : nullptr);
         Q_EMIT item->sizeHintsChanged();
-        if (item && applet && additions.contains(applet)) {
-            reserveDesktopWidgetFit(item);
-        }
         if (!item) {
             continue;
         }
@@ -991,10 +1000,26 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
     if (apply) {
         for (const auto &applet : additions) {
             if (applet && m_containment && applet->containment() == m_containment) {
-                auto *item = m_containerForApplet.value(applet);
-                if (reserveDesktopWidgetFit(item)) {
+                const QPointer item(m_containerForApplet.value(applet));
+                bool placed = reserveDesktopWidgetFit(item);
+                if (item && !placed) {
+                    // Closing the properties pane can raise an applet's size
+                    // hint. Keep its validated geometry when growth will not fit.
+                    const auto reserved = snapshot[applet].geometry;
+                    m_layoutManager->releaseSpace(item);
+                    placed = m_layoutManager->assignSpace(item, reserved);
+                    if (placed && item) {
+                        item->setPosition(reserved.topLeft());
+                        item->setSize(reserved.size());
+                    }
+                }
+                if (item) {
+                    // The final fit check just consumed the teardown's hints.
+                    item->cancelPendingSizeHintAdjustment();
+                }
+                if (placed && item && applet) {
                     desktopWidgetConfigGroup(m_containment, applet).deleteEntry("transient");
-                } else {
+                } else if (applet) {
                     if (item) {
                         item->setVisible(false);
                     }

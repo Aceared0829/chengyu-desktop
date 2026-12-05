@@ -38,6 +38,7 @@ public:
     KSysGuard::SensorFaceController *faceController() const;
     KSysGuard::SensorFaceController *displayFaceController() const;
     Q_INVOKABLE KSysGuard::SensorFaceController *createDesktopWidgetPreview(QObject *owner);
+    Q_INVOKABLE bool validateDesktopWidgetPreview(QObject *owner) const;
     Q_INVOKABLE bool commitDesktopWidgetPreview(QObject *owner);
     Q_INVOKABLE void loadDesktopWidgetPreviewPreset(KSysGuard::SensorFaceController *controller, const QString &preset);
     Q_INVOKABLE bool faceSupportsSensors(const QString &face) const;
