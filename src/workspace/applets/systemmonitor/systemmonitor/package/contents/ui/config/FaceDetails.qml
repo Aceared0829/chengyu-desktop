@@ -17,6 +17,7 @@ KCM.SimpleKCM {
 
     signal configurationChanged
     property Faces.SensorFaceController desktopPreviewController: null
+    readonly property bool embeddedSaveStagesPreview: desktopPreviewController !== null
     // Appearance can replace this face and its configuration UI on apply.
     readonly property int embeddedSavePriority: 1
 

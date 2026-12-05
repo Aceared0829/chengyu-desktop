@@ -217,17 +217,26 @@ Item {
         }
     }
 
-    function applyEmbeddedPageHooks() {
+    function stageEmbeddedPreview() {
         saveRejected = false
         shortcutRejected = false
         nativeSettingsLocked = false
+        return runEmbeddedPageHooks(true)
+    }
+
+    function applyEmbeddedPageHooks() {
+        return runEmbeddedPageHooks(false)
+    }
+
+    function runEmbeddedPageHooks(draftOnly) {
         const pending = []
         for (const category of categories) {
             if (category.key === "shortcuts") {
                 continue
             }
             const record = pages[category.key]
-            if (record && (changedFields(record).length > 0 || record.page.unsavedChanges || record.reportedDirty)) {
+            if (record && !!record.page.embeddedSaveStagesPreview === draftOnly
+                    && (changedFields(record).length > 0 || record.page.unsavedChanges || record.reportedDirty)) {
                 pending.push({ category, page: record.page, order: pending.length })
             }
         }

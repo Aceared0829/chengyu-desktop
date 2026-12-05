@@ -54,8 +54,9 @@ public:
     Q_INVOKABLE bool desktopWidgetShortcutAvailable(const QKeySequence &shortcut) const;
     std::optional<QKeySequence> desktopWidgetShortcutDraft() const;
     void rejectDesktopWidgetShortcut();
-    bool applyDesktopWidgetConfigurationHooks();
+    bool stageDesktopWidgetConfiguration();
     bool validateDesktopWidgetConfiguration();
+    bool applyDesktopWidgetConfigurationHooks();
     bool commitDesktopWidgetConfiguration();
     void finishDesktopWidgetConfiguration(bool apply);
 

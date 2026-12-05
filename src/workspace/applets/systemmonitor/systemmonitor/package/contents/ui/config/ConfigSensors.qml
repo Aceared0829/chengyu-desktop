@@ -17,6 +17,7 @@ KCM.SimpleKCM {
 
     signal configurationChanged
     property Faces.SensorFaceController desktopPreviewController: null
+    readonly property bool embeddedSaveStagesPreview: desktopPreviewController !== null
 
     function saveConfig() {
         if (desktopPreviewController) {

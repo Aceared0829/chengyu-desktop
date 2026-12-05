@@ -429,7 +429,8 @@ void AppletsLayout::setDesktopWidgetEditing(bool editing)
         finishDesktopWidgetEditing(false);
         return;
     }
-    if (m_editMode || m_configKey.isEmpty() || !m_containment || !m_containment->isUiReady() || m_containment->immutability() != Plasma::Types::Mutable) {
+    if (m_applyingDesktopWidgetEditing || m_editMode || m_configKey.isEmpty() || !m_containment || !m_containment->isUiReady()
+        || m_containment->immutability() != Plasma::Types::Mutable) {
         return;
     }
 
@@ -851,24 +852,26 @@ void AppletsLayout::applyDesktopWidgetChanges()
     }
     const auto runWidgetSettings = [this](const QList<QPointer<AppletContainer>> &widgets, bool (AppletContainer::*operation)()) {
         for (const auto &item : widgets) {
+            if (!m_desktopWidgetEditing) {
+                return false;
+            }
             if (item && !(item.data()->*operation)()) {
                 focusDesktopWidgetInspector(item);
                 return false;
             }
-            if (!m_desktopWidgetEditing) {
-                return false;
-            }
         }
-        return true;
+        return m_desktopWidgetEditing;
     };
-    using Widget = AppletContainer;
-    // Only the transient applets may be written before placement is accepted.
-    if (!runWidgetSettings(addedWidgets, &Widget::applyDesktopWidgetConfigurationHooks)
-        || !runWidgetSettings(addedWidgets, &Widget::validateDesktopWidgetConfiguration)
-        || !runWidgetSettings(addedWidgets, &Widget::commitDesktopWidgetConfiguration) || !validateDesktopWidgetAdditions()
-        || !runWidgetSettings(existingWidgets, &Widget::applyDesktopWidgetConfigurationHooks)
-        || !runWidgetSettings(existingWidgets, &Widget::validateDesktopWidgetConfiguration)
-        || !runWidgetSettings(existingWidgets, &Widget::commitDesktopWidgetConfiguration)) {
+    const auto prepareWidgetSettings = [&runWidgetSettings](const QList<QPointer<AppletContainer>> &widgets) {
+        return runWidgetSettings(widgets, &AppletContainer::stageDesktopWidgetConfiguration)
+            && runWidgetSettings(widgets, &AppletContainer::validateDesktopWidgetConfiguration);
+    };
+    // Only transient configuration may be written before placement is accepted.
+    // Ordinary hooks can have external side effects or generate more cfg_* values.
+    if (!prepareWidgetSettings(addedWidgets) || !runWidgetSettings(addedWidgets, &AppletContainer::commitDesktopWidgetConfiguration)
+        || !validateDesktopWidgetAdditions() || !prepareWidgetSettings(existingWidgets)
+        || !runWidgetSettings(editedWidgets, &AppletContainer::applyDesktopWidgetConfigurationHooks)
+        || !runWidgetSettings(editedWidgets, &AppletContainer::commitDesktopWidgetConfiguration)) {
         return;
     }
     const QPointer containment(m_containment);
@@ -877,10 +880,16 @@ void AppletsLayout::applyDesktopWidgetChanges()
     if (applied && containment) {
         // Register shortcuts after the layout has retained the added applets.
         // A failed Apply leaves both the draft shortcuts and global state alone.
+        bool shortcutRegistered = false;
         for (const auto &[applet, shortcut] : shortcutChanges) {
-            if (applet && applet->containment() == containment && !applet->destroyed() && applet->immutability() == Plasma::Types::Mutable) {
+            if (containment && applet && applet->containment() == containment && !applet->destroyed()
+                && applet->immutability() == Plasma::Types::Mutable) {
                 applet->setGlobalShortcut(shortcut);
+                shortcutRegistered = true;
             }
+        }
+        if (shortcutRegistered && containment && containment->corona()) {
+            containment->corona()->requireConfigSync();
         }
     }
 }

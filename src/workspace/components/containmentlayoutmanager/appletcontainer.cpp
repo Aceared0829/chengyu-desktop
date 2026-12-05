@@ -367,9 +367,9 @@ void AppletContainer::previewDesktopWidgetSettings(QQuickItem *owner, const QVar
     }
 }
 
-bool AppletContainer::applyDesktopWidgetConfigurationHooks()
+bool AppletContainer::stageDesktopWidgetConfiguration()
 {
-    return invokeDesktopWidgetConfigurationSave("applyEmbeddedPageHooks");
+    return invokeDesktopWidgetConfigurationSave("stageEmbeddedPreview");
 }
 
 bool AppletContainer::invokeDesktopWidgetConfigurationSave(const char *method)
@@ -413,6 +413,11 @@ void AppletContainer::rejectDesktopWidgetShortcut()
 bool AppletContainer::validateDesktopWidgetConfiguration()
 {
     return invokeDesktopWidgetConfigurationSave("validateEmbeddedApply");
+}
+
+bool AppletContainer::applyDesktopWidgetConfigurationHooks()
+{
+    return invokeDesktopWidgetConfigurationSave("applyEmbeddedPageHooks");
 }
 
 bool AppletContainer::commitDesktopWidgetConfiguration()
