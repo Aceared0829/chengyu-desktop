@@ -22,6 +22,8 @@ pacman -Q qt6-base qt6-declarative qt6-wayland
 
 ## 下载并核对发布包
 
+以下步骤用于下载完整套件。已有澄屿套件的用户可按[升级步骤](#升级已有套件)下载桌面和运行库。
+
 1. 打开稳定版 Release 的 **Assets**。把同一版本的桌面、运行库、九款配套应用、每个包对应的 `.sig` 以及 `SHA256SUMS` 下载到一个空目录。首次安装还需要 `chengyu-release.asc`。页面的 **Source code** 压缩包用于查看源码。
 2. 命令行用户也可以使用 GitHub CLI，把这些文件下载到新目录。若下载较旧版本，在 `release download` 后加上相应标签，例如 `v1.0.1`。
 
@@ -56,11 +58,7 @@ sudo pacman-key --add ./chengyu-release.asc &&
   sudo pacman-key --lsign-key 6AB7BB655F508437C068AF7E992F7F2CBA940AD8
 ```
 
-完成后按下一节安装完整套件。使用独立桌面包时，请按相应说明准备系统提供的依赖。
-
-## 升级已有套件
-
-当前套件包含 11 个包。已经信任同一发行密钥的用户可以在下载目录中直接运行下面的一次性事务。首次安装用户也从这一节完成安装。
+信任发行密钥后，在下载目录中验证签名并安装完整套件的 11 个包。[独立桌面包说明](../packaging/arch/README.md)列出了使用系统提供的依赖时的安装方法。
 
 ```bash
 (
@@ -79,6 +77,24 @@ sudo pacman-key --add ./chengyu-release.asc &&
 sudo pacman -S --needed sddm &&
   sudo systemctl enable sddm.service
 ```
+
+## 升级已有套件
+
+在 `v1.1.3` 的发布页下载桌面 `1.1.3-1`、运行库 `6.8.3-20`、两个对应的 `.sig` 文件和 `SHA256SUMS`。用同一笔事务升级桌面和运行库，保留已安装的应用版本。若系统尚未信任发行密钥，请先按[首次安装](#首次安装)中的步骤导入密钥。
+
+```bash
+(
+  desktop_package=./chengyu-desktop-1.1.3-1-x86_64.pkg.tar.zst
+  runtime_package=./chengyu-runtime-6.8.3-20-x86_64.pkg.tar.zst
+  sha256sum -c --ignore-missing SHA256SUMS || exit 1
+  for package in "$desktop_package" "$runtime_package"; do
+    sudo pacman-key --verify "$package.sig" "$package" || exit 1
+  done
+  sudo pacman -U "$desktop_package" "$runtime_package"
+)
+```
+
+检查 pacman 显示的版本和依赖。升级完成后保存工作，再重新登录 **Chengyu Desktop** Wayland 会话。
 
 ## 安装后检查与求助
 

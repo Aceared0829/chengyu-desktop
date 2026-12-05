@@ -22,6 +22,8 @@ Select the Chengyu Desktop Wayland session from a display manager that supports 
 
 ## Download and verify the release
 
+These steps download the complete suite. For an existing Chengyu suite, follow the [paired upgrade instructions](#upgrade-an-existing-suite) to download the desktop and runtime packages.
+
 In the release's **Assets** section, download the desktop, runtime, and nine app packages, the corresponding `.sig` files, and `SHA256SUMS` into an empty directory. New users also need `chengyu-release.asc`. The **Source code** archives are for browsing or building the source.
 
 If you have GitHub CLI, you can download the same assets this way. To select an older release, pass its tag after `release download`.
@@ -54,11 +56,7 @@ sudo pacman-key --add ./chengyu-release.asc &&
   sudo pacman-key --lsign-key 6AB7BB655F508437C068AF7E992F7F2CBA940AD8
 ```
 
-Then install the complete suite using the next section.
-
-## Upgrade an existing suite
-
-The suite contains 11 packages. If your machine already trusts the same key, you can start here. The same transaction finishes a first install after the key is trusted.
+After trusting the release key, verify the signatures and install all 11 packages from your download directory. See the [standalone packaging notes](../packaging/arch/README.md) if you are using system-provided dependencies.
 
 ```bash
 (
@@ -77,6 +75,24 @@ If you started with a command-line-only Arch VM and have no display manager conf
 sudo pacman -S --needed sddm &&
   sudo systemctl enable sddm.service
 ```
+
+## Upgrade an existing suite
+
+From the `v1.1.3` release, download desktop `1.1.3-1`, runtime `6.8.3-20`, their two `.sig` files, and `SHA256SUMS`. Upgrade the desktop and runtime in one transaction to preserve the installed app versions. If your system needs to trust the release key, follow the key import steps under [First install](#first-install).
+
+```bash
+(
+  desktop_package=./chengyu-desktop-1.1.3-1-x86_64.pkg.tar.zst
+  runtime_package=./chengyu-runtime-6.8.3-20-x86_64.pkg.tar.zst
+  sha256sum -c --ignore-missing SHA256SUMS || exit 1
+  for package in "$desktop_package" "$runtime_package"; do
+    sudo pacman-key --verify "$package.sig" "$package" || exit 1
+  done
+  sudo pacman -U "$desktop_package" "$runtime_package"
+)
+```
+
+Review the package versions and dependencies shown by pacman. Save your work after the upgrade, then log in to the **Chengyu Desktop** Wayland session again.
 
 ## Check the installation and get help
 
