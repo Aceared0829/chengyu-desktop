@@ -146,7 +146,7 @@ Item {
             return
         }
         page.anchors.fill = pageHost
-        const record = { page, keys: configKeys.filter(key => ("cfg_" + key) in page), initial: {}, order: {}, reportedDirty: false }
+        const record = { page, keys: configKeys.filter(key => ("cfg_" + key) in page), initial: {}, order: {}, reportedDirty: false, deferredSave: false }
         const updatedPages = Object.assign({}, pages)
         updatedPages[category.key] = record
         pages = updatedPages
@@ -235,20 +235,32 @@ Item {
                 continue
             }
             const record = pages[category.key]
-            if (record && !!record.page.embeddedSaveStagesPreview === draftOnly
-                    && (changedFields(record).length > 0 || record.page.unsavedChanges || record.reportedDirty)) {
-                pending.push({ category, page: record.page, order: pending.length })
+            if (!record) {
+                continue
+            }
+            const page = record.page
+            const stagesPreview = !!page.embeddedSaveStagesPreview
+            const dirty = changedFields(record).length > 0 || page.unsavedChanges || record.reportedDirty
+            if (draftOnly && !stagesPreview && dirty && typeof page.saveConfig === "function") {
+                // The transient applet's early commit can rebase its cfg_* fields before placement is accepted.
+                record.deferredSave = true
+            }
+            if (stagesPreview === draftOnly && (dirty || record.deferredSave)) {
+                pending.push({ category, record, order: pending.length })
             }
         }
         pending.sort((left, right) => {
-            const priority = (right.page.embeddedSavePriority ?? 0) - (left.page.embeddedSavePriority ?? 0)
+            const priority = (right.record.page.embeddedSavePriority ?? 0) - (left.record.page.embeddedSavePriority ?? 0)
             return priority || left.order - right.order
         })
-        for (const { category, page } of pending) {
-            if (page.saveConfig?.() === false) {
+        for (const { category, record } of pending) {
+            if (record.page.saveConfig?.() === false) {
                 saveRejected = true
                 openCategory(category)
                 return false
+            }
+            if (!draftOnly) {
+                record.deferredSave = false
             }
         }
         return true
