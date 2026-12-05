@@ -80,12 +80,12 @@ sudo pacman -S --needed sddm &&
 
 ## 升级已有套件
 
-在 `v1.1.3` 的发布页下载桌面 `1.1.3-1`、运行库 `6.8.3-20`、两个对应的 `.sig` 文件和 `SHA256SUMS`。用同一笔事务升级桌面和运行库，保留已安装的应用版本。若系统尚未信任发行密钥，请先按[首次安装](#首次安装)中的步骤导入密钥。
+在 `v1.1.4` 的发布页下载桌面 `1.1.4-1`、运行库 `6.8.3-21`、两个对应的 `.sig` 文件和 `SHA256SUMS`。用同一笔事务升级桌面和运行库，保留已安装的应用版本。若系统尚未信任发行密钥，请先按[首次安装](#首次安装)中的步骤导入密钥。
 
 ```bash
 (
-  desktop_package=./chengyu-desktop-1.1.3-1-x86_64.pkg.tar.zst
-  runtime_package=./chengyu-runtime-6.8.3-20-x86_64.pkg.tar.zst
+  desktop_package=./chengyu-desktop-1.1.4-1-x86_64.pkg.tar.zst
+  runtime_package=./chengyu-runtime-6.8.3-21-x86_64.pkg.tar.zst
   sha256sum -c --ignore-missing SHA256SUMS || exit 1
   for package in "$desktop_package" "$runtime_package"; do
     sudo pacman-key --verify "$package.sig" "$package" || exit 1

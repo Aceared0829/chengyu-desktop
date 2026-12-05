@@ -139,6 +139,9 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
                     }
 
                     onPositionChanged: mouse => {
+                        if (!pressed) {
+                            return;
+                        }
                         var rot = startRotation % 360;
                         var snap = 4;
                         var newRotation = Math.round(pointAngle(centerRelativePos(mouse.x, mouse.y)) - startCenterRelativeAngle + startRotation);
@@ -160,13 +163,19 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
                             }
                         }
 
-                        overlay.itemContainer.rotation = newRotation;
+                        const layout = overlay.itemContainer.layout;
+                        if (Number.isFinite(newRotation) && overlay.itemContainer.rotation !== newRotation
+                                && (!layout.desktopWidgetEditing || layout.beginDesktopWidgetGeometryChange(overlay.itemContainer, rotateHandle, false))) {
+                            overlay.itemContainer.rotation = newRotation;
+                        }
                     }
 
                     onReleased: mouse => {
                         // save rotation
+                        overlay.itemContainer.layout.endDesktopWidgetGeometryChange(overlay.itemContainer, rotateHandle);
                         overlay.itemContainer.layout.save();
                     }
+                    onCanceled: overlay.itemContainer?.layout?.endDesktopWidgetGeometryChange(overlay.itemContainer, rotateHandle)
                 }
             }
 
@@ -193,6 +202,7 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
             }
 
             MouseArea {
+                id: moveHandle
                 drag.target: overlay.itemContainer
                 Layout.minimumHeight: Kirigami.Units.gridUnit * 3
                 Layout.fillHeight: true
@@ -201,6 +211,10 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
                 hoverEnabled: true
                 onPressed: mouse => {
                     if (overlay.itemContainer.layout.desktopWidgetEditing) {
+                        if (!overlay.itemContainer.layout.beginDesktopWidgetGeometryChange(overlay.itemContainer, moveHandle)) {
+                            mouse.accepted = false;
+                            return;
+                        }
                         overlay.itemContainer.layout.selectDesktopWidget(overlay.itemContainer);
                     }
                     overlay.itemContainer.layout.releaseSpace(overlay.itemContainer);
@@ -213,10 +227,17 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
                     var dragPos = mapToItem(overlay.itemContainer, mouse.x, mouse.y);
                     overlay.itemContainer.userDrag(Qt.point(overlay.itemContainer.x, overlay.itemContainer.y), dragPos);
                 }
-                onReleased: mouse => {
-                    overlay.itemContainer.layout.hidePlaceHolder();
-                    overlay.itemContainer.layout.positionItem(overlay.itemContainer);
+                function finishMove() {
+                    const item = overlay.itemContainer;
+                    const layout = item?.layout;
+                    if (layout && (!layout.desktopWidgetEditing || layout.desktopWidgetGestureActive(item, moveHandle))) {
+                        layout.hidePlaceHolder();
+                        layout.positionItem(item);
+                        layout.endDesktopWidgetGeometryChange(item, moveHandle);
+                    }
                 }
+                onReleased: finishMove()
+                onCanceled: finishMove()
             }
 
             ActionButton {

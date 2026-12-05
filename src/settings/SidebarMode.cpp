@@ -273,11 +273,10 @@ void SidebarMode::showActionMenu(const QPoint &position)
 
     const QStringList actionList{QStringLiteral("highlight_changes"),
                                  QStringLiteral("show_irrelevant_modules"),
-                                 QStringLiteral("report_bug_in_current_module"),
                                  QStringLiteral("help_report_bug"),
                                  QStringLiteral("help_contents"),
                                  QStringLiteral("help_about_app"),
-                                 QStringLiteral("help_about_kde")};
+                                 QStringLiteral("help_support_chengyu")};
 
     for (const QString &actionName : actionList) {
         QAction *action = d->collection->action(actionName);

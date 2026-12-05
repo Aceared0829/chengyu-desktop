@@ -6,6 +6,7 @@
 */
 
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Effects
 import QtQuick.Layouts
 
@@ -247,13 +248,42 @@ Item {
                     text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Exit Edit Mode")
                     onClicked: containment.plasmoid.corona.editMode = false
                 }
+                PC.Label {
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: editModeItem.widgetEditor && !editModeItem.stackedInspector && (root.activeWidgetLayout?.desktopWidgetDirty ?? false)
+                    opacity: 0.8
+                    text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:status", "Unapplied changes")
+                }
+
                 PC.Button {
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: editModeItem.widgetEditor
+                    enabled: root.activeWidgetLayout?.canUndoDesktopWidgetChange ?? false
+                    flat: true
+                    icon.name: "edit-undo-symbolic"
+                    display: editModeItem.stackedInspector ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextBesideIcon
+                    text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Undo")
+                    QQC2.ToolTip.visible: hovered && display === QQC2.AbstractButton.IconOnly
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    QQC2.ToolTip.text: text
+                    onClicked: {
+                        root.widgetUndoRejected = !root.activeWidgetLayout.undoDesktopWidgetChange()
+                    }
+                }
+
+                PC.Button {
+                    readonly property string exitDescription: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:tooltip", "Exit desktop widget editing (Esc)")
+
                     Layout.alignment: Qt.AlignVCenter
                     Layout.minimumHeight: editModeItem.stackedInspector ? 0 : Kirigami.Units.gridUnit * 2
                     visible: editModeItem.widgetEditor
                     flat: true
-                    text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Cancel")
-                    onClicked: desktop.cancelDesktopWidgetEditing()
+                    text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Exit")
+                    Accessible.description: exitDescription
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    QQC2.ToolTip.text: exitDescription
+                    onClicked: root.requestDesktopWidgetExit()
                 }
                 PC.Button {
                     id: applyButton
@@ -272,6 +302,7 @@ Item {
                     text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Apply")
                     onClicked: {
                         root.widgetPlacementRejected = false
+                        root.widgetUndoRejected = false
                         root.activeWidgetLayout.applyDesktopWidgetChanges()
                     }
 
@@ -451,9 +482,42 @@ Item {
                 text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "There is no room for this widget at its current size. Move it or remove it before applying.")
             }
 
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                visible: root.widgetUndoRejected
+                type: Kirigami.MessageType.Warning
+                text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "This widget's previous space is occupied. Free the space to undo the change.")
+                Timer {
+                    interval: 4500
+                    running: root.widgetUndoRejected
+                    onTriggered: root.widgetUndoRejected = false
+                }
+            }
+
             Item {
+                id: paneContent
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+
+                NumberAnimation on opacity {
+                    id: revealPane
+
+                    running: false
+                    from: 0.72
+                    to: 1
+                    duration: Kirigami.Units.shortDuration
+                    easing.type: Easing.OutQuad
+                }
+
+                Connections {
+                    target: root
+                    function onWidgetLibraryShowingChanged() {
+                        if (root.widgetEditorReady) {
+                            revealPane.restart()
+                        }
+                    }
+                }
 
                 DesktopWidgetInspector {
                     anchors.fill: parent
@@ -551,6 +615,46 @@ Item {
                 drop.acceptProposedAction()
             } else {
                 drop.accepted = false
+            }
+        }
+
+        Canvas {
+            anchors.fill: parent
+            visible: root.widgetEditorReady && (widgetDropArea.containsDrag || (root.activeWidgetLayout?.desktopWidgetPlacementActive ?? false))
+            readonly property color guideColor: Qt.alpha(Kirigami.Theme.textColor, 0.13)
+
+            onVisibleChanged: {
+                if (visible) {
+                    requestPaint()
+                }
+            }
+            onPaint: {
+                const context = getContext("2d")
+                context.clearRect(0, 0, width, height)
+                const layout = root.activeWidgetLayout
+                if (!layout) {
+                    return
+                }
+                const start = layout.mapToItem(widgetDropArea, 0, 0)
+                const end = layout.mapToItem(widgetDropArea, layout.width, layout.height)
+                const thirdCell = layout.mapToItem(widgetDropArea, layout.cellWidth * 3, layout.cellHeight * 3)
+                const guideStepX = thirdCell.x - start.x
+                const guideStepY = thirdCell.y - start.y
+                if (guideStepX <= 0 || guideStepY <= 0) {
+                    return
+                }
+                context.strokeStyle = guideColor
+                context.lineWidth = 1
+                context.beginPath()
+                for (let x = start.x; x < end.x; x += guideStepX) {
+                    context.moveTo(x, start.y)
+                    context.lineTo(x, end.y)
+                }
+                for (let y = start.y; y < end.y; y += guideStepY) {
+                    context.moveTo(start.x, y)
+                    context.lineTo(end.x, y)
+                }
+                context.stroke()
             }
         }
 

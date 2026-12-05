@@ -12,7 +12,7 @@ include(ECMQtDeclareLoggingCategory)
 
 find_package(Qt6 6.11 REQUIRED COMPONENTS DBus Widgets Quick Qml QuickWidgets QuickControls2)
 find_package(KF6 6.30 REQUIRED COMPONENTS
-    Auth ColorScheme Config Crash DBusAddons GuiAddons I18n IconThemes ItemModels
+    Auth ColorScheme Config CoreAddons Crash DBusAddons GuiAddons I18n IconThemes ItemModels
     ItemViews KCMUtils KIO Service WidgetsAddons WindowSystem XmlGui)
 find_package(PlasmaActivities 6.8 REQUIRED)
 
@@ -36,6 +36,8 @@ ecm_add_qml_module(systemsettings URI org.kde.systemsettings GENERATE_PLUGIN_SOU
 ki18n_wrap_ui(systemsettings externalModule.ui)
 
 target_sources(systemsettings PRIVATE
+    AboutSystemModule.cpp
+    AboutSystemModule.h
     main.cpp
     SettingsBase.cpp
     SettingsBase.h
@@ -65,11 +67,24 @@ ecm_target_qml_sources(systemsettings SOURCES
     qml/Main.qml
     qml/SideBarItem.qml
     qml/SubCategoryPage.qml
-    RESOURCES
-    images/plasma-logo.svg
 )
 
-file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION" chengyu_desktop_version LIMIT_COUNT 1)
+qt_add_resources(systemsettings "chengyu_settings_support"
+    PREFIX "/chengyu/settings"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/images"
+    FILES images/chengyu-support-wechat.png
+)
+
+set(chengyu_about_logo "${CMAKE_CURRENT_SOURCE_DIR}/../../defaults/icons/chengyu-launcher.png")
+set_source_files_properties("${chengyu_about_logo}" PROPERTIES QT_RESOURCE_ALIAS "chengyu-launcher.png")
+qt_add_resources(systemsettings "chengyu_about_system"
+    PREFIX "/chengyu/about-system"
+    FILES qml/AboutSystem.qml "${chengyu_about_logo}"
+)
+
+get_filename_component(chengyu_version_file "${CMAKE_CURRENT_SOURCE_DIR}/../../VERSION" ABSOLUTE)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${chengyu_version_file}")
+file(STRINGS "${chengyu_version_file}" chengyu_desktop_version LIMIT_COUNT 1)
 target_compile_definitions(systemsettings PRIVATE CHENGYU_DESKTOP_VERSION="${chengyu_desktop_version}")
 
 target_link_libraries(systemsettings PRIVATE
@@ -78,6 +93,8 @@ target_link_libraries(systemsettings PRIVATE
     KF6::ItemViews
     KF6::ItemModels
     KF6::KCMUtils
+    KF6::KCMUtilsQuick
+    KF6::CoreAddons
     KF6::I18n
     KF6::IconThemes
     KF6::KIOWidgets
@@ -109,3 +126,4 @@ qt_add_resources(systemsettings "chengyu_settings_controls"
 )
 
 install(TARGETS systemsettings RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+ki18n_install(po)

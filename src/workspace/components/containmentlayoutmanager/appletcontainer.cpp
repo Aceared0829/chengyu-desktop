@@ -116,6 +116,9 @@ void AppletContainer::setBackgroundVisible(bool visible)
                 : Plasma::Types::ShadowBackground;
         }
         Q_EMIT displayBackgroundHintsChanged();
+        if (layout()) {
+            Q_EMIT layout()->desktopWidgetDraftChanged();
+        }
     } else {
         applet->setUserBackgroundHints(hints);
     }
@@ -367,6 +370,26 @@ void AppletContainer::previewDesktopWidgetSettings(QQuickItem *owner, const QVar
     }
 }
 
+void AppletContainer::desktopWidgetSettingsChanged(QQuickItem *owner)
+{
+    if (ownsDesktopWidgetConfiguration(owner)) {
+        Q_EMIT layout()->desktopWidgetDraftChanged();
+    }
+}
+
+bool AppletContainer::hasDesktopWidgetSettingsChanges()
+{
+    if (m_backgroundPreview) {
+        return true;
+    }
+    if (!ownsDesktopWidgetConfiguration(m_desktopWidgetConfigItem)) {
+        return false;
+    }
+    const auto operation = guardDesktopWidgetConfigurationOperation();
+    QVariant dirty;
+    return QMetaObject::invokeMethod(m_desktopWidgetConfigItem, "hasEmbeddedChanges", Q_RETURN_ARG(QVariant, dirty)) && dirty.toBool();
+}
+
 bool AppletContainer::stageDesktopWidgetConfiguration()
 {
     return invokeDesktopWidgetConfigurationSave("stageEmbeddedPreview");
@@ -425,6 +448,11 @@ bool AppletContainer::commitDesktopWidgetConfiguration()
     return invokeDesktopWidgetConfigurationSave("commitEmbeddedApply");
 }
 
+bool AppletContainer::rebaseDesktopWidgetConfiguration()
+{
+    return invokeDesktopWidgetConfigurationSave("rebaseEmbeddedApply");
+}
+
 void AppletContainer::finishDesktopWidgetConfiguration(bool apply)
 {
     if (m_finishingDesktopWidgetConfiguration) {
@@ -450,6 +478,9 @@ void AppletContainer::finishDesktopWidgetConfiguration(bool apply)
         }
         if (item) {
             item->setParentItem(nullptr);
+        }
+        if (item) {
+            QMetaObject::invokeMethod(item, "endEmbeddedPreview");
         }
         delete item.data();
         delete view.data();

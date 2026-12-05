@@ -124,6 +124,10 @@ void ResizeHandle::mousePressEvent(QMouseEvent *event)
         return;
     }
     if (auto *layout = itemContainer->layout(); layout && layout->desktopWidgetEditing()) {
+        if (layout->desktopWidgetGestureActive() && !layout->desktopWidgetGestureActive(itemContainer, this)) {
+            event->accept();
+            return;
+        }
         layout->selectDesktopWidget(itemContainer);
     }
     m_mouseDownPosition = event->scenePosition();
@@ -135,7 +139,7 @@ void ResizeHandle::mousePressEvent(QMouseEvent *event)
 
 void ResizeHandle::mouseMoveEvent(QMouseEvent *event)
 {
-    if (!m_configOverlay || !m_configOverlay->itemContainer()) {
+    if (!isPressed() || !m_configOverlay || !m_configOverlay->itemContainer()) {
         return;
     }
 
@@ -146,9 +150,17 @@ void ResizeHandle::mouseMoveEvent(QMouseEvent *event)
         return;
     }
 
-    layout->releaseSpace(itemContainer);
     const QPointF difference = layout->desktopWidgetEditing() ? layout->mapFromScene(m_mouseDownPosition) - layout->mapFromScene(event->scenePosition())
                                                               : m_mouseDownPosition - event->scenePosition();
+    if (layout->desktopWidgetEditing()) {
+        const bool canResize = difference.isNull() ? layout->desktopWidgetGestureActive(itemContainer, this)
+                                                   : layout->beginDesktopWidgetGeometryChange(itemContainer, this);
+        if (!canResize) {
+            event->accept();
+            return;
+        }
+    }
+    layout->releaseSpace(itemContainer);
 
     QSizeF minimumSize = QSize(layout->minimumItemWidth(), layout->minimumItemHeight());
     if (itemContainer->layoutAttached()) {
@@ -213,6 +225,9 @@ void ResizeHandle::mouseMoveEvent(QMouseEvent *event)
 
 void ResizeHandle::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (!isPressed()) {
+        return;
+    }
     setPressed(false);
     if (!m_configOverlay || !m_configOverlay->itemContainer()) {
         return;
@@ -225,7 +240,10 @@ void ResizeHandle::mouseReleaseEvent(QMouseEvent *event)
         return;
     }
 
-    layout->positionItem(itemContainer);
+    if (!layout->desktopWidgetEditing() || layout->desktopWidgetGestureActive(itemContainer, this)) {
+        layout->positionItem(itemContainer);
+        layout->endDesktopWidgetGeometryChange(itemContainer, this);
+    }
 
     event->accept();
 
@@ -236,6 +254,13 @@ void ResizeHandle::mouseReleaseEvent(QMouseEvent *event)
 void ResizeHandle::mouseUngrabEvent()
 {
     setPressed(false);
+    setResizeBlocked(false, false);
+    if (auto *item = m_configOverlay ? m_configOverlay->itemContainer() : nullptr) {
+        if (auto *layout = item->layout(); layout && layout->desktopWidgetEditing() && layout->desktopWidgetGestureActive(item, this)) {
+            layout->positionItem(item);
+            layout->endDesktopWidgetGeometryChange(item, this);
+        }
+    }
 }
 
 void ResizeHandle::setConfigOverlay(ConfigOverlay *handle)

@@ -1,0 +1,57 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: chengyu-desktop\n"
+"PO-Revision-Date: 2026-12-05 00:00+0800\n"
+"Last-Translator: ChengYuLinux\n"
+"Language-Team: Simplified Chinese\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Chengyu Desktop"
+msgstr "澄屿桌面"
+
+#, kde-format
+msgid "Version %1"
+msgstr "版本 %1"
+
+msgid "Linux distribution"
+msgstr "Linux 发行版"
+
+msgid "Linux kernel"
+msgstr "Linux 内核"
+
+msgid "Architecture"
+msgstr "系统架构"
+
+msgid "Graphics platform"
+msgstr "图形平台"
+
+msgid "Qt"
+msgstr "Qt"
+
+msgid "KDE Frameworks"
+msgstr "KDE Frameworks"
+
+msgid "Show"
+msgstr "显示"
+
+msgid "System"
+msgstr "系统"
+
+msgid "Hardware"
+msgstr "硬件"
+
+msgid "Hardware details are unavailable."
+msgstr "无法获取硬件详情。"
+
+msgid "Runtime components"
+msgstr "运行组件"
+
+msgid "Copy Details"
+msgstr "复制详情"
+
+msgid "Details copied"
+msgstr "已复制详情"

@@ -17,6 +17,7 @@ KCM.SimpleKCM {
 
     signal configurationChanged
     property Faces.SensorFaceController desktopPreviewController: null
+    property bool embeddedDesktopWidgetPreview: false
     readonly property bool embeddedSaveStagesPreview: desktopPreviewController !== null
 
     function saveConfig() {
@@ -28,7 +29,7 @@ KCM.SimpleKCM {
     }
 
     function discardPreview() {
-        if (!desktopPreviewController) {
+        if (!embeddedDesktopWidgetPreview) {
             configUi?.loadConfig?.()
         }
     }
@@ -46,8 +47,9 @@ KCM.SimpleKCM {
         }
     }
 
-    readonly property Item configUi: desktopPreviewController && !Plasmoid.faceSupportsSensors(desktopPreviewController.faceId)
-        ? null : (desktopPreviewController ?? Plasmoid.faceController)?.sensorsConfigUi ?? null
+    readonly property Item configUi: embeddedDesktopWidgetPreview
+        ? (desktopPreviewController && Plasmoid.faceSupportsSensors(desktopPreviewController.faceId) ? desktopPreviewController.sensorsConfigUi : null)
+        : Plasmoid.faceController?.sensorsConfigUi ?? null
 
     // We cannot directly override the contentItem since SimpleKCM is a
     // Kirigami.ScrollablePage which breaks if we override the contentItem. So

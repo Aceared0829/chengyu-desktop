@@ -10,6 +10,7 @@
 #include <QQmlParserStatus>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <optional>
 
 class QAction;
 class QTimer;
@@ -76,6 +77,9 @@ class AppletsLayout : public QQuickItem
     Q_PROPERTY(AppletsLayout::EditModeCondition editModeCondition READ editModeCondition WRITE setEditModeCondition NOTIFY editModeConditionChanged)
     Q_PROPERTY(bool editMode READ editMode WRITE setEditMode NOTIFY editModeChanged)
     Q_PROPERTY(bool desktopWidgetEditing READ desktopWidgetEditing WRITE setDesktopWidgetEditing NOTIFY desktopWidgetEditingChanged)
+    Q_PROPERTY(bool desktopWidgetDirty READ desktopWidgetDirty NOTIFY desktopWidgetDraftChanged)
+    Q_PROPERTY(bool canUndoDesktopWidgetChange READ canUndoDesktopWidgetChange NOTIFY desktopWidgetDraftChanged)
+    Q_PROPERTY(bool desktopWidgetPlacementActive READ desktopWidgetPlacementActive NOTIFY desktopWidgetDraftChanged)
     Q_PROPERTY(bool configureDesktopWidgetsOnClick READ configureDesktopWidgetsOnClick WRITE setConfigureDesktopWidgetsOnClick NOTIFY
                    configureDesktopWidgetsOnClickChanged)
     Q_PROPERTY(ItemContainer *selectedDesktopWidget READ selectedDesktopWidget NOTIFY selectedDesktopWidgetChanged)
@@ -161,6 +165,14 @@ public:
 
     bool desktopWidgetEditing() const;
     void setDesktopWidgetEditing(bool editing);
+    bool desktopWidgetDirty() const;
+    bool canUndoDesktopWidgetChange() const;
+    bool desktopWidgetPlacementActive() const;
+    Q_INVOKABLE bool desktopWidgetGestureActive(ItemContainer *item = nullptr, QObject *owner = nullptr) const;
+    Q_INVOKABLE bool cancelDesktopWidgetGeometryChange();
+    Q_INVOKABLE bool undoDesktopWidgetChange();
+    Q_INVOKABLE bool beginDesktopWidgetGeometryChange(ItemContainer *item, QObject *owner, bool showPlacementGuide = true);
+    Q_INVOKABLE void endDesktopWidgetGeometryChange(ItemContainer *item, QObject *owner);
     bool configureDesktopWidgetsOnClick() const;
     void setConfigureDesktopWidgetsOnClick(bool enabled);
     Q_INVOKABLE void applyDesktopWidgetChanges();
@@ -209,6 +221,7 @@ Q_SIGNALS:
     void editModeRequested();
     void containmentItemChanged();
     void desktopWidgetEditingChanged();
+    void desktopWidgetDraftChanged();
     void configureDesktopWidgetsOnClickChanged();
     void selectedDesktopWidgetChanged();
     void desktopWidgetInspectorRequested();
@@ -243,9 +256,20 @@ private:
         bool managed = false;
         bool removed = false;
         bool added = false;
+        bool geometryChanged = false;
         bool mutableAtStart = false;
         QPointer<QAction> originalRemoveAction;
         QPointer<QAction> previewRemoveAction;
+    };
+
+    struct DesktopWidgetChange {
+        QPointer<ItemContainer> item;
+        QRectF geometry;
+        qreal rotation;
+        bool managed;
+        bool removed;
+        QPointer<QObject> owner;
+        bool showPlacementGuide = false;
     };
 
     AppletContainer *createContainerForApplet(PlasmaQuick::AppletQuickItem *appletItem);
@@ -254,11 +278,15 @@ private:
     void handleReleaseEvent();
     void saveLayout();
     void trackDesktopWidget(Plasma::Applet *applet, AppletContainer *item, bool added);
+    void captureDesktopWidgetGeometry(DesktopWidgetState &state, AppletContainer *item) const;
+    void updateDesktopWidgetGeometryDirty(ItemContainer *item);
     QRectF desktopWidgetPlacement(const QSizeF &size, const QPointF &position, bool placedByDrop) const;
     bool reserveDesktopWidgetFit(AppletContainer *item);
     bool validateDesktopWidgetAdditions();
     void previewDesktopWidgetRemoval(Plasma::Applet *applet);
-    void finishDesktopWidgetEditing(bool apply);
+    bool restoreDesktopWidgetGeometry(const DesktopWidgetChange &before);
+    void saveDesktopWidgetLayout();
+    void discardDesktopWidgetChanges();
     void restoreDesktopWidgetRemoveAction(const DesktopWidgetState &state);
 
     QString m_configKey;
@@ -284,6 +312,8 @@ private:
 
     QHash<Plasma::Applet *, AppletContainer *> m_containerForApplet;
     QHash<Plasma::Applet *, DesktopWidgetState> m_desktopWidgetSnapshot;
+    QList<DesktopWidgetChange> m_desktopWidgetHistory;
+    std::optional<DesktopWidgetChange> m_desktopWidgetGeometryChange;
     QPointer<Plasma::Applet> m_desktopWidgetBeingAdded;
     QRectF m_desktopWidgetAdditionPlacement;
     QPointer<ItemContainer> m_selectedDesktopWidget;

@@ -1,0 +1,41 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Chengyu Desktop\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Chengyu Desktop"
+msgstr "澄屿桌面"
+
+msgid "Configure Chengyu Desktop."
+msgstr "配置澄屿桌面。"
+
+msgid "Chengyu Desktop maintainers"
+msgstr "澄屿桌面维护者"
+
+msgctxt "@action:inmenu"
+msgid "Report a Problem…"
+msgstr "反馈问题…"
+
+msgctxt "@action:inmenu"
+msgid "Chengyu Desktop Help"
+msgstr "澄屿桌面帮助"
+
+msgctxt "@action:inmenu"
+msgid "Support Chengyu…"
+msgstr "支持澄屿…"
+
+msgctxt "@title:window"
+msgid "Support Chengyu"
+msgstr "支持澄屿"
+
+msgctxt "@info"
+msgid "ChengYuLinux develops and maintains Chengyu Desktop. Scan the code with WeChat to support its ongoing development."
+msgstr "澄屿桌面由 ChengYuLinux 开发和维护。可以使用微信扫码，支持项目继续开发。"
+
+msgctxt "@info accessibility label"
+msgid "WeChat payment QR code"
+msgstr "微信收款二维码"

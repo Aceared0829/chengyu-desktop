@@ -1,6 +1,6 @@
 # 澄屿运行库与应用套件
 
-套件包含桌面、运行库和九个澄屿应用包。本版的 `chengyu-runtime 6.8.3-20` 依赖 `chengyu-desktop 1.1.3-1`。运行库使用锁定版本的 Arch 签名包作为构建输入。九个应用包沿用 1.1.0 稳定版的产物，保留对应上游包的许可证、资源和系统集成数据。各包沿用二进制、插件和桌面文件的系统路径，供现有应用调用。
+套件包含桌面、运行库和九个澄屿应用包。本版的 `chengyu-runtime 6.8.3-21` 依赖 `chengyu-desktop 1.1.4-1`。运行库使用锁定版本的 Arch 签名包作为构建输入。九个应用包沿用 1.1.0 稳定版的产物，保留对应上游包的许可证、资源和系统集成数据。各包沿用二进制、插件和桌面文件的系统路径，供现有应用调用。
 
 pacman 在同一次事务中用等价的包版本替换被套件接管的发行版包。套件仍使用系统提供的 Qt、图形驱动、音频服务和其他通用依赖。后续更新运行库时，需要更新锁定清单、重新生成包并复验桌面会话。完整构建来源记录在 `/usr/share/chengyu/suite/`。
 
@@ -30,10 +30,10 @@ pacman 在同一次事务中用等价的包版本替换被套件接管的发行�
 ```bash
 (
     sha256sum -c SHA256SUMS || exit 1
-    for package in chengyu-desktop-1.1.3-1-x86_64.pkg.tar.zst chengyu-runtime-6.8.3-20-x86_64.pkg.tar.zst; do
+    for package in chengyu-desktop-1.1.4-1-x86_64.pkg.tar.zst chengyu-runtime-6.8.3-21-x86_64.pkg.tar.zst; do
         sudo pacman-key --verify "$package.sig" "$package" || exit 1
     done
-) && sudo pacman -U ./chengyu-desktop-1.1.3-1-x86_64.pkg.tar.zst ./chengyu-runtime-6.8.3-20-x86_64.pkg.tar.zst
+) && sudo pacman -U ./chengyu-desktop-1.1.4-1-x86_64.pkg.tar.zst ./chengyu-runtime-6.8.3-21-x86_64.pkg.tar.zst
 ```
 
 ## 重新打包

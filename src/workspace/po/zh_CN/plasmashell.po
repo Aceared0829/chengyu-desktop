@@ -168,6 +168,38 @@ msgstr "编辑桌面小部件…"
 msgid "Plasma Shell"
 msgstr "Plasma 外壳"
 
+#: main.cpp
+msgid "Chengyu Desktop"
+msgstr "澄屿桌面"
+
+#: main.cpp
+msgid "Chengyu Desktop Shell"
+msgstr "澄屿桌面外壳"
+
+#: main.cpp
+msgid "Chengyu Desktop Could Not Start"
+msgstr "澄屿桌面无法启动"
+
+#: main.cpp
+msgid "Chengyu Desktop could not use OpenGL 2 or the software renderer. Check that your graphics drivers are installed correctly."
+msgstr "澄屿桌面无法使用 OpenGL 2 或软件渲染器。请检查显卡驱动程序是否已正确安装。"
+
+#: desktopview.cpp
+#, kde-format
+msgctxt "@label %1 is the Chengyu Desktop version"
+msgid "Chengyu Desktop %1 Preview"
+msgstr "澄屿桌面 %1 预览版"
+
+#: desktopview.cpp
+msgctxt "@info:usagetip"
+msgid "Report issues to ChengYuLinux"
+msgstr "向 ChengYuLinux 反馈问题"
+
+#: desktopview.cpp
+msgctxt "@action:button"
+msgid "Copy Chengyu Version"
+msgstr "复制澄屿版本"
+
 #: main.cpp:139
 #, kde-format
 msgid "Enable QML Javascript debugger"

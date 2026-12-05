@@ -17,6 +17,7 @@ KCM.SimpleKCM {
 
     signal configurationChanged
     property Faces.SensorFaceController desktopPreviewController: null
+    property bool embeddedDesktopWidgetPreview: false
     readonly property bool embeddedSaveStagesPreview: desktopPreviewController !== null
     // Appearance can replace this face and its configuration UI on apply.
     readonly property int embeddedSavePriority: 1
@@ -28,13 +29,13 @@ KCM.SimpleKCM {
     function discardPreview() {
         // libksysguard caches this Loader and copies the saved settings when
         // its child is created. Recreate the form without saving the draft.
-        if (!desktopPreviewController && configUi?.active) {
+        if (!embeddedDesktopWidgetPreview && configUi?.active) {
             configUi.active = false;
             configUi.active = true;
         }
     }
 
-    readonly property Item configUi: (desktopPreviewController ?? Plasmoid.faceController)?.faceConfigUi ?? null
+    readonly property Item configUi: (embeddedDesktopWidgetPreview ? desktopPreviewController : Plasmoid.faceController)?.faceConfigUi ?? null
 
     function previewFaceFields() {
         const configuration = desktopPreviewController?.faceConfiguration

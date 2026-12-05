@@ -420,13 +420,151 @@ bool AppletsLayout::desktopWidgetEditing() const
     return m_desktopWidgetEditing;
 }
 
+bool AppletsLayout::desktopWidgetDirty() const
+{
+    if (!m_desktopWidgetEditing) {
+        return false;
+    }
+    const auto snapshot = m_desktopWidgetSnapshot;
+    for (auto entry = snapshot.cbegin(); entry != snapshot.cend(); ++entry) {
+        auto *item = m_containerForApplet.value(entry.key());
+        if (entry->added || entry->removed || entry->geometryChanged || (item && item->hasDesktopWidgetSettingsChanges())) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool AppletsLayout::canUndoDesktopWidgetChange() const
+{
+    return m_desktopWidgetEditing && !m_desktopWidgetGeometryChange
+        && std::ranges::any_of(m_desktopWidgetHistory, [](const DesktopWidgetChange &change) {
+               return !change.item.isNull();
+           });
+}
+
+bool AppletsLayout::desktopWidgetGestureActive(ItemContainer *item, QObject *owner) const
+{
+    return m_desktopWidgetGeometryChange && (!item || m_desktopWidgetGeometryChange->item == item)
+        && (!owner || m_desktopWidgetGeometryChange->owner == owner);
+}
+
+bool AppletsLayout::desktopWidgetPlacementActive() const
+{
+    return m_desktopWidgetGeometryChange && m_desktopWidgetGeometryChange->showPlacementGuide;
+}
+
+bool AppletsLayout::beginDesktopWidgetGeometryChange(ItemContainer *item, QObject *owner, bool showPlacementGuide)
+{
+    auto *container = qobject_cast<AppletContainer *>(item);
+    if (!m_desktopWidgetEditing || m_finishingDesktopWidgetEditing || m_applyingDesktopWidgetEditing || !container || item->layout() != this
+        || !owner || !item->isVisible() || !container->isDesktopWidgetMutable()) {
+        return false;
+    }
+    if (!m_desktopWidgetGeometryChange) {
+        m_desktopWidgetGeometryChange = DesktopWidgetChange{
+            item, QRectF(item->position(), item->size()), item->rotation(), itemIsManaged(item), false, owner, showPlacementGuide};
+        Q_EMIT desktopWidgetDraftChanged();
+    }
+    return desktopWidgetGestureActive(item, owner);
+}
+
+void AppletsLayout::endDesktopWidgetGeometryChange(ItemContainer *item, QObject *owner)
+{
+    if (!item || !owner || !desktopWidgetGestureActive(item, owner)) {
+        return;
+    }
+    const auto before = std::exchange(m_desktopWidgetGeometryChange, std::nullopt);
+    if (m_desktopWidgetEditing && !m_finishingDesktopWidgetEditing
+        && (before->geometry != QRectF(item->position(), item->size()) || before->rotation != item->rotation())) {
+        m_desktopWidgetHistory.append(*before);
+        updateDesktopWidgetGeometryDirty(item);
+    }
+    Q_EMIT desktopWidgetDraftChanged();
+}
+
+bool AppletsLayout::cancelDesktopWidgetGeometryChange()
+{
+    if (!m_desktopWidgetGeometryChange) {
+        return false;
+    }
+    const auto before = std::exchange(m_desktopWidgetGeometryChange, std::nullopt);
+    if (auto *grabber = window() ? window()->mouseGrabberItem() : nullptr) {
+        grabber->ungrabMouse();
+    }
+    if (m_desktopWidgetEditing) {
+        restoreDesktopWidgetGeometry(*before);
+        hidePlaceHolder();
+        Q_EMIT desktopWidgetDraftChanged();
+    }
+    return true;
+}
+
+bool AppletsLayout::undoDesktopWidgetChange()
+{
+    if (!canUndoDesktopWidgetChange() || m_applyingDesktopWidgetEditing || m_finishingDesktopWidgetEditing) {
+        return false;
+    }
+    erase_if(m_desktopWidgetHistory, [](const DesktopWidgetChange &change) {
+        return change.item.isNull();
+    });
+    const auto before = m_desktopWidgetHistory.takeLast();
+    const bool undone = restoreDesktopWidgetGeometry(before);
+    if (undone && before.item && !before.removed) {
+        updateDesktopWidgetGeometryDirty(before.item);
+    }
+    if (!undone && m_desktopWidgetEditing) {
+        m_desktopWidgetHistory.append(before);
+    }
+    Q_EMIT desktopWidgetDraftChanged();
+    return undone;
+}
+
+bool AppletsLayout::restoreDesktopWidgetGeometry(const DesktopWidgetChange &before)
+{
+    const auto item = before.item;
+    auto *container = qobject_cast<AppletContainer *>(item.data());
+    auto *applet = container && container->applet() ? container->applet()->applet() : nullptr;
+    if (!container || !container->isDesktopWidgetMutable() || item->layout() != this || !m_desktopWidgetSnapshot.contains(applet)) {
+        return false;
+    }
+
+    const bool currentlyManaged = itemIsManaged(item);
+    const QRectF current(item->position(), item->size());
+    if (currentlyManaged) {
+        m_layoutManager->releaseSpace(item);
+    }
+    if (before.managed && !m_layoutManager->assignSpace(item, before.geometry)) {
+        if (currentlyManaged) {
+            m_layoutManager->assignSpace(item, current);
+        }
+        return false;
+    }
+
+    item->setPosition(before.geometry.topLeft());
+    if (!item) {
+        return true;
+    }
+    item->setSize(before.geometry.size());
+    if (!item) {
+        return true;
+    }
+    item->setRotation(before.rotation);
+    const auto state = m_desktopWidgetSnapshot.find(applet);
+    if (item && before.removed && state != m_desktopWidgetSnapshot.end()) {
+        state->removed = false;
+        item->setVisible(true);
+    }
+    return true;
+}
+
 void AppletsLayout::setDesktopWidgetEditing(bool editing)
 {
     if (m_finishingDesktopWidgetEditing || m_desktopWidgetEditing == editing) {
         return;
     }
     if (!editing) {
-        finishDesktopWidgetEditing(false);
+        discardDesktopWidgetChanges();
         return;
     }
     if (m_applyingDesktopWidgetEditing || m_editMode || m_configKey.isEmpty() || !m_containment || !m_containment->isUiReady()
@@ -454,6 +592,7 @@ void AppletsLayout::setDesktopWidgetEditing(bool editing)
     for (auto it = m_containerForApplet.cbegin(); it != m_containerForApplet.cend(); ++it) {
         trackDesktopWidget(it.key(), it.value(), false);
     }
+    Q_EMIT desktopWidgetDraftChanged();
     Q_EMIT editModeChanged();
 }
 
@@ -462,13 +601,8 @@ void AppletsLayout::trackDesktopWidget(Plasma::Applet *applet, AppletContainer *
     auto &state = m_desktopWidgetSnapshot[applet];
     state.applet = applet;
     state.added = added;
-    state.geometry = QRectF(item->position(), item->size());
-    state.minimumSize = layoutSizeHint(item, "minimumWidth", "minimumHeight");
-    state.preferredSize = layoutSizeHint(item, "preferredWidth", "preferredHeight");
-    state.rotation = item->rotation();
-    state.visible = item->isVisible();
-    state.managed = m_layoutManager->itemIsManaged(item);
     state.mutableAtStart = item->isDesktopWidgetMutable();
+    captureDesktopWidgetGeometry(state, item);
 
     if (auto *removeAction = applet->internalAction(QStringLiteral("remove"))) {
         auto *previewAction = new QAction(removeAction->icon(), removeAction->text(), this);
@@ -481,6 +615,28 @@ void AppletsLayout::trackDesktopWidget(Plasma::Applet *applet, AppletContainer *
         });
         disconnect(removeAction, &QObject::destroyed, applet, nullptr);
         applet->setInternalAction(QStringLiteral("remove"), previewAction);
+    }
+}
+
+void AppletsLayout::captureDesktopWidgetGeometry(DesktopWidgetState &state, AppletContainer *item) const
+{
+    state.geometry = QRectF(item->position(), item->size());
+    state.minimumSize = layoutSizeHint(item, "minimumWidth", "minimumHeight");
+    state.preferredSize = layoutSizeHint(item, "preferredWidth", "preferredHeight");
+    state.rotation = item->rotation();
+    state.visible = item->isVisible();
+    state.managed = m_layoutManager->itemIsManaged(item);
+    state.geometryChanged = false;
+}
+
+void AppletsLayout::updateDesktopWidgetGeometryDirty(ItemContainer *item)
+{
+    auto *container = qobject_cast<AppletContainer *>(item);
+    auto *quickItem = container ? container->applet() : nullptr;
+    auto *applet = quickItem ? quickItem->applet() : nullptr;
+    const auto state = m_desktopWidgetSnapshot.find(applet);
+    if (state != m_desktopWidgetSnapshot.end()) {
+        state->geometryChanged = state->geometry != QRectF(item->position(), item->size()) || state->rotation != item->rotation();
     }
 }
 
@@ -694,6 +850,9 @@ bool AppletsLayout::addDesktopWidget(const QString &pluginId, const QPointF &pos
     }
     focusDesktopWidgetInspector(item);
     keep = pending && canAdd() && item && m_desktopWidgetSnapshot.contains(pending);
+    if (keep) {
+        Q_EMIT desktopWidgetDraftChanged();
+    }
     return keep;
 }
 
@@ -706,6 +865,7 @@ void AppletsLayout::previewDesktopWidgetRemoval(Plasma::Applet *applet)
     }
 
     found->removed = true;
+    m_desktopWidgetHistory.append(DesktopWidgetChange{item, QRectF(item->position(), item->size()), item->rotation(), itemIsManaged(item), true, {}});
     if (m_selectedDesktopWidget == item) {
         m_selectedDesktopWidget.clear();
         Q_EMIT selectedDesktopWidgetChanged();
@@ -714,6 +874,7 @@ void AppletsLayout::previewDesktopWidgetRemoval(Plasma::Applet *applet)
     hidePlaceHolder();
     item->setVisible(false);
     m_layoutManager->releaseSpace(item);
+    Q_EMIT desktopWidgetDraftChanged();
 }
 
 ItemContainer *AppletsLayout::selectedDesktopWidget() const
@@ -803,7 +964,8 @@ void AppletsLayout::restoreDesktopWidgetRemoveAction(const DesktopWidgetState &s
 
 void AppletsLayout::applyDesktopWidgetChanges()
 {
-    if (!m_desktopWidgetEditing || m_finishingDesktopWidgetEditing || m_applyingDesktopWidgetEditing || m_addingDesktopWidget) {
+    if (!m_desktopWidgetEditing || m_finishingDesktopWidgetEditing || m_applyingDesktopWidgetEditing || m_addingDesktopWidget
+        || m_desktopWidgetGeometryChange) {
         return;
     }
     const QScopedValueRollback applying(m_applyingDesktopWidgetEditing, true);
@@ -814,7 +976,7 @@ void AppletsLayout::applyDesktopWidgetChanges()
         });
     };
     if (!canSave || !lockStateUnchanged()) {
-        finishDesktopWidgetEditing(false);
+        discardDesktopWidgetChanges();
         return;
     }
     QList<QPointer<AppletContainer>> addedWidgets;
@@ -874,32 +1036,117 @@ void AppletsLayout::applyDesktopWidgetChanges()
         || !runWidgetSettings(editedWidgets, &AppletContainer::commitDesktopWidgetConfiguration)) {
         return;
     }
+    if (!lockStateUnchanged()) {
+        discardDesktopWidgetChanges();
+        return;
+    }
+    saveDesktopWidgetLayout();
     const QPointer containment(m_containment);
-    const bool applied = lockStateUnchanged();
-    finishDesktopWidgetEditing(applied);
-    if (applied && containment) {
-        // Register shortcuts after the layout has retained the added applets.
-        // A failed Apply leaves both the draft shortcuts and global state alone.
-        bool shortcutRegistered = false;
-        for (const auto &[applet, shortcut] : shortcutChanges) {
-            if (containment && applet && applet->containment() == containment && !applet->destroyed()
-                && applet->immutability() == Plasma::Types::Mutable) {
-                applet->setGlobalShortcut(shortcut);
-                shortcutRegistered = true;
-            }
-        }
-        if (shortcutRegistered && containment && containment->corona()) {
-            containment->corona()->requireConfigSync();
+    for (const auto &[applet, shortcut] : shortcutChanges) {
+        if (containment && applet && applet->containment() == containment && !applet->destroyed()
+            && applet->immutability() == Plasma::Types::Mutable) {
+            applet->setGlobalShortcut(shortcut);
         }
     }
+    if (!shortcutChanges.isEmpty() && containment && containment->corona()) {
+        containment->corona()->requireConfigSync();
+    }
+    runWidgetSettings(editedWidgets, &AppletContainer::rebaseDesktopWidgetConfiguration);
+    m_desktopWidgetHistory.clear();
+    m_desktopWidgetGeometryChange.reset();
+    Q_EMIT desktopWidgetDraftChanged();
 }
 
-void AppletsLayout::finishDesktopWidgetEditing(bool apply)
+void AppletsLayout::saveDesktopWidgetLayout()
+{
+    const QScopedValueRollback finishing(m_finishingDesktopWidgetEditing, true);
+    const auto snapshot = m_desktopWidgetSnapshot;
+    for (const auto &state : snapshot) {
+        const auto &applet = state.applet;
+        if (!applet || !state.removed) {
+            continue;
+        }
+        m_desktopWidgetSnapshot.remove(applet);
+        restoreDesktopWidgetRemoveAction(state);
+        if (applet) {
+            applet->destroy();
+        }
+    }
+    for (const auto &state : snapshot) {
+        const auto &applet = state.applet;
+        const QPointer item(m_containerForApplet.value(applet));
+        if (!item || state.removed) {
+            continue;
+        }
+        item->finishBackgroundPreview(true);
+        if (!item || !applet) {
+            continue;
+        }
+        if (state.added) {
+            bool placed = reserveDesktopWidgetFit(item);
+            if (item && !placed && !m_layoutManager->itemIsManaged(item)) {
+                // A late size hint must not displace another reserved widget.
+                placed = m_layoutManager->assignSpace(item, state.geometry);
+                if (placed && item) {
+                    item->setPosition(state.geometry.topLeft());
+                    if (item) {
+                        item->setSize(state.geometry.size());
+                    }
+                }
+            }
+            placed |= item && m_layoutManager->itemIsManaged(item);
+            if (item) {
+                item->cancelPendingSizeHintAdjustment();
+            }
+            if (placed && item && applet && m_containment) {
+                desktopWidgetConfigGroup(m_containment, applet).deleteEntry("transient");
+            } else {
+                if (item && m_selectedDesktopWidget == item) {
+                    m_selectedDesktopWidget.clear();
+                    Q_EMIT selectedDesktopWidgetChanged();
+                }
+                m_desktopWidgetSnapshot.remove(applet);
+                restoreDesktopWidgetRemoveAction(state);
+                if (applet) {
+                    applet->destroy();
+                }
+            }
+        } else {
+            if (state.managed && !m_layoutManager->itemIsManaged(item)) {
+                m_layoutManager->positionItemAndAssign(item);
+            }
+            if (item && (layoutSizeHint(item, "minimumWidth", "minimumHeight") != state.minimumSize
+                         || layoutSizeHint(item, "preferredWidth", "preferredHeight") != state.preferredSize)) {
+                const bool selected = item == m_selectedDesktopWidget;
+                item->setEditMode(false);
+                if (item) {
+                    Q_EMIT item->sizeHintsChanged();
+                }
+                if (item && selected) {
+                    item->setEditMode(true);
+                }
+            }
+        }
+    }
+    for (auto entry = m_desktopWidgetSnapshot.begin(); entry != m_desktopWidgetSnapshot.end(); ++entry) {
+        if (auto *item = m_containerForApplet.value(entry.key())) {
+            entry->added = false;
+            captureDesktopWidgetGeometry(entry.value(), item);
+        }
+    }
+    hidePlaceHolder();
+    saveLayout();
+    m_saveAfterDesktopWidgetEditing = false;
+}
+
+void AppletsLayout::discardDesktopWidgetChanges()
 {
     if (m_finishingDesktopWidgetEditing) {
         return;
     }
     const QScopedValueRollback finishing(m_finishingDesktopWidgetEditing, true);
+    m_desktopWidgetHistory.clear();
+    m_desktopWidgetGeometryChange.reset();
     const auto snapshot = std::exchange(m_desktopWidgetSnapshot, {});
     const bool wasEditing = editMode();
     if (m_selectedDesktopWidget) {
@@ -908,12 +1155,11 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
     }
     QList<Plasma::Applet *> changed;
     QList<QPointer<Plasma::Applet>> removed;
-    QList<QPointer<Plasma::Applet>> additions;
     QList<QPointer<AppletContainer>> pendingSizeHints;
     for (auto it = snapshot.cbegin(); it != snapshot.cend(); ++it) {
         auto *applet = it.key();
         const auto &state = it.value();
-        const bool discardAddition = state.added && (!apply || state.removed);
+        const bool discardAddition = state.added;
         if (discardAddition && state.applet != m_desktopWidgetBeingAdded) {
             removed.append(state.applet);
         }
@@ -926,10 +1172,10 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
             item->cancelEdit();
         }
         if (item) {
-            item->finishBackgroundPreview(apply && !state.removed);
+            item->finishBackgroundPreview(false);
         }
         if (item) {
-            item->finishDesktopWidgetConfiguration(apply && !state.removed);
+            item->finishDesktopWidgetConfiguration(false);
         }
         if (!item || m_containerForApplet.value(applet) != item) {
             continue;
@@ -939,25 +1185,12 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
             item->setVisible(false);
             continue;
         }
-        if (!state.added && !(apply && state.removed)
-            && (layoutSizeHint(item, "minimumWidth", "minimumHeight") != state.minimumSize
-                || layoutSizeHint(item, "preferredWidth", "preferredHeight") != state.preferredSize)) {
+        if (layoutSizeHint(item, "minimumWidth", "minimumHeight") != state.minimumSize
+            || layoutSizeHint(item, "preferredWidth", "preferredHeight") != state.preferredSize) {
             pendingSizeHints.append(item);
         }
-        if (apply) {
-            if (state.removed) {
-                removed.append(state.applet);
-            } else {
-                if (state.managed && !m_layoutManager->itemIsManaged(item)) {
-                    // A resize can lose its grab before it returns to the grid.
-                    m_layoutManager->positionItemAndAssign(item);
-                }
-                if (state.added) {
-                    additions.append(state.applet);
-                }
-            }
-        } else if (state.removed || state.geometry != QRectF(item->position(), item->size()) || state.rotation != item->rotation()
-                   || state.managed != m_layoutManager->itemIsManaged(item)) {
+        if (state.removed || state.geometry != QRectF(item->position(), item->size()) || state.rotation != item->rotation()
+            || state.managed != m_layoutManager->itemIsManaged(item)) {
             changed.append(applet);
         }
     }
@@ -1006,38 +1239,7 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
             applet->destroy();
         }
     }
-    if (apply) {
-        for (const auto &applet : additions) {
-            if (applet && m_containment && applet->containment() == m_containment) {
-                const QPointer item(m_containerForApplet.value(applet));
-                bool placed = reserveDesktopWidgetFit(item);
-                if (item && !placed) {
-                    // Closing the properties pane can raise an applet's size
-                    // hint. Keep its validated geometry when growth will not fit.
-                    const auto reserved = snapshot[applet].geometry;
-                    m_layoutManager->releaseSpace(item);
-                    placed = m_layoutManager->assignSpace(item, reserved);
-                    if (placed && item) {
-                        item->setPosition(reserved.topLeft());
-                        item->setSize(reserved.size());
-                    }
-                }
-                if (item) {
-                    // The final fit check just consumed the teardown's hints.
-                    item->cancelPendingSizeHintAdjustment();
-                }
-                if (placed && item && applet) {
-                    desktopWidgetConfigGroup(m_containment, applet).deleteEntry("transient");
-                } else if (applet) {
-                    if (item) {
-                        item->setVisible(false);
-                    }
-                    applet->destroy();
-                }
-            }
-        }
-        saveLayout();
-    } else if (resizedForSettings || m_saveAfterDesktopWidgetEditing) {
+    if (resizedForSettings || m_saveAfterDesktopWidgetEditing) {
         save();
     }
     m_saveAfterDesktopWidgetEditing = false;
@@ -1045,6 +1247,7 @@ void AppletsLayout::finishDesktopWidgetEditing(bool apply)
         m_layoutChangeTimer->start();
     }
     Q_EMIT desktopWidgetEditingChanged();
+    Q_EMIT desktopWidgetDraftChanged();
     if (wasEditing != editMode()) {
         Q_EMIT editModeChanged();
     }
@@ -1469,6 +1672,15 @@ void AppletsLayout::appletRemoved(Plasma::Applet *applet)
             setDesktopWidgetEditing(false);
         }
         return;
+    }
+
+    if (m_desktopWidgetEditing) {
+        erase_if(m_desktopWidgetHistory, [container](const DesktopWidgetChange &change) {
+            return !change.item || change.item == container;
+        });
+        if (m_desktopWidgetGeometryChange && m_desktopWidgetGeometryChange->item == container) {
+            m_desktopWidgetGeometryChange.reset();
+        }
     }
 
     m_layoutManager->releaseSpace(container);

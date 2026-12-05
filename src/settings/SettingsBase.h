@@ -12,6 +12,7 @@
 
 #include <QButtonGroup>
 #include <QMap>
+#include <QPointer>
 #include <QStackedWidget>
 
 #include <KAboutApplicationDialog>
@@ -21,6 +22,7 @@
 #include <KMainWindow>
 
 class QScreen;
+class QDialog;
 class KHelpMenu;
 
 class SettingsBase : public KMainWindow
@@ -43,6 +45,7 @@ protected:
 private Q_SLOTS:
     void initApplication();
     void initToolBar();
+    void showSupportDialog();
     void initMenuList(MenuItem *parent);
     void about();
     void viewChange(bool state);
@@ -68,7 +71,6 @@ private:
     QWidgetAction *spacerAction = nullptr;
     QAction *highlightChangesAction = nullptr;
     QAction *showIrrelevantAction = nullptr;
-    QAction *reportPageSpecificBugAction = nullptr;
     QAction *quitAction = nullptr;
     // The help menu
     QAction *aboutViewAction = nullptr;
@@ -83,6 +85,7 @@ private:
     QList<KPluginMetaData> pluginModules;
     // The about dialog
     KAboutApplicationDialog *aboutDialog = nullptr;
+    QPointer<QDialog> m_supportDialog;
     SidebarMode::ApplicationMode m_mode = SidebarMode::SystemSettings;
     QString m_startupModule;
     QStringList m_startupModuleArgs;

@@ -126,6 +126,7 @@ Q_SIGNALS:
     void editingDesktopWidgetsChanged();
     void desktopWidgetConfigurationRequested(uint appletId);
     void desktopWidgetLibraryRequested();
+    void desktopWidgetExitRequested();
 
 private:
     void coronaPackageChanged(const KPackage::Package &package);

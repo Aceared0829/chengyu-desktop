@@ -127,6 +127,9 @@ Item {
             return
         }
         const properties = { title: category.name }
+        if (configDialog.configModel?.embeddedPreview) {
+            properties.embeddedDesktopWidgetPreview = true
+        }
         if (configDialog.configModel?.desktopPreviewController) {
             properties.desktopPreviewController = configDialog.configModel.desktopPreviewController
         }
@@ -177,6 +180,7 @@ Item {
             Qt.callLater(root.updatePreview)
         })
         page.settingValueChanged?.connect(() => Qt.callLater(root.updatePreview))
+        page.unsavedChangesChanged?.connect(() => Qt.callLater(root.updatePreview))
         page.visible = currentKey === category.key
     }
 
@@ -186,7 +190,7 @@ Item {
     }
 
     function changedFields(record) {
-        return record.keys.filter(key => !configuration.isImmutable(key) && !ConfigValues.equal(record.page["cfg_" + key], record.initial[key]))
+        return record.page ? record.keys.filter(key => !configuration.isImmutable(key) && !ConfigValues.equal(record.page["cfg_" + key], record.initial[key])) : []
     }
 
     function pendingValues(includeSaved = false) {
@@ -214,7 +218,15 @@ Item {
     function updatePreview() {
         if (widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
             widgetContainer.previewDesktopWidgetSettings(root, pendingValues())
+            widgetContainer.desktopWidgetSettingsChanged(root)
         }
+    }
+
+    function hasEmbeddedChanges() {
+        return Object.keys(pendingValues()).length > 0
+            || Object.values(pages).some(record => !record.page?.embeddedSaveStagesPreview
+                && (record.page?.unsavedChanges || record.reportedDirty || record.deferredSave))
+            || configDialog.configModel?.desktopWidgetPreviewHasChanges?.(root) === true
     }
 
     function stageEmbeddedPreview() {
@@ -260,6 +272,7 @@ Item {
                 return false
             }
             if (!draftOnly) {
+                record.reportedDirty = false
                 record.deferredSave = false
             }
         }
@@ -327,16 +340,44 @@ Item {
         Qt.callLater(root.updatePreview)
     }
 
+    function rebaseEmbeddedApply() {
+        for (const record of Object.values(pages)) {
+            if (record.page?.embeddedSaveStagesPreview) {
+                record.reportedDirty = false
+            }
+        }
+        const page = pages.shortcuts?.page
+        if (page) {
+            page.unsavedChanges = String(page.pendingShortcut) !== String(plasmoid.globalShortcut)
+        }
+        updatePreview()
+        return true
+    }
+
     function discardEmbeddedPreview() {
         for (const record of Object.values(pages)) {
             record.page.discardPreview?.()
         }
     }
 
+    function endEmbeddedPreview() {
+        for (const record of Object.values(pages)) {
+            const page = record.page
+            if (page) {
+                page.visible = false
+                page.anchors.fill = null
+                page.parent = null
+            }
+        }
+        configDialog.configModel?.finishDesktopWidgetPreview?.(root)
+    }
+
     Connections {
         target: configDialog.configModel
+        ignoreUnknownSignals: true
         function onCountChanged() { Qt.callLater(root.refreshCategories) }
         function onDataChanged() { Qt.callLater(root.refreshCategories) }
+        function onDesktopWidgetPreviewChanged() { Qt.callLater(root.updatePreview) }
     }
 
     Binding {

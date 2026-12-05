@@ -22,6 +22,7 @@ Item {
     property var activeWidgetLayout: null
     property bool widgetLibraryShowing: false
     property bool widgetPlacementRejected: false
+    property bool widgetUndoRejected: false
     readonly property bool standardDesktopEditMode: containment?.plasmoid.corona.editMode ?? false
     property var widgetTransition: null
     property real widgetTransitionProgress: 1
@@ -92,6 +93,7 @@ Item {
             if (desktop.editingDesktopWidgets) {
                 root.widgetLibraryShowing = false
                 root.widgetPlacementRejected = false
+                root.widgetUndoRejected = false
                 const layout = root.widgetLayout
                 root.activeWidgetLayout = layout
                 if (!layout) {
@@ -109,6 +111,7 @@ Item {
                     root.setWidgetEditorOpen(true)
                 }
             } else {
+                discardWidgetChanges.close()
                 root.setWidgetEditorOpen(false)
                 if (root.activeWidgetLayout) {
                     root.activeWidgetLayout.desktopWidgetEditing = false
@@ -123,6 +126,39 @@ Item {
         function onDesktopWidgetLibraryRequested() {
             root.widgetLibraryShowing = true
         }
+        function onDesktopWidgetExitRequested() {
+            root.requestDesktopWidgetExit()
+        }
+    }
+
+    function requestDesktopWidgetExit() {
+        if (discardWidgetChanges.visible) {
+            discardWidgetChanges.close()
+        } else if (activeWidgetLayout?.cancelDesktopWidgetGeometryChange()) {
+            return
+        } else if (!activeWidgetLayout?.desktopWidgetDirty) {
+            desktop.cancelDesktopWidgetEditing()
+        } else {
+            discardWidgetChanges.open()
+        }
+    }
+
+    Kirigami.PromptDialog {
+        id: discardWidgetChanges
+
+        title: i18ndc("plasma_shell_org.kde.plasma.desktop", "@title:window", "Discard changes and exit?")
+        subtitle: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "You have unapplied changes to your desktop widgets.")
+        standardButtons: Kirigami.Dialog.NoButton
+        customFooterActions: [
+            Kirigami.Action {
+                text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Continue Editing")
+                onTriggered: discardWidgetChanges.close()
+            },
+            Kirigami.Action {
+                text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Discard and Exit")
+                onTriggered: desktop.cancelDesktopWidgetEditing()
+            }
+        ]
     }
 
     Connections {

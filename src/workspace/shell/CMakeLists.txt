@@ -160,6 +160,10 @@ endif()
 
 target_include_directories(plasmashell PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/..")
 target_compile_definitions(plasmashell PRIVATE -DPROJECT_VERSION="${PROJECT_VERSION}")
+get_filename_component(chengyu_version_file "${CMAKE_CURRENT_SOURCE_DIR}/../../../VERSION" ABSOLUTE)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${chengyu_version_file}")
+file(STRINGS "${chengyu_version_file}" chengyu_desktop_version LIMIT_COUNT 1)
+target_compile_definitions(plasmashell PRIVATE CHENGYU_DESKTOP_VERSION="${chengyu_desktop_version}")
 
 if(PROJECT_VERSION_PATCH GREATER_EQUAL 80 OR PROJECT_VERSION_MINOR GREATER_EQUAL 80)
     target_link_libraries(plasmashell PRIVATE KF6::KIOGui)

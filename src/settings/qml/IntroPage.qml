@@ -34,14 +34,12 @@ Rectangle {
             RowLayout {
                 Kirigami.Icon {
                     Layout.alignment: Qt.AlignHCenter
-                    source: Qt.resolvedUrl("qrc:/qt/qml/org/kde/systemsettings/plasma-logo.svg")
-                    color: Kirigami.Theme.textColor
-                    isMask: true
+                    source: "chengyu-launcher"
                     implicitWidth: Kirigami.Units.iconSizes.medium
                     implicitHeight: Kirigami.Units.iconSizes.medium
                 }
                 Kirigami.Heading {
-                    text: i18n("Plasma")
+                    text: i18nd("chengyu_support", "Chengyu Desktop")
                     level: 1
                     font.weight: Font.Bold
                 }

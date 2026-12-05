@@ -441,7 +441,6 @@ if(TARGET KF6::NetworkManagerQt)
     add_subdirectory(geotimezoned)
 endif()
 add_subdirectory(menu)
-add_subdirectory(donationmessage)
 
 add_subdirectory(interactiveconsole)
 

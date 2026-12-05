@@ -1230,6 +1230,54 @@ msgctxt "@title"
 msgid "Edit Desktop Widgets"
 msgstr "编辑桌面小部件"
 
+#: contents/views/DesktopEditMode.qml
+#, kde-format
+msgctxt "@action:button"
+msgid "Exit"
+msgstr "退出"
+
+#: contents/views/DesktopEditMode.qml
+#, kde-format
+msgctxt "@info:tooltip"
+msgid "Exit desktop widget editing (Esc)"
+msgstr "退出桌面小部件编辑（Esc）"
+
+msgctxt "@action:button"
+msgid "Undo"
+msgstr "撤销"
+
+msgctxt "@info:status"
+msgid "Unapplied changes"
+msgstr "有未应用的更改"
+
+msgctxt "@title:window"
+msgid "Discard changes and exit?"
+msgstr "放弃更改并退出？"
+
+msgctxt "@info"
+msgid "You have unapplied changes to your desktop widgets."
+msgstr "桌面小部件还有尚未应用的更改。"
+
+msgctxt "@action:button"
+msgid "Continue Editing"
+msgstr "继续编辑"
+
+msgctxt "@action:button"
+msgid "Discard and Exit"
+msgstr "放弃并退出"
+
+msgctxt "@info"
+msgid "This widget's previous space is occupied. Free the space to undo the change."
+msgstr "此小部件原来的位置已被占用。腾出空间后即可撤销更改。"
+
+msgctxt "@title"
+msgid "Widget could not load"
+msgstr "无法加载小部件"
+
+msgctxt "@info"
+msgid "No further error details are available."
+msgstr "没有更多错误详情。"
+
 #: contents/views/DesktopWidgetInspector.qml
 #, kde-format
 msgctxt "@title"

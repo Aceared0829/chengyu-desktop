@@ -125,7 +125,7 @@ PlasmoidItem {
                 // Add descent to the sides to make the spacing around Latin text look more even.
                 leftPadding: headingFontMetrics.descent
                 rightPadding: headingFontMetrics.descent
-                text: root.errorInformation ? root.errorInformation.compactError : "No error information."
+                text: root.errorInformation?.compactError || i18ndc("plasma_shell_org.kde.plasma.desktop", "@title", "Widget could not load")
                 textFormat: Text.PlainText
                 level: 2
                 wrapMode: Text.Wrap
@@ -249,10 +249,8 @@ PlasmoidItem {
                 // over how it is calculated.
                 implicitWidth: 0
                 wrapMode: TextEdit.Wrap
-                text: root.errorInformation && root.errorInformation.errors ?
-                    root.errorInformation.errors.join("\n\n")
-                    // This is just to suppress warnings. Users should never see this.
-                    : "No error information."
+                text: root.errorInformation?.errors?.join("\n\n")
+                    || i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "No further error details are available.")
                 font.family: "monospace"
                 readOnly: true
                 selectByMouse: true

@@ -18,17 +18,19 @@ import org.kde.ksysguard.faces as Faces
 
 Control {
     id: chartFace
-    Layout.fillWidth: contentItem ? contentItem.Layout.fillWidth : false
-    Layout.fillHeight: contentItem ? contentItem.Layout.fillHeight : false
+    readonly property Item face: Plasmoid.displayFaceController?.compactRepresentation ?? null
 
-    Layout.minimumWidth: (contentItem ? contentItem.Layout.minimumWidth : 0) + leftPadding + rightPadding
-    Layout.minimumHeight: (contentItem ? contentItem.Layout.minimumHeight : 0) + leftPadding + rightPadding
+    Layout.fillWidth: face ? face.Layout.fillWidth : false
+    Layout.fillHeight: face ? face.Layout.fillHeight : false
 
-    Layout.preferredWidth: (contentItem ? contentItem.Layout.preferredWidth : 0) + leftPadding + rightPadding
-    Layout.preferredHeight: (contentItem ? contentItem.Layout.preferredHeight : 0) + leftPadding + rightPadding
+    Layout.minimumWidth: (face ? face.Layout.minimumWidth : 0) + leftPadding + rightPadding
+    Layout.minimumHeight: (face ? face.Layout.minimumHeight : 0) + topPadding + bottomPadding
 
-    Layout.maximumWidth: (contentItem ? contentItem.Layout.maximumWidth : 0) + leftPadding + rightPadding
-    Layout.maximumHeight: (contentItem ? contentItem.Layout.maximumHeight : 0) + leftPadding + rightPadding
+    Layout.preferredWidth: (face ? face.Layout.preferredWidth : 0) + leftPadding + rightPadding
+    Layout.preferredHeight: (face ? face.Layout.preferredHeight : 0) + leftPadding + rightPadding
+
+    Layout.maximumWidth: (face ? face.Layout.maximumWidth : 0) + leftPadding + rightPadding
+    Layout.maximumHeight: (face ? face.Layout.maximumHeight : 0) + topPadding + bottomPadding
 
     leftPadding: 0
     topPadding: 0
@@ -36,10 +38,34 @@ Control {
     bottomPadding: 0
 
     anchors.fill: parent
-    contentItem: Plasmoid.displayFaceController?.compactRepresentation ?? null
+    // SensorFaceController caches the chart items. Keep Control's content item
+    // mounted so switching charts does not permanently hide the cached chart.
+    contentItem: Item {
+        id: faceHost
+        implicitWidth: chartFace.face?.implicitWidth ?? 0
+        implicitHeight: chartFace.face?.implicitHeight ?? 0
+    }
 
     Binding {
-        target: chartFace.contentItem
+        target: chartFace.face
+        property: "parent"
+        value: faceHost
+    }
+
+    Binding {
+        target: chartFace.face
+        property: "width"
+        value: faceHost.width
+    }
+
+    Binding {
+        target: chartFace.face
+        property: "height"
+        value: faceHost.height
+    }
+
+    Binding {
+        target: chartFace.face
         property: "formFactor"
         value: {
             switch (Plasmoid.formFactor) {

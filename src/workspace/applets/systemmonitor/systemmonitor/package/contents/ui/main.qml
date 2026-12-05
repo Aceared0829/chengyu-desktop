@@ -68,7 +68,7 @@ PlasmoidItem {
     fullRepresentation: FullRepresentation {
     }
 
-    Plasmoid.configurationRequired: (displayFaceController ?? false) &&
+    Plasmoid.configurationRequired: Plasmoid.formFactor !== PlasmaCore.Types.Planar && (displayFaceController ?? false) &&
         displayFaceController.highPrioritySensorIds.length == 0 &&
         displayFaceController.lowPrioritySensorIds.length == 0 &&
         displayFaceController.totalSensors.length == 0 &&

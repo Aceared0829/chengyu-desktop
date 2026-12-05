@@ -25,12 +25,14 @@ ContainmentLayoutManager.ConfigOverlay {
     }
 
     MultiPointTouchArea {
+        id: touchHandle
         anchors.fill: parent
         property real previousMinX
         property real previousMinY
         property real previousMaxX
         property real previousMaxY
         property bool pinching: false
+        property bool desktopTouchSequence: false
         mouseEnabled: false
         maximumTouchPoints: 2
         touchPoints: [
@@ -46,6 +48,13 @@ ContainmentLayoutManager.ConfigOverlay {
         onPressed: {
             const layout = overlay.itemContainer.layout;
             if (layout.desktopWidgetEditing) {
+                if (desktopTouchSequence) {
+                    return;
+                }
+                desktopTouchSequence = true;
+                if (!layout.beginDesktopWidgetGeometryChange(overlay.itemContainer, touchHandle)) {
+                    return;
+                }
                 layout.selectDesktopWidget(overlay.itemContainer);
             }
             layout.releaseSpace(overlay.itemContainer);
@@ -55,6 +64,9 @@ ContainmentLayoutManager.ConfigOverlay {
         }
 
         onUpdated: {
+            if (desktopTouchSequence && !overlay.itemContainer.layout.desktopWidgetGestureActive(overlay.itemContainer, touchHandle)) {
+                return;
+            }
             let minX;
             let minY;
             let maxX;
@@ -93,15 +105,23 @@ ContainmentLayoutManager.ConfigOverlay {
             previousMaxX = maxX;
             previousMaxY = maxY;
         }
-        onReleased: {
-            if (point1.pressed || point2.pressed) {
-                return;
+        function finishTouchSequence() {
+            const item = overlay.itemContainer;
+            const layout = item?.layout;
+            if (layout && (!desktopTouchSequence || layout.desktopWidgetGestureActive(item, touchHandle))) {
+                layout.positionItem(item);
+                layout.hidePlaceHolder();
+                layout.endDesktopWidgetGeometryChange(item, touchHandle);
             }
-            overlay.itemContainer.layout.positionItem(overlay.itemContainer);
-            overlay.itemContainer.layout.hidePlaceHolder();
             pinching = false;
+            desktopTouchSequence = false;
         }
-        onCanceled: released()
+        onReleased: {
+            if (!point1.pressed && !point2.pressed) {
+                finishTouchSequence();
+            }
+        }
+        onCanceled: finishTouchSequence()
     }
 
     BasicResizeHandle {

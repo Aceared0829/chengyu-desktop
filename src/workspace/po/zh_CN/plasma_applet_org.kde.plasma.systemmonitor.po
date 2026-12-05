@@ -49,3 +49,31 @@ msgstr "%1：%2"
 msgctxt "@action"
 msgid "Open System Monitor…"
 msgstr "打开系统监视器…"
+
+msgctxt "@info system monitor widget"
+msgid "Chart unavailable"
+msgstr "图表暂不可用"
+
+msgctxt "@info system monitor widget"
+msgid "Loading sensor data…"
+msgstr "正在加载传感器数据…"
+
+msgctxt "@info system monitor widget"
+msgid "Sensor service unavailable"
+msgstr "传感器服务暂不可用"
+
+msgctxt "@info system monitor widget"
+msgid "No data from the selected sensors"
+msgstr "所选传感器没有可用数据"
+
+msgctxt "@info system monitor widget"
+msgid "Choose sensors to show data"
+msgstr "请选择要显示的传感器"
+
+msgctxt "@action:button system monitor widget"
+msgid "Retry"
+msgstr "重试"
+
+msgctxt "@action:button system monitor widget"
+msgid "Configure…"
+msgstr "配置…"

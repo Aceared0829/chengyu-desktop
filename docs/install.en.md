@@ -78,12 +78,12 @@ sudo pacman -S --needed sddm &&
 
 ## Upgrade an existing suite
 
-From the `v1.1.3` release, download desktop `1.1.3-1`, runtime `6.8.3-20`, their two `.sig` files, and `SHA256SUMS`. Upgrade the desktop and runtime in one transaction to preserve the installed app versions. If your system needs to trust the release key, follow the key import steps under [First install](#first-install).
+From the `v1.1.4` release, download desktop `1.1.4-1`, runtime `6.8.3-21`, their two `.sig` files, and `SHA256SUMS`. Upgrade the desktop and runtime in one transaction to preserve the installed app versions. If your system needs to trust the release key, follow the key import steps under [First install](#first-install).
 
 ```bash
 (
-  desktop_package=./chengyu-desktop-1.1.3-1-x86_64.pkg.tar.zst
-  runtime_package=./chengyu-runtime-6.8.3-20-x86_64.pkg.tar.zst
+  desktop_package=./chengyu-desktop-1.1.4-1-x86_64.pkg.tar.zst
+  runtime_package=./chengyu-runtime-6.8.3-21-x86_64.pkg.tar.zst
   sha256sum -c --ignore-missing SHA256SUMS || exit 1
   for package in "$desktop_package" "$runtime_package"; do
     sudo pacman-key --verify "$package.sig" "$package" || exit 1

@@ -75,7 +75,7 @@ int main(int argc, char *argv[])
         aboutData = KAboutData(QStringLiteral("systemsettings"),
                                i18n("System Settings"),
                                QStringLiteral(CHENGYU_DESKTOP_VERSION),
-                               i18n("Central configuration center by KDE."),
+                               i18nd("chengyu_support", "Configure Chengyu Desktop."),
                                KAboutLicense::GPL,
                                i18n("(c) 2009, Ben Cooksley"));
 
@@ -88,7 +88,10 @@ int main(int argc, char *argv[])
         application.setWindowIcon(QIcon::fromTheme(QStringLiteral("preferences-system")));
     }
 
-    aboutData.addAuthor(i18n("Ben Cooksley"), i18n("Maintainer"), QStringLiteral("bcooksley@kde.org"));
+    aboutData.setHomepage(QStringLiteral("https://github.com/ChengYuLinux/chengyu-desktop"));
+    aboutData.setBugAddress(QByteArrayLiteral("https://github.com/ChengYuLinux/chengyu-desktop/issues"));
+    aboutData.addAuthor(QStringLiteral("ChengYuLinux"), i18nd("chengyu_support", "Chengyu Desktop maintainers"));
+    aboutData.addCredit(i18n("Ben Cooksley"), i18n("Original System Settings maintainer"), QStringLiteral("bcooksley@kde.org"));
     aboutData.addAuthor(i18n("Marco Martin"), i18n("Author"), QStringLiteral("mart@kde.org"));
     aboutData.addAuthor(i18n("Mathias Soeken"), i18n("Developer"), QStringLiteral("msoeken@informatik.uni-bremen.de"));
     aboutData.addAuthor(i18n("Will Stephenson"), i18n("Internal module representation, internal module model"), QStringLiteral("wstephenson@kde.org"));

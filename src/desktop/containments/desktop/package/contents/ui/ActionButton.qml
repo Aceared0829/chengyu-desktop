@@ -19,8 +19,8 @@ PC3.ToolButton {
         ? Kirigami.Units.iconSizes.medium
         : Kirigami.Units.iconSizes.small
 
-    property alias toolTip: toolTip.text
-    Accessible.name: toolTip.text
+    property string toolTip: qAction?.text ?? ""
+    Accessible.name: toolTip
 
     onClicked: {
         if (appletContainer.layout.desktopWidgetEditing) {
@@ -37,12 +37,7 @@ PC3.ToolButton {
     icon.width: iconSize
     icon.height: iconSize
 
-    PC3.ToolTip {
-        id: toolTip
-        text: button.qAction ? button.qAction.text : ""
-        delay: 0
-        visible: (button.hovered || button.visualFocus) && text.length > 0
-        Kirigami.Theme.colorSet: Kirigami.Theme.Window
-        Kirigami.Theme.inherit: false
-    }
+    PC3.ToolTip.text: toolTip
+    PC3.ToolTip.delay: Kirigami.Units.toolTipDelay
+    PC3.ToolTip.visible: !pressed && (hovered || visualFocus) && toolTip.length > 0
 }

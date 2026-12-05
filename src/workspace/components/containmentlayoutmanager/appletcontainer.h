@@ -51,6 +51,8 @@ public:
     Q_INVOKABLE bool ownsDesktopWidgetConfiguration(QQuickItem *owner) const;
     Q_INVOKABLE QQuickItem *createDesktopWidgetConfigurationPage(QQuickItem *owner, QQmlComponent *component, QQuickItem *host, const QVariantMap &properties);
     Q_INVOKABLE void previewDesktopWidgetSettings(QQuickItem *owner, const QVariantMap &values);
+    Q_INVOKABLE void desktopWidgetSettingsChanged(QQuickItem *owner);
+    bool hasDesktopWidgetSettingsChanges();
     Q_INVOKABLE bool desktopWidgetShortcutAvailable(const QKeySequence &shortcut) const;
     std::optional<QKeySequence> desktopWidgetShortcutDraft() const;
     void rejectDesktopWidgetShortcut();
@@ -58,6 +60,7 @@ public:
     bool validateDesktopWidgetConfiguration();
     bool applyDesktopWidgetConfigurationHooks();
     bool commitDesktopWidgetConfiguration();
+    bool rebaseDesktopWidgetConfiguration();
     void finishDesktopWidgetConfiguration(bool apply);
 
     QQmlComponent *busyIndicatorComponent() const;

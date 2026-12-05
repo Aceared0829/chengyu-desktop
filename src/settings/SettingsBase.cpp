@@ -11,15 +11,20 @@
 #include "SidebarMode.h"
 #include "kcmmetadatahelpers.h"
 
+#include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QLabel>
 #include <QLoggingCategory>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPixmap>
 #include <QScreen>
 #include <QTimer>
-#include <QUrlQuery>
+#include <QVBoxLayout>
 #include <QtGlobal>
 
 #include <KAboutData>
@@ -28,11 +33,11 @@
 #include <KDesktopFile>
 #include <KFileUtils>
 #include <KHelpMenu>
-#include <KIO/JobUiDelegateFactory>
-#include <KIO/OpenUrlJob>
 #include <KLocalizedString>
 #include <KStandardActions>
 #include <KXMLGUIFactory>
+
+#include <algorithm>
 
 SettingsBase::SettingsBase(SidebarMode::ApplicationMode mode, const QString &startupModule, const QStringList &startupModuleArgs, QWidget *parent)
     : KMainWindow(parent)
@@ -153,24 +158,61 @@ void SettingsBase::initToolBar()
         showIrrelevantAction->setIcon(QIcon::fromTheme(QStringLiteral("view-hidden")));
     }
 
-    reportPageSpecificBugAction = m_actionCollection->addAction(QStringLiteral("report_bug_in_current_module"), this, [this] {
-        QUrl bugReportUrl(view->moduleView()->activeModuleMetadata().bugReportUrl());
-        if (bugReportUrl.host() == QStringLiteral("bugs.kde.org")) {
-            QUrlQuery query(bugReportUrl);
-            query.addQueryItem(QStringLiteral("version"), QGuiApplication::applicationVersion());
-            bugReportUrl.setQuery(query);
-        }
-        auto job = new KIO::OpenUrlJob(bugReportUrl);
-        job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
-        job->start();
+    auto *reportBug = m_actionCollection->addAction(QStringLiteral("help_report_bug"), this, [] {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/ChengYuLinux/chengyu-desktop/issues")));
     });
-    reportPageSpecificBugAction->setText(i18nd("systemsettings", "Report a Bug in the Current Page…"));
-    reportPageSpecificBugAction->setIcon(QIcon::fromTheme(QStringLiteral("tools-report-bug")));
+    reportBug->setText(i18ndc("chengyu_support", "@action:inmenu", "Report a Problem…"));
+    reportBug->setIcon(QIcon::fromTheme(QStringLiteral("tools-report-bug")));
 
-    m_actionCollection->addAction(QStringLiteral("help_report_bug"), m_helpMenu->action(KHelpMenu::menuReportBug));
-    m_actionCollection->addAction(QStringLiteral("help_contents"), m_helpMenu->action(KHelpMenu::menuHelpContents));
+    auto *help = m_actionCollection->addAction(QStringLiteral("help_contents"), this, [] {
+        QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/ChengYuLinux/chengyu-desktop#readme")));
+    });
+    help->setText(i18ndc("chengyu_support", "@action:inmenu", "Chengyu Desktop Help"));
+    help->setIcon(QIcon::fromTheme(QStringLiteral("help-contents")));
     m_actionCollection->addAction(QStringLiteral("help_about_app"), m_helpMenu->action(KHelpMenu::menuAboutApp));
-    m_actionCollection->addAction(QStringLiteral("help_about_kde"), m_helpMenu->action(KHelpMenu::menuAboutKDE));
+
+    auto *support = m_actionCollection->addAction(QStringLiteral("help_support_chengyu"), this, &SettingsBase::showSupportDialog);
+    support->setText(i18ndc("chengyu_support", "@action:inmenu", "Support Chengyu…"));
+    support->setIcon(QIcon::fromTheme(QStringLiteral("favorite")));
+}
+
+void SettingsBase::showSupportDialog()
+{
+    if (m_supportDialog) {
+        m_supportDialog->raise();
+        m_supportDialog->activateWindow();
+        return;
+    }
+    auto *dialog = new QDialog(this);
+    m_supportDialog = dialog;
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowTitle(i18ndc("chengyu_support", "@title:window", "Support Chengyu"));
+    auto *layout = new QVBoxLayout(dialog);
+
+    auto *label = new QLabel(i18ndc("chengyu_support",
+                                   "@info",
+                                   "ChengYuLinux develops and maintains Chengyu Desktop. Scan the code with WeChat to support its ongoing development."),
+                             dialog);
+    label->setAlignment(Qt::AlignCenter);
+    label->setWordWrap(true);
+    layout->addWidget(label);
+
+    const auto ratio = dialog->devicePixelRatioF();
+    const auto available = screen()->availableSize();
+    const QSize bounds(qRound(available.width() * 0.85 * ratio), qRound(std::min(560, available.height() * 3 / 4) * ratio));
+    auto paymentImage =
+        QPixmap(QStringLiteral(":/chengyu/settings/chengyu-support-wechat.png")).scaled(bounds, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    paymentImage.setDevicePixelRatio(ratio);
+    auto *image = new QLabel(dialog);
+    image->setAlignment(Qt::AlignCenter);
+    image->setAccessibleName(i18ndc("chengyu_support", "@info accessibility label", "WeChat payment QR code"));
+    image->setPixmap(paymentImage);
+    layout->addWidget(image);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, dialog);
+    connect(buttons, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog->open();
 }
 
 void SettingsBase::initMenuList(MenuItem *parent)
@@ -290,20 +332,6 @@ void SettingsBase::loadCurrentView()
     stackedWidget->setCurrentWidget(view->mainWidget());
 
     view->giveFocus();
-
-    // Update visibility of the "report a bug on this page" and "report bug in general"
-    // actions based on whether the current page has a bug report URL set
-    auto reportGeneralBugAction = m_actionCollection->action(QStringLiteral("help_report_bug"));
-    if (reportGeneralBugAction) {
-        reportGeneralBugAction->setVisible(false);
-    }
-    auto moduleView = view->moduleView();
-    connect(moduleView, &ModuleView::moduleChanged, this, [this, moduleView, reportGeneralBugAction] {
-        reportPageSpecificBugAction->setVisible(!moduleView->activeModuleMetadata().bugReportUrl().isEmpty());
-        if (reportGeneralBugAction) {
-            reportGeneralBugAction->setVisible(!reportPageSpecificBugAction->isVisible());
-        }
-    });
 
     show();
 }

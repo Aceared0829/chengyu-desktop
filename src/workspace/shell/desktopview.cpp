@@ -245,6 +245,9 @@ bool DesktopView::showPreviewBanner() const
 
 QString DesktopView::previewBannerTitle() const
 {
+    if (Chengyu::isSession()) {
+        return i18nc("@label %1 is the Chengyu Desktop version", "Chengyu Desktop %1 Preview", QStringLiteral(CHENGYU_DESKTOP_VERSION));
+    }
     // Plasma 6 pre-release versions
     if constexpr (PROJECT_VERSION_MAJOR == 5 && PROJECT_VERSION_MINOR >= 80) {
         if constexpr (PROJECT_VERSION_PATCH == 80) {
@@ -307,7 +310,7 @@ QString DesktopView::previewBannerTitle() const
 
 QString DesktopView::previewBannerText() const
 {
-    return i18nc("@info:usagetip", "Visit bugs.kde.org to report issues");
+    return Chengyu::isSession() ? i18nc("@info:usagetip", "Report issues to ChengYuLinux") : i18nc("@info:usagetip", "Visit bugs.kde.org to report issues");
 }
 
 void DesktopView::showPreviewBannerMenu(const QPoint &pos)
@@ -315,15 +318,17 @@ void DesktopView::showPreviewBannerMenu(const QPoint &pos)
     auto menu = new QMenu();
     menu->setAttribute(Qt::WA_DeleteOnClose);
 
-    auto *copyVersionAction = new QAction(QIcon::fromTheme(u"edit-copy-symbolic"_s), i18nc("@action:button", "Copy Plasma Version"));
-    connect(copyVersionAction, &QAction::triggered, [] {
-        QGuiApplication::clipboard()->setText(QStringLiteral(WORKSPACE_VERSION_STRING));
+    const bool chengyu = Chengyu::isSession();
+    auto *copyVersionAction = new QAction(QIcon::fromTheme(u"edit-copy-symbolic"_s),
+                                          chengyu ? i18nc("@action:button", "Copy Chengyu Version") : i18nc("@action:button", "Copy Plasma Version"));
+    connect(copyVersionAction, &QAction::triggered, [chengyu] {
+        QGuiApplication::clipboard()->setText(chengyu ? QStringLiteral(CHENGYU_DESKTOP_VERSION) : QStringLiteral(WORKSPACE_VERSION_STRING));
     });
     menu->addAction(copyVersionAction);
 
     auto *reportBugAction = new QAction(QIcon::fromTheme(u"tools-report-bug-symbolic"_s), i18nc("@action:button", "Report a Bug…"));
-    connect(reportBugAction, &QAction::triggered, [] {
-        auto job = new KIO::OpenUrlJob(QUrl(u"https://bugs.kde.org/"_s));
+    connect(reportBugAction, &QAction::triggered, [chengyu] {
+        auto job = new KIO::OpenUrlJob(QUrl(chengyu ? u"https://github.com/ChengYuLinux/chengyu-desktop/issues"_s : u"https://bugs.kde.org/"_s));
         job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
         job->start();
     });
@@ -475,19 +480,15 @@ bool DesktopView::handleKRunnerTextInput(QKeyEvent *e)
 
 void DesktopView::keyPressEvent(QKeyEvent *e)
 {
-    // Focused controls can handle Escape before the layout editor. A mouse
-    // grab during a drag or resize still cancels the draft immediately.
-    const bool cancelWidgetDrag = m_editingDesktopWidgets && e->key() == Qt::Key_Escape && mouseGrabberItem();
-    if (!cancelWidgetDrag) {
-        ContainmentView::keyPressEvent(e);
-        if (e->isAccepted()) {
-            return;
-        }
+    // Popups and shortcut recorders get Escape before the desktop editor.
+    ContainmentView::keyPressEvent(e);
+    if (e->isAccepted()) {
+        return;
     }
 
     if (e->key() == Qt::Key_Escape) {
         if (m_editingDesktopWidgets) {
-            cancelDesktopWidgetEditing();
+            Q_EMIT desktopWidgetExitRequested();
             e->accept();
             return;
         }

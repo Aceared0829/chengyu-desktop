@@ -106,7 +106,8 @@ int main(int argc, char *argv[])
     QCoreApplication::setAttribute(Qt::AA_DisableShaderDiskCache);
 
     QApplication app(argc, argv);
-    if (!Chengyu::isSession() || !app.setStyle(QStringLiteral("ChengyuShell"))) {
+    const bool chengyuSession = Chengyu::isSession();
+    if (!chengyuSession || !app.setStyle(QStringLiteral("ChengyuShell"))) {
         auto *desktopMenuStyle = new DesktopMenuStyle(app.style()->name());
         desktopMenuStyle->setParent(&app);
         app.installEventFilter(desktopMenuStyle);
@@ -130,7 +131,11 @@ int main(int argc, char *argv[])
     // This does not make much sense for plasmashell.
     app.removeLibraryPath(QCoreApplication::applicationDirPath());
 
-    KAboutData aboutData(QStringLiteral("plasmashell"), QString(), QStringLiteral(PROJECT_VERSION), i18n("Plasma Shell"), KAboutLicense::GPL);
+    KAboutData aboutData(QStringLiteral("plasmashell"),
+                        chengyuSession ? i18n("Chengyu Desktop") : QString(),
+                        chengyuSession ? QStringLiteral(CHENGYU_DESKTOP_VERSION) : QStringLiteral(PROJECT_VERSION),
+                        chengyuSession ? i18n("Chengyu Desktop Shell") : i18n("Plasma Shell"),
+                        KAboutLicense::GPL);
 
     KAboutData::setApplicationData(aboutData);
     KCrash::initialize();
@@ -194,7 +199,7 @@ int main(int argc, char *argv[])
         // Tells libnotificationmanager that we're the only true application that may own notification and job progress services
         qApp->setProperty("_plasma_dbus_master", true);
 
-        QObject::connect(&corona, &ShellCorona::glInitializationFailed, &app, [&app]() {
+        QObject::connect(&corona, &ShellCorona::glInitializationFailed, &app, [&app, chengyuSession]() {
             // scene graphs errors come from a thread
             // even though we process them in the main thread, app.exit could still process these events
             static bool s_multipleInvokations = false;
@@ -212,9 +217,11 @@ int main(int argc, char *argv[])
             } else {
                 QCoreApplication::setAttribute(Qt::AA_ForceRasterWidgets);
                 QMessageBox::critical(nullptr,
-                                      i18n("Plasma Failed To Start"),
-                                      i18n("Plasma is unable to start as it could not correctly use OpenGL 2 or software fallback\nPlease check that your "
-                                           "graphic drivers are set up correctly."));
+                                      chengyuSession ? i18n("Chengyu Desktop Could Not Start") : i18n("Plasma Failed To Start"),
+                                      chengyuSession
+                                          ? i18n("Chengyu Desktop could not use OpenGL 2 or the software renderer. Check that your graphics drivers are installed correctly.")
+                                          : i18n("Plasma is unable to start as it could not correctly use OpenGL 2 or software fallback\nPlease check that your "
+                                                 "graphic drivers are set up correctly."));
             }
             app.exit(-1);
         });

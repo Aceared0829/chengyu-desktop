@@ -11,6 +11,7 @@ target_link_libraries(org.kde.plasma.systemmonitor
                       KF6::Package
                       KF6::ConfigCore
                       KF6::ConfigGui
+                      KF6::ConfigQml
                       KF6::KIOGui
                       KF6::JobWidgets
                       KSysGuard::Sensors

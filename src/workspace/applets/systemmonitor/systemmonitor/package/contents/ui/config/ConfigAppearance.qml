@@ -17,9 +17,10 @@ KCM.SimpleKCM {
 
     signal configurationChanged
     property Faces.SensorFaceController desktopPreviewController: null
+    property bool embeddedDesktopWidgetPreview: false
 
     function saveConfig() {
-        if (desktopPreviewController) {
+        if (embeddedDesktopWidgetPreview) {
             return
         }
         configUi.saveConfig()
@@ -27,8 +28,8 @@ KCM.SimpleKCM {
     }
 
     // Workaround for Bug 424458, when reusing the controller/item things break
-    readonly property Item configUi: desktopPreviewController
-        ? previewAppearance.createObject(root, { controller: desktopPreviewController })
+    readonly property Item configUi: embeddedDesktopWidgetPreview
+        ? (desktopPreviewController ? previewAppearance.createObject(root, { controller: desktopPreviewController }) : null)
         : Plasmoid.workaroundController(root).appearanceConfigUi
 
     Component {
@@ -56,7 +57,7 @@ KCM.SimpleKCM {
     }
 
     Connections {
-        target: root.desktopPreviewController ? null : root.configUi
+        target: root.embeddedDesktopWidgetPreview ? null : root.configUi
         function onConfigurationChanged() {
             root.configurationChanged()
         }

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${CHENGYU_SESSION:-} == 1 ]]; then
+    exec -a kinfocenter "$(dirname -- "${BASH_SOURCE[0]}")/chengyu-systemsettings" "$@"
+fi
+exec /usr/bin/kinfocenter "$@"

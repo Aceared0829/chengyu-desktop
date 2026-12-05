@@ -685,10 +685,11 @@ void ItemContainer::mouseReleaseEvent(QMouseEvent *event)
         event->setExclusiveGrabber(event->point(0), nullptr);
     }
 
-    if (m_editMode && !m_layout->itemIsManaged(this)) {
+    if (m_editMode && !m_layout->itemIsManaged(this) && (!m_layout->desktopWidgetEditing() || m_layout->desktopWidgetGestureActive(this, this))) {
         m_layout->hidePlaceHolder();
         m_layout->positionItem(this);
     }
+    m_layout->endDesktopWidgetGeometryChange(this, this);
 
     m_dragActive = false;
     if (m_editMode) {
@@ -733,6 +734,11 @@ void ItemContainer::mouseMoveEvent(QMouseEvent *event)
     }
 
     const bool wasManaged = m_layout && m_layout->itemIsManaged(this);
+    if (m_layout && m_layout->desktopWidgetEditing()
+        && (parentPos == m_lastMousePosition || !m_layout->beginDesktopWidgetGeometryChange(this, this))) {
+        event->accept();
+        return;
+    }
     if (wasManaged) {
         m_layout->releaseSpace(this);
         event->setExclusiveGrabber(event->point(0), this);
@@ -762,9 +768,13 @@ void ItemContainer::mouseUngrabEvent()
     m_mouseSynthetizedFromTouch = false;
     m_editModeTimer->stop();
 
-    if (m_layout && m_editMode && !m_layout->itemIsManaged(this)) {
+    if (m_layout && m_editMode && !m_layout->itemIsManaged(this)
+        && (!m_layout->desktopWidgetEditing() || m_layout->desktopWidgetGestureActive(this, this))) {
         m_layout->hidePlaceHolder();
         m_layout->positionItem(this);
+    }
+    if (m_layout) {
+        m_layout->endDesktopWidgetGeometryChange(this, this);
     }
 
     m_dragActive = false;

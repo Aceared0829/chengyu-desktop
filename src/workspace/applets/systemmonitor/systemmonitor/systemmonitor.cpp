@@ -11,6 +11,9 @@
 #include <utility>
 
 #include <QDebug>
+#include <QDBusConnectionInterface>
+#include <QDBusServiceWatcher>
+#include <QJsonDocument>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -19,9 +22,11 @@
 #include <QWindow>
 
 #include <sensors/SensorQuery.h>
+#include <systemstats/DBusInterface.h>
 
 #include <KConfig>
 #include <KConfigLoader>
+#include <KConfigPropertyMap>
 #include <KIO/ApplicationLauncherJob>
 #include <KLocalizedString>
 #include <KNotificationJobUiDelegate>
@@ -88,6 +93,35 @@ void writeConfigEdits(const KConfigGroup &root, const QList<ConfigEdit> &edits)
         }
     }
 }
+
+QJsonArray configuredSensors(const KConfigGroup &sensors, const char *key)
+{
+    return QJsonDocument::fromJson(sensors.readEntry(key, QString()).toUtf8()).array();
+}
+
+void recoverUnresolvedSensors(KSysGuard::SensorFaceController *controller, bool preview)
+{
+    if (!controller) {
+        return;
+    }
+    const auto group = controller->configGroup();
+    const auto sensors = group.group(u"Sensors"_s);
+    const bool unresolved = (controller->totalSensors().isEmpty() && !configuredSensors(sensors, "totalSensors").isEmpty())
+        || (controller->highPrioritySensorIds().isEmpty() && !configuredSensors(sensors, "highPrioritySensorIds").isEmpty())
+        || (controller->lowPrioritySensorIds().isEmpty() && !configuredSensors(sensors, "lowPrioritySensorIds").isEmpty());
+    if (!unresolved || group.group(u"Appearance"_s).readEntry("chartFace", u"org.kde.ksysguard.textonly"_s) != controller->faceId()) {
+        return;
+    }
+    // The native resolver has no public retry API. Keep this controller and
+    // its face, and preserve live chart settings before its loader rereads.
+    const QPointer alive(controller);
+    if (preview && controller->faceConfiguration()) {
+        controller->faceConfiguration()->writeConfig();
+    }
+    if (alive) {
+        alive->reloadConfig();
+    }
+}
 }
 
 class SystemMonitor::DesktopWidgetPreview : public QObject
@@ -107,6 +141,19 @@ public:
         controller->setShouldSync(false);
         KConfigGroup baseline(&initial, u"Widget"_s);
         draft.copyTo(&baseline);
+    }
+
+    ~DesktopWidgetPreview() override
+    {
+        if (controller) {
+            // Chart and configuration bindings still need the controller
+            // while their cached QML roots are being destroyed.
+            const auto items = controller->findChildren<QQuickItem *>(Qt::FindDirectChildrenOnly);
+            QList<QPointer<QQuickItem>> cachedItems(items.begin(), items.end());
+            for (const auto &item : std::as_const(cachedItems)) {
+                delete item.data();
+            }
+        }
     }
 
     QList<ConfigEdit> edits() const
@@ -135,6 +182,35 @@ void SystemMonitor::init()
 {
     configChanged();
 
+    const auto bus = QDBusConnection::sessionBus();
+    const auto &service = KSysGuard::SystemStats::ServiceName;
+    auto *watcher = new QDBusServiceWatcher(service, bus, QDBusServiceWatcher::WatchForOwnerChange, this);
+    const auto updateSensorService = [this](bool available) {
+        if (m_sensorServiceAvailable != available) {
+            m_sensorServiceAvailable = available;
+            if (available && formFactor() == Plasma::Types::Planar) {
+                const QPointer self(this);
+                recoverUnresolvedSensors(m_sensorFaceController, false);
+                if (!self) {
+                    return;
+                }
+                if (m_desktopWidgetPreview) {
+                    recoverUnresolvedSensors(m_desktopWidgetPreview->controller.get(), true);
+                }
+                if (!self) {
+                    return;
+                }
+            }
+            Q_EMIT sensorServiceAvailableChanged();
+        }
+    };
+    connect(watcher, &QDBusServiceWatcher::serviceOwnerChanged, this, [updateSensorService](const QString &, const QString &, const QString &owner) {
+        updateSensorService(!owner.isEmpty());
+    });
+    if (const auto *interface = bus.interface()) {
+        updateSensorService(interface->isServiceRegistered(service).value());
+    }
+
     KConfigGroup cg = config();
     m_sensorFaceController = new KSysGuard::SensorFaceController(cg, PlasmaQuick::globalEngine().get(), new QQmlEngine(this));
 
@@ -155,6 +231,32 @@ KSysGuard::SensorFaceController *SystemMonitor::faceController() const
 KSysGuard::SensorFaceController *SystemMonitor::displayFaceController() const
 {
     return m_desktopWidgetPreview ? m_desktopWidgetPreview->controller.get() : faceController();
+}
+
+bool SystemMonitor::sensorServiceAvailable() const
+{
+    return m_sensorServiceAvailable;
+}
+
+bool SystemMonitor::hasConfiguredSensors(KSysGuard::SensorFaceController *controller) const
+{
+    if (!controller || controller != displayFaceController()) {
+        return false;
+    }
+    const auto group = controller->configGroup().group(u"Sensors"_s);
+    for (const auto *key : {"totalSensors", "highPrioritySensorIds", "lowPrioritySensorIds"}) {
+        if (!configuredSensors(group, key).isEmpty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void SystemMonitor::retrySensorService() const
+{
+    if (auto *interface = QDBusConnection::sessionBus().interface()) {
+        interface->asyncCall(QStringLiteral("StartServiceByName"), KSysGuard::SystemStats::ServiceName, uint(0));
+    }
 }
 
 KSysGuard::SensorFaceController *SystemMonitor::createDesktopWidgetPreview(QObject *owner)
@@ -178,21 +280,47 @@ KSysGuard::SensorFaceController *SystemMonitor::createDesktopWidgetPreview(QObje
     if (!self || !pane || !current || !controller) {
         return nullptr;
     }
-    connect(pane, &QObject::destroyed, this, [this, current] {
-        if (m_desktopWidgetPreview == current) {
-            m_desktopWidgetPreview.clear();
-            Q_EMIT displayFaceControllerChanged();
-        }
-    });
+    connect(pane, &QObject::destroyed, this, &SystemMonitor::finishDesktopWidgetPreview);
     m_desktopWidgetPreview = current;
+    using Controller = KSysGuard::SensorFaceController;
+    for (auto signal : {&Controller::titleChanged,
+                        &Controller::showTitleChanged,
+                        &Controller::faceIdChanged,
+                        &Controller::totalSensorsChanged,
+                        &Controller::highPrioritySensorIdsChanged,
+                        &Controller::lowPrioritySensorIdsChanged,
+                        &Controller::sensorColorsChanged,
+                        &Controller::sensorLabelsChanged,
+                        &Controller::updateRateLimitChanged}) {
+        connect(controller, signal, this, &SystemMonitor::desktopWidgetPreviewChanged);
+    }
     Q_EMIT displayFaceControllerChanged();
     return controller;
+}
+
+void SystemMonitor::finishDesktopWidgetPreview(QObject *owner)
+{
+    if (!m_desktopWidgetPreview || m_desktopWidgetPreview->parent() != owner) {
+        return;
+    }
+    const auto preview = std::exchange(m_desktopWidgetPreview, {});
+    Q_EMIT displayFaceControllerChanged();
+    if (preview) {
+        // The pane still owns the preview. Delete it after QML can remount
+        // the saved chart, or with the pane if the pane closes first.
+        preview->deleteLater();
+    }
 }
 
 bool SystemMonitor::validateDesktopWidgetPreview(QObject *owner) const
 {
     return m_desktopWidgetPreview && m_desktopWidgetPreview->parent() == owner && immutability() == Plasma::Types::Mutable
         && canWriteConfigEdits(config(), m_desktopWidgetPreview->edits());
+}
+
+bool SystemMonitor::desktopWidgetPreviewHasChanges(QObject *owner) const
+{
+    return m_desktopWidgetPreview && m_desktopWidgetPreview->parent() == owner && !m_desktopWidgetPreview->edits().isEmpty();
 }
 
 bool SystemMonitor::commitDesktopWidgetPreview(QObject *owner)

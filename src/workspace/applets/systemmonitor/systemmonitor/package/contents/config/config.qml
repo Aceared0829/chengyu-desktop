@@ -8,10 +8,28 @@ ConfigModel {
     id: root
 
     property Faces.SensorFaceController desktopPreviewController: null
-    readonly property Faces.SensorFaceController settingsController: desktopPreviewController ?? Plasmoid.faceController
+    property bool embeddedPreview: false
+    readonly property Faces.SensorFaceController settingsController: embeddedPreview ? desktopPreviewController : Plasmoid.faceController
+    signal desktopWidgetPreviewChanged
+
+    function desktopWidgetPreviewHasChanges(owner) {
+        return desktopPreviewController !== null && Plasmoid.desktopWidgetPreviewHasChanges(owner)
+    }
+
+    property Connections previewSignals: Connections {
+        target: root.desktopPreviewController ? Plasmoid : null
+        function onDesktopWidgetPreviewChanged() {
+            root.desktopWidgetPreviewChanged()
+        }
+    }
 
     function beginDesktopWidgetPreview(owner) {
+        embeddedPreview = true
         desktopPreviewController = Plasmoid.createDesktopWidgetPreview(owner)
+    }
+
+    function finishDesktopWidgetPreview(owner) {
+        Plasmoid.finishDesktopWidgetPreview(owner)
     }
 
     function validateDesktopWidgetPreview(owner) {

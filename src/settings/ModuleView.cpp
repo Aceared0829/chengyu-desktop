@@ -7,6 +7,7 @@
  */
 
 #include "ModuleView.h"
+#include "AboutSystemModule.h"
 #include "ExternalAppModule.h"
 #include "MenuItem.h"
 
@@ -282,7 +283,10 @@ void ModuleView::addModule(MenuItem *item, const QStringList &args)
         d->mCustomHeader->setText(item->metaData().name()); // We have to set this manually, BUG: 448672
         page->setName(QString());
     } else { // It must be a normal module then
-        auto kcm = KCModuleLoader::loadModule(data, moduleScroll, QVariantList(args.begin(), args.end()), d->engine);
+        // Leave the non-interactive Info Center dump route with its native provider.
+        KCModule *kcm = data.pluginId() == QStringLiteral("kcm_about-distro") && !args.contains(QStringLiteral("dump"))
+            ? new AboutSystemModule(moduleScroll, data, d->engine.get())
+            : KCModuleLoader::loadModule(data, moduleScroll, QVariantList(args.begin(), args.end()), d->engine);
         moduleScroll->setWidget(kcm->widget());
         kcm->widget()->setAutoFillBackground(false);
         kcm->load();
