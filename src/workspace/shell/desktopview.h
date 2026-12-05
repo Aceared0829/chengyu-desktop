@@ -56,6 +56,7 @@ class DesktopView : public PlasmaQuick::ContainmentView
      * information about the screen in which the panel is in
      */
     Q_PROPERTY(QScreen *screenToFollow READ screenToFollow WRITE setScreenToFollow NOTIFY screenToFollowChanged)
+    Q_PROPERTY(bool desktopWidgetEditingAvailable READ desktopWidgetEditingAvailable CONSTANT)
     Q_PROPERTY(bool editingDesktopWidgets READ editingDesktopWidgets NOTIFY editingDesktopWidgetsChanged)
 
 public:
@@ -78,7 +79,9 @@ public:
     void resetAccentColor();
 
     bool enteredEditMode() const;
+    bool desktopWidgetEditingAvailable() const;
     bool editingDesktopWidgets() const;
+    void showDesktopWidgetLibrary();
     Q_INVOKABLE void cancelDesktopWidgetEditing();
 
 #if PROJECT_VERSION_PATCH >= 80 || PROJECT_VERSION_MINOR >= 80
@@ -96,6 +99,7 @@ public:
 
 protected:
     bool event(QEvent *e) override;
+    bool eventFilter(QObject *object, QEvent *event) override;
     void keyPressEvent(QKeyEvent *e) override;
 
 protected Q_SLOTS:
@@ -121,10 +125,12 @@ Q_SIGNALS:
     void strictAvailableScreenRectChanged();
     void editingDesktopWidgetsChanged();
     void desktopWidgetConfigurationRequested(uint appletId);
+    void desktopWidgetLibraryRequested();
 
 private:
     void coronaPackageChanged(const KPackage::Package &package);
     void setAccentColorFromWallpaper(const QColor &accentColor);
+    void openDesktopWidgetEditor(Plasma::Applet *widget);
     void unregisterDesktopWidgetsAction();
     void updateDesktopWidgetsAction();
     bool handleKRunnerTextInput(QKeyEvent *e);
@@ -141,6 +147,7 @@ private:
 
     bool m_enteredEditMode = false;
     bool m_editingDesktopWidgets = false;
+    bool m_startingDesktopWidgetEditing = false;
 
 #if PROJECT_VERSION_PATCH >= 80 || PROJECT_VERSION_MINOR >= 80
     bool m_showPreviewBanner;

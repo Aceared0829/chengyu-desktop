@@ -15,10 +15,12 @@
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QGuiApplication>
+#include <QMenu>
 #include <QOpenGLShaderProgram>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
+#include <QScopeGuard>
 #include <QScreen>
 
 #include <PlasmaQuick/AppletQuickItem>
@@ -65,6 +67,9 @@ DesktopView::DesktopView(Plasma::Corona *corona, QScreen *targetScreen)
     }
 
     rootContext()->setContextProperty(QStringLiteral("desktop"), this);
+    if (desktopWidgetEditingAvailable()) {
+        qGuiApp->installEventFilter(this);
+    }
     setSource(corona->kPackage().fileUrl("views", QStringLiteral("Desktop.qml")));
     connect(this, &ContainmentView::containmentChanged, this, &DesktopView::slotContainmentChanged);
     connect(this, &DesktopView::editingDesktopWidgetsChanged, this, &DesktopView::updateDesktopWidgetsAction);
@@ -103,8 +108,28 @@ DesktopView::DesktopView(Plasma::Corona *corona, QScreen *targetScreen)
 
 DesktopView::~DesktopView()
 {
+    if (desktopWidgetEditingAvailable() && qGuiApp) {
+        qGuiApp->removeEventFilter(this);
+    }
     cancelDesktopWidgetEditing();
     unregisterDesktopWidgetsAction();
+}
+
+bool DesktopView::eventFilter(QObject *object, QEvent *event)
+{
+    if (event->type() == QEvent::Show && m_desktopWidgetsAction && m_containment && m_containment->containmentType() == Plasma::Containment::Desktop) {
+        auto *menu = qobject_cast<QMenu *>(object);
+        auto *window = menu ? menu->windowHandle() : nullptr;
+        auto *shell = corona();
+        if (window && window->transientParent() == this && shell && !shell->isEditMode()) {
+            // LibPlasma inserts the shared Corona action into desktop applet
+            // menus. Remove it from this menu without changing the action.
+            if (auto *editMode = shell->action(QStringLiteral("edit mode"))) {
+                menu->removeAction(editMode);
+            }
+        }
+    }
+    return ContainmentView::eventFilter(object, event);
 }
 
 void DesktopView::showEvent(QShowEvent *e)
@@ -482,13 +507,15 @@ void DesktopView::keyPressEvent(QKeyEvent *e)
 
 void DesktopView::showConfigurationInterface(Plasma::Applet *applet)
 {
-    if (!applet || !applet->containment()) {
+    auto *appletContainment = applet ? applet->containment() : nullptr;
+    if (!appletContainment) {
+        return;
+    }
+    if (desktopWidgetEditingAvailable() && applet != appletContainment) {
+        openDesktopWidgetEditor(applet);
         return;
     }
     if (m_editingDesktopWidgets) {
-        if (m_containment && m_containment->applets().contains(applet)) {
-            Q_EMIT desktopWidgetConfigurationRequested(applet->id());
-        }
         return;
     }
     auto *cont = qobject_cast<Plasma::Containment *>(applet);
@@ -595,25 +622,77 @@ void DesktopView::slotContainmentChanged()
         connect(m_containment->corona(), &Plasma::Corona::immutabilityChanged, desktopEditMode, updateEditModeAction);
         updateEditModeAction(m_containment->corona()->immutability());
 
-        if (Chengyu::isSession()) {
+        if (desktopWidgetEditingAvailable()) {
             auto *containment = m_containment.data();
-            auto *widgetsAction = new QAction(QIcon::fromTheme(QStringLiteral("view-group-symbolic")), i18n("Manage Desktop Widgets…"), containment);
+            auto *widgetsAction = new QAction(QIcon::fromTheme(QStringLiteral("view-group-symbolic")), i18n("Edit Desktop Widgets…"), containment);
             m_desktopWidgetsAction = widgetsAction;
             m_containment->setInternalAction(desktopWidgetsActionName, widgetsAction);
             connect(widgetsAction, &QAction::triggered, this, [this, widgetsAction]() {
-                if (m_desktopWidgetsAction != widgetsAction || !m_containment || m_editingDesktopWidgets || corona()->isEditMode()
-                    || m_containment->immutability() != Plasma::Types::Mutable) {
-                    return;
+                if (m_desktopWidgetsAction == widgetsAction) {
+                    showDesktopWidgetLibrary();
                 }
-                if (m_configView && m_configView->isVisible()) {
-                    m_configView->requestActivate();
-                    return;
-                }
-                m_editingDesktopWidgets = true;
-                Q_EMIT editingDesktopWidgetsChanged();
             });
             connect(m_containment, &Plasma::Containment::immutabilityChanged, this, &DesktopView::updateDesktopWidgetsAction);
             updateDesktopWidgetsAction();
+        }
+    }
+}
+
+void DesktopView::showDesktopWidgetLibrary()
+{
+    if (desktopWidgetEditingAvailable()) {
+        openDesktopWidgetEditor(nullptr);
+    }
+}
+
+void DesktopView::openDesktopWidgetEditor(Plasma::Applet *widget)
+{
+    const QPointer self(this);
+    const auto target = m_containment;
+    const QPointer shell(static_cast<ShellCorona *>(corona()));
+    const QPointer requestedWidget(widget);
+    const bool focusWidget = widget != nullptr;
+    const auto canEdit = [&] {
+        return self && target && shell && self->containment() == target && self->m_containment == target && target->immutability() == Plasma::Types::Mutable
+            && (!focusWidget
+                || (requestedWidget && requestedWidget->containment() == target && target->applets().contains(requestedWidget.data())
+                    && requestedWidget->immutability() == Plasma::Types::Mutable));
+    };
+    if (m_startingDesktopWidgetEditing || !canEdit()) {
+        return;
+    }
+    m_startingDesktopWidgetEditing = true;
+    const auto openingEditor = qScopeGuard([self] {
+        if (self) {
+            self->m_startingDesktopWidgetEditing = false;
+        }
+    });
+    // Hold Show Desktop across the handoff so standard edit mode cannot
+    // restore covering windows while the widget inspector is opening.
+    const auto endOpening = qScopeGuard([this, self, shell] {
+        if (shell && (!self || !self->m_editingDesktopWidgets)) {
+            shell->setDesktopWidgetEditorActive(this, false);
+        }
+    });
+    shell->setDesktopWidgetEditorActive(this, true);
+    if (!canEdit()) {
+        return;
+    }
+    if (!m_editingDesktopWidgets) {
+        if (shell->isEditMode()) {
+            shell->setEditMode(false);
+            if (!canEdit() || shell->isEditMode()) {
+                return;
+            }
+        }
+        m_editingDesktopWidgets = true;
+        Q_EMIT editingDesktopWidgetsChanged();
+    }
+    if (canEdit() && self->m_editingDesktopWidgets && !shell->isEditMode()) {
+        if (focusWidget) {
+            Q_EMIT self->desktopWidgetConfigurationRequested(requestedWidget->id());
+        } else {
+            Q_EMIT self->desktopWidgetLibraryRequested();
         }
     }
 }
@@ -655,11 +734,23 @@ bool DesktopView::editingDesktopWidgets() const
     return m_editingDesktopWidgets;
 }
 
+bool DesktopView::desktopWidgetEditingAvailable() const
+{
+    return Chengyu::isSession();
+}
+
 void DesktopView::cancelDesktopWidgetEditing()
 {
     if (m_editingDesktopWidgets) {
+        const QPointer self(this);
+        const QPointer shell(static_cast<ShellCorona *>(corona()));
         m_editingDesktopWidgets = false;
-        Q_EMIT editingDesktopWidgetsChanged();
+        if (shell) {
+            shell->setDesktopWidgetEditorActive(this, false);
+        }
+        if (self && !m_editingDesktopWidgets) {
+            Q_EMIT editingDesktopWidgetsChanged();
+        }
     }
 }
 

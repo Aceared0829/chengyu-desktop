@@ -2,6 +2,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC
@@ -10,6 +11,8 @@ import org.kde.plasma.core as PlasmaCore
 FocusScope {
     id: inspector
 
+    required property bool open
+    required property bool ready
     required property var widgetLayout
     required property bool glass
     required property color surfaceColor
@@ -22,44 +25,75 @@ FocusScope {
     readonly property int horizontalInset: attachedToCanvas ? Kirigami.Units.largeSpacing * 2 : Kirigami.Units.largeSpacing
     property var attachedWidget: null
     property Item configurationItem: null
+    property bool canMount: false
+    property bool focusRequested: false
 
     function mountConfiguration() {
-        if (configurationItem && attachedWidget === widget) {
+        if (!open || !canMount) {
             return
         }
-        attachedWidget?.detachDesktopWidgetConfiguration()
-        attachedWidget = widget
-        configurationItem = widget?.attachDesktopWidgetConfiguration(configurationHost) ?? null
-        if (configurationItem) {
-            configurationItem.surfaceColor = Qt.binding(() => inspector.surfaceColor)
+        if (attachedWidget !== widget || (widget && !configurationItem)) {
+            attachedWidget?.detachDesktopWidgetConfiguration()
+            attachedWidget = widget
+            configurationItem = widget?.attachDesktopWidgetConfiguration(configurationHost) ?? null
+            if (configurationItem) {
+                configurationItem.surfaceColor = Qt.binding(() => inspector.surfaceColor)
+            }
+        }
+        if (focusRequested) {
+            focusRequested = false
+            if (configurationItem) {
+                const item = configurationItem
+                const requestedWidget = widget
+                // The backend queues category creation when the pane attaches.
+                Qt.callLater(() => {
+                    if (open && ready && item && configurationItem === item && widget === requestedWidget) {
+                        item.focusSettings()
+                    }
+                })
+            } else if (backgroundOption.visible) {
+                backgroundOption.forceActiveFocus(Qt.TabFocusReason)
+            }
         }
     }
 
-    function focusSettings() {
-        mountConfiguration()
-        if (configurationItem) {
-            configurationItem.focusSettings()
-        } else if (backgroundOption.visible) {
-            backgroundOption.forceActiveFocus(Qt.TabFocusReason)
+    onReadyChanged: {
+        if (!ready) {
+            canMount = false
+            focusRequested = false
         }
     }
 
-    Component.onCompleted: Qt.callLater(mountConfiguration)
     onWidgetChanged: Qt.callLater(mountConfiguration)
+
+    Connections {
+        // Let the finished canvas reach the screen before cold native pages
+        // create their engine, models and live preview.
+        target: inspector.ready && !inspector.canMount ? inspector.Window.window : null
+        function onFrameSwapped() {
+            if (inspector.ready) {
+                inspector.canMount = true
+                Qt.callLater(inspector.mountConfiguration)
+            }
+        }
+    }
 
     Connections {
         target: inspector.widgetLayout
         function onDesktopWidgetInspectorRequested() {
-            Qt.callLater(inspector.focusSettings)
+            inspector.focusRequested = true
+            Qt.callLater(inspector.mountConfiguration)
         }
     }
 
     Rectangle {
         anchors.fill: parent
-        visible: !inspector.attachedToCanvas && !inspector.stackedInFrame
-        radius: Math.max(Kirigami.Units.cornerRadius, Kirigami.Units.largeSpacing)
+        readonly property real outerRadius: Math.max(Kirigami.Units.cornerRadius, Kirigami.Units.largeSpacing)
+        radius: inspector.attachedToCanvas || inspector.stackedInFrame ? 0 : outerRadius
+        bottomLeftRadius: inspector.stackedInFrame || (inspector.attachedToCanvas && inspector.inspectorOnLeft) ? outerRadius : radius
+        bottomRightRadius: inspector.stackedInFrame || (inspector.attachedToCanvas && !inspector.inspectorOnLeft) ? outerRadius : radius
         color: Qt.alpha(inspector.surfaceColor, inspector.glass ? 0.96 : 1)
-        border.width: 1
+        border.width: inspector.attachedToCanvas || inspector.stackedInFrame ? 0 : 1
         border.color: inspector.dividerColor
     }
 
@@ -85,6 +119,7 @@ FocusScope {
     }
 
     ColumnLayout {
+        visible: inspector.open
         anchors.fill: parent
         anchors.margins: Kirigami.Units.largeSpacing
         anchors.leftMargin: inspector.horizontalInset
@@ -92,6 +127,7 @@ FocusScope {
         spacing: inspector.attachedToCanvas ? Kirigami.Units.largeSpacing : Kirigami.Units.smallSpacing
 
         RowLayout {
+            visible: !!inspector.widget
             Layout.fillWidth: true
             Layout.minimumHeight: inspector.attachedToCanvas ? Kirigami.Units.gridUnit * 2 : 0
             spacing: Kirigami.Units.largeSpacing
@@ -117,7 +153,7 @@ FocusScope {
                 level: inspector.attachedToCanvas ? 3 : 4
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                text: inspector.plasmoid?.title ?? i18ndc("plasma_shell_org.kde.plasma.desktop", "@title", "Widget Properties")
+                text: inspector.plasmoid?.title ?? ""
             }
 
             PC.Switch {
@@ -131,7 +167,7 @@ FocusScope {
 
         PC.Label {
             Layout.fillWidth: true
-            visible: !inspector.widget || !inspector.configurationItem
+            visible: !inspector.widget || (inspector.canMount && inspector.attachedWidget === inspector.widget && !inspector.configurationItem)
             opacity: 0.8
             wrapMode: Text.Wrap
             text: inspector.widget

@@ -10,6 +10,8 @@
 #include <QQmlParserStatus>
 #include <QQuickItem>
 
+#include <optional>
+
 #include "appletslayout.h"
 
 class QTimer;
@@ -85,6 +87,7 @@ public:
     void setEditMode(bool edit);
 
     bool dragActive() const;
+    void cancelPendingSizeHintAdjustment();
 
     Q_INVOKABLE void cancelEdit();
 
@@ -197,6 +200,9 @@ private:
     friend class AppletsLayout;
     void syncChildItemsGeometry(const QSizeF &size);
     void sendUngrabRecursive(QQuickItem *item);
+    Plasma::Applet *desktopWidgetForClick();
+    bool isDesktopWidgetClickPress(const QMouseEvent *event);
+    void requestDesktopWidgetConfiguration();
 
     void loadConfigOverlayItem();
 
@@ -236,6 +242,7 @@ private:
 
     QPointF m_lastMousePosition = QPoint(-1, -1);
     QPointF m_mouseDownPosition = QPoint(-1, -1);
+    std::optional<QPointF> m_desktopWidgetClickStart;
     // Mouse position when it enterd in the grid cell we're now
     QPointF m_lastMousePositionOnGrid = QPoint(-1, -1);
 

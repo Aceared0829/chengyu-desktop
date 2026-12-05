@@ -59,6 +59,7 @@ class ShellCorona : public Plasma::Corona, QDBusContext
     Q_PROPERTY(QString shell READ shell NOTIFY shellChanged)
     Q_PROPERTY(uint numScreens READ numScreens)
     Q_PROPERTY(PanelView *panelBeingConfigured READ panelBeingConfigured NOTIFY panelBeingConfiguredChanged)
+    Q_PROPERTY(bool managingPanelWidgets READ managingPanelWidgets NOTIFY managedPanelChanged)
     Q_PROPERTY(int managedPanelRevision READ managedPanelRevision NOTIFY managedPanelChanged)
     Q_CLASSINFO("D-Bus Interface", "org.kde.PlasmaShell")
 
@@ -210,6 +211,8 @@ public Q_SLOTS:
      */
     QString shell() const;
 
+    void setDesktopWidgetEditorActive(DesktopView *view, bool active);
+
     /// DBUS methods
 
     /**
@@ -303,6 +306,7 @@ private:
     void executeSetupPlasmoidScript(Plasma::Containment *containment, Plasma::Applet *applet);
     void checkAllDesktopsUiReady();
     void activateLauncherMenu(const QString &screenName);
+    void updateEditModeDesktopVisibility();
 
     void setupLookAndFeel();
     void handleColorRequestedFromDBus(const QDBusMessage &msg);
@@ -342,7 +346,9 @@ private:
     KPackage::Package m_lookAndFeelPackage;
 
     bool m_blockRestorePreviousWindow = false;
+    QSet<DesktopView *> m_desktopWidgetEditors;
     bool m_editModeShowedDesktop = false;
+    bool m_editModeRestoringDesktop = false;
 
     QTimer m_waitingPanelsTimer;
     QTimer m_appConfigSyncTimer;

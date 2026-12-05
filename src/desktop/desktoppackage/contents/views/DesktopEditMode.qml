@@ -18,15 +18,22 @@ import org.kde.kcmutils as KCM
 
 Item {
     id: editModeItem
-    property real centerX: Math.round(editModeUi.x + editModeUi.width/2)
-    property real centerY: Math.round(editModeUi.y + editModeUi.height/2)
-    property real roundedRootWidth: Math.round(root.width)
-    property real roundedRootHeight: Math.round(root.height)
+    required property bool widgetEditor
+    readonly property real centerX: Math.round(editModeUi.x + editModeUi.width / 2)
+    readonly property real centerY: Math.round(editModeUi.y + editModeUi.height / 2)
+    readonly property real roundedRootWidth: Math.round(root.width)
+    readonly property real roundedRootHeight: Math.round(root.height)
     readonly property bool chengyuTheme: KSvg.ImageSet.imageSetName.startsWith("chengyu-")
     readonly property bool glass: chengyuTheme && KSvg.ImageSet.imageSetName.endsWith("-glass")
 
-    readonly property bool open: root.desktopEditMode
-    readonly property bool widgetEditor: desktop.editingDesktopWidgets
+    readonly property bool open: widgetEditor ? desktop.editingDesktopWidgets : root.standardDesktopEditMode
+    readonly property rect canvasBounds: widgetEditor ? root.widgetCanvasBounds : root.desktopEditBounds
+    readonly property real canvasScale: root.width > 0 && root.height > 0
+        ? Math.min(canvasBounds.width / root.width, Math.max(0, canvasBounds.height - (stackedInspector ? headerExtent : 0)) / root.height)
+            * (widgetEditor || desktop.configuredPanel || sidePanel.visible ? 0.95 : 0.9)
+        : 1
+    readonly property real displayedCanvasScale: widgetEditor ? canvasScale : root.width > 0 ? editModeUi.width / root.width : 1
+    readonly property real widgetChromeOpacity: Math.max(0, (root.widgetEditProgress - 0.30) / 0.70)
     readonly property bool joinedInspector: widgetEditor && !root.widgetInspectorBelow && root.widgetInspectorRect.width > 0
     readonly property bool stackedInspector: widgetEditor && root.widgetInspectorBelow && root.widgetInspectorRect.height > 0
     readonly property bool inspectorOnLeft: Application.layoutDirection === Qt.RightToLeft
@@ -38,16 +45,22 @@ Item {
     readonly property color editorSurface: Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.highlightColor, darkPalette ? 0.045 : 0.025))
     readonly property color dividerColor: Qt.alpha(Kirigami.Theme.textColor, darkPalette ? 0.18 : 0.12)
     readonly property color primaryColor: Kirigami.Theme.highlightColor
+    readonly property string widgetLibraryMimeType: "application/x-chengyu-desktop-widget"
 
-    // Those 2 elements have the same parameters as the overview effect
-    MultiEffect {
-        source: containment
+    // Standard edit mode still uses the overview effect. The widget editor
+    // draws the live containment over a solid scrim and needs no capture.
+    Loader {
         anchors.fill: parent
-        blurEnabled: true
-        blurMax: 64
-        blur: 1.0
+        active: !editModeItem.widgetEditor && !root.widgetEditorVisible
+        sourceComponent: MultiEffect {
+            source: containment
+            blurEnabled: true
+            blurMax: 64
+            blur: 1.0
+        }
     }
     Rectangle {
+        parent: editModeItem.widgetEditor ? widgetEditorBackdrop : editModeItem
         anchors.fill: parent
         visible: editModeItem.widgetEditor || !editModeItem.glass
         color: editModeItem.widgetEditor ? Qt.tint(Kirigami.Theme.backgroundColor, Qt.rgba(0.03, 0.05, 0.08, editModeItem.darkPalette ? 0.36 : 0.23))
@@ -63,18 +76,22 @@ Item {
 
     Item {
         id: editModeUi
-        visible: editModeItem.open || xAnim.running
-        x: Math.round(editModeItem.open ? root.editModeRect.x + (root.editModeRect.width - zoomedWidth) / 2 : 0)
-        y: Math.round(editModeItem.open
-            ? root.editModeRect.y + (root.editModeRect.height - zoomedHeight + (editModeItem.stackedInspector ? editModeItem.headerExtent : toolBar.height)) / 2
+        readonly property bool useTargetBounds: editModeItem.widgetEditor || editModeItem.open
+        visible: editModeItem.widgetEditor || editModeItem.open || root.standardEditProgress > 0
+        x: Math.round(useTargetBounds ? editModeItem.canvasBounds.x + (editModeItem.canvasBounds.width - zoomedWidth) / 2 : 0)
+        y: Math.round(useTargetBounds
+            ? editModeItem.canvasBounds.y + (editModeItem.canvasBounds.height - zoomedHeight + (editModeItem.stackedInspector ? editModeItem.headerExtent : toolBar.height)) / 2
             : 0)
-        width: editModeItem.open ? zoomedWidth : editModeItem.roundedRootWidth
-        height: editModeItem.open ? zoomedHeight : editModeItem.roundedRootHeight
-        property real zoomedWidth: Math.round(root.width * containmentParent.scaleFactor)
-        property real zoomedHeight: Math.round(root.height * containmentParent.scaleFactor)
+        width: useTargetBounds ? zoomedWidth : editModeItem.roundedRootWidth
+        height: useTargetBounds ? zoomedHeight : editModeItem.roundedRootHeight
+        readonly property real zoomedWidth: Math.round(root.width * editModeItem.canvasScale)
+        readonly property real zoomedHeight: Math.round(root.height * editModeItem.canvasScale)
 
         Kirigami.ShadowedRectangle {
             id: editorFrame
+            parent: editModeItem.widgetEditor ? widgetEditorBackdrop : editModeUi
+            z: editModeItem.widgetEditor ? 1 : 0
+            opacity: editModeItem.widgetEditor ? editModeItem.widgetChromeOpacity : 1
             readonly property real leftEdge: {
                 if (editModeItem.stackedInspector) {
                     return root.widgetInspectorRect.x
@@ -94,10 +111,10 @@ Item {
                 : editModeItem.chengyuTheme ? "transparent" : Kirigami.Theme.backgroundColor
             border.width: editModeItem.widgetEditor ? 1 : 0
             border.color: editModeItem.dividerColor
-            x: leftEdge - editModeUi.x
+            x: editModeItem.widgetEditor ? leftEdge : leftEdge - editModeUi.x
             width: Math.round(rightEdge - leftEdge)
             height: Math.round(bottomEdge - editModeUi.y + editModeItem.headerExtent)
-            y: -editModeItem.headerExtent
+            y: (editModeItem.widgetEditor ? editModeUi.y : 0) - editModeItem.headerExtent
 
             KSvg.FrameSvgItem {
                 anchors.fill: parent
@@ -128,6 +145,7 @@ Item {
             // Needed especially for toolbar since containmentParent MouseArea is not covering it. 
             // Do not fill the parent or it will prevent widget interaction
             MouseArea {
+                parent: editModeItem.widgetEditor ? widgetToolbar : editorFrame
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.right: parent.right
@@ -138,8 +156,9 @@ Item {
                 }
             }
 
-            radius: editModeItem.open ? editModeItem.frameRadius : 0
+            radius: editModeItem.widgetEditor || editModeItem.open ? editModeItem.frameRadius : 0
             Behavior on radius {
+                enabled: !editModeItem.widgetEditor
                 NumberAnimation {
                     duration: Kirigami.Units.longDuration
                     easing.type: Easing.InOutQuad
@@ -153,6 +172,8 @@ Item {
             }
             RowLayout {
                 id: toolBar
+                parent: editModeItem.widgetEditor ? widgetToolbar : editorFrame
+                z: 1
                 LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
                 LayoutMirroring.childrenInherit: true
                 spacing: editModeItem.widgetEditor && !editModeItem.stackedInspector ? Kirigami.Units.largeSpacing : Kirigami.Units.smallSpacing
@@ -168,7 +189,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.minimumHeight: implicitHeight
                     spacing: Kirigami.Units.smallSpacing
-                    visible: !desktop.editingDesktopWidgets
+                    visible: !editModeItem.widgetEditor
                     PC.ToolButton {
                         id: addWidgetButton
                         property QtObject qAction: containment?.plasmoid.internalAction("add widgets") || null
@@ -210,7 +231,7 @@ Item {
                 PC.ToolButton {
                     Layout.alignment: Qt.AlignTop
 
-                    visible: !desktop.editingDesktopWidgets && (Kirigami.Settings.hasTransientTouchInput || Kirigami.Settings.tabletMode)
+                    visible: !editModeItem.widgetEditor && (Kirigami.Settings.hasTransientTouchInput || Kirigami.Settings.tabletMode)
 
                     icon.name: "overflow-menu"
                     text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "More")
@@ -221,7 +242,7 @@ Item {
                 }
                 PC.ToolButton {
                     Layout.alignment: Qt.AlignTop
-                    visible: !desktop.editingDesktopWidgets
+                    visible: !editModeItem.widgetEditor
                     icon.name: "dialog-ok-symbolic"
                     text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Exit Edit Mode")
                     onClicked: containment.plasmoid.corona.editMode = false
@@ -249,7 +270,10 @@ Item {
                     topInset: 0
                     bottomInset: 0
                     text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@action:button", "Apply")
-                    onClicked: root.activeWidgetLayout.applyDesktopWidgetChanges()
+                    onClicked: {
+                        root.widgetPlacementRejected = false
+                        root.activeWidgetLayout.applyDesktopWidgetChanges()
+                    }
 
                     contentItem: PC.Label {
                         text: applyButton.text
@@ -271,73 +295,275 @@ Item {
         }
 
         Behavior on x {
+            enabled: !editModeItem.widgetEditor
             NumberAnimation {
-                id: xAnim
                 duration: Kirigami.Units.longDuration
                 easing.type: Easing.InOutQuad
             }
         }
         Behavior on y {
+            enabled: !editModeItem.widgetEditor
             NumberAnimation {
                 duration: Kirigami.Units.longDuration
                 easing.type: Easing.InOutQuad
             }
         }
         Behavior on width {
+            enabled: !editModeItem.widgetEditor
             NumberAnimation {
                 duration: Kirigami.Units.longDuration
                 easing.type: Easing.InOutQuad
             }
         }
         Behavior on height {
+            enabled: !editModeItem.widgetEditor
             NumberAnimation {
                 duration: Kirigami.Units.longDuration
                 easing.type: Easing.InOutQuad
             }
         }
 
-        MultiEffect {
+        Loader {
             anchors.fill: parent
-            source: containment
-            layer.enabled: true
-            layer.smooth: true
-            layer.effect: Kirigami.ShadowedTexture {
-                width: editModeItem.roundedRootWidth
-                height: editModeItem.roundedRootHeight
-                color: "transparent"
+            active: !editModeItem.widgetEditor && !root.widgetEditorVisible
+            sourceComponent: MultiEffect {
+                source: containment
+                layer.enabled: true
+                layer.smooth: true
+                layer.effect: Kirigami.ShadowedTexture {
+                    width: editModeItem.roundedRootWidth
+                    height: editModeItem.roundedRootHeight
+                    color: "transparent"
 
-                radius: editModeItem.open ? editModeItem.frameRadius : 0
-                Behavior on radius {
-                    NumberAnimation {
-                        duration: Kirigami.Units.longDuration
-                        easing.type: Easing.InOutQuad
+                    radius: editModeItem.open ? editModeItem.frameRadius : 0
+                    Behavior on radius {
+                        NumberAnimation {
+                            duration: Kirigami.Units.longDuration
+                            easing.type: Easing.InOutQuad
+                        }
                     }
                 }
             }
         }
+    }
 
+    Item {
+        id: widgetToolbar
+        x: editorFrame.leftEdge
+        y: editorFrame.y
+        width: editorFrame.width
+        height: editModeItem.headerExtent
+        visible: editModeItem.widgetEditor
+        enabled: editModeItem.open && root.widgetEditorReady
+        opacity: editModeItem.widgetChromeOpacity
         Rectangle {
             anchors.fill: parent
-            visible: editModeItem.widgetEditor
-            color: "transparent"
+            z: -1
+            color: Qt.alpha(editModeItem.editorSurface, editModeItem.glass ? 0.96 : 1)
             radius: editModeItem.frameRadius
-            border.width: 1
-            border.color: Qt.alpha("white", 0.22)
+            bottomLeftRadius: 0
+            bottomRightRadius: 0
         }
     }
 
-    DesktopWidgetInspector {
+    Rectangle {
+        id: canvasOutline
+        x: containmentParent.x + (root.width - width) / 2
+        y: containmentParent.y + (root.height - height) / 2
+        width: root.width * containmentParent.scale
+        height: root.height * containmentParent.scale
+        visible: editModeItem.widgetEditor
+        opacity: editModeItem.widgetChromeOpacity
+        color: "transparent"
+        radius: editModeItem.frameRadius
+        border.width: 1
+        border.color: Qt.alpha("white", 0.22)
+    }
+
+    Item {
+        id: widgetPane
+        readonly property bool attachedToCanvas: editModeItem.joinedInspector
+        readonly property bool inspectorOnLeft: editModeItem.inspectorOnLeft
         x: attachedToCanvas ? (inspectorOnLeft ? editorFrame.leftEdge : editModeUi.x + editModeUi.width) : root.widgetInspectorRect.x
         y: attachedToCanvas ? editModeUi.y : root.widgetInspectorRect.y
         width: attachedToCanvas ? (inspectorOnLeft ? editModeUi.x - x : editorFrame.rightEdge - x) : root.widgetInspectorRect.width
         height: attachedToCanvas ? editModeUi.height : root.widgetInspectorRect.height
-        visible: desktop.editingDesktopWidgets && width > 0 && height > 0
-        widgetLayout: root.activeWidgetLayout
-        glass: editModeItem.glass
-        surfaceColor: editModeItem.editorSurface
-        dividerColor: editModeItem.dividerColor
-        attachedToCanvas: editModeItem.joinedInspector
-        stackedInFrame: editModeItem.stackedInspector
-        inspectorOnLeft: editModeItem.inspectorOnLeft
+        visible: editModeItem.widgetEditor && width > 0 && height > 0
+        enabled: editModeItem.open && root.widgetEditorReady
+        opacity: editModeItem.widgetChromeOpacity
+
+        Rectangle {
+            anchors.fill: parent
+            color: editModeItem.editorSurface
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            PC.TabBar {
+                id: paneTabs
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                padding: Kirigami.Units.smallSpacing / 2
+                spacing: Kirigami.Units.smallSpacing / 2
+                currentIndex: root.widgetLibraryShowing ? 0 : 1
+                Accessible.name: i18ndc("plasma_shell_org.kde.plasma.desktop", "@title", "Edit Desktop Widgets")
+                onCurrentIndexChanged: {
+                    if (editModeItem.open && root.widgetEditorReady && currentIndex >= 0) {
+                        root.widgetLibraryShowing = currentIndex === 0
+                    }
+                }
+
+                background: Rectangle {
+                    radius: Kirigami.Units.cornerRadius + 2
+                    color: Qt.alpha(Kirigami.Theme.textColor, 0.04)
+                    border.width: 1
+                    border.color: editModeItem.dividerColor
+                }
+
+                Repeater {
+                    model: [
+                        i18ndc("plasma_shell_org.kde.plasma.desktop", "@title:tab", "Widget Library"),
+                        i18ndc("plasma_shell_org.kde.plasma.desktop", "@title", "Widget Properties"),
+                    ]
+                    delegate: PC.TabButton {
+                        id: paneTab
+                        required property string modelData
+                        text: modelData
+                        font.weight: checked ? Font.DemiBold : Font.Normal
+                        background: Rectangle {
+                            radius: Kirigami.Units.cornerRadius
+                            color: paneTab.checked ? Qt.alpha(Kirigami.Theme.highlightColor, 0.23)
+                                : Qt.alpha(Kirigami.Theme.textColor, paneTab.hovered ? 0.08 : 0)
+                            border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.48)
+                            border.width: paneTab.checked || paneTab.visualFocus ? 1 : 0
+                        }
+                    }
+                }
+            }
+
+            Kirigami.InlineMessage {
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                visible: root.widgetPlacementRejected
+                type: Kirigami.MessageType.Warning
+                text: i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "There is no room for this widget at its current size. Move it or remove it before applying.")
+            }
+
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                DesktopWidgetInspector {
+                    anchors.fill: parent
+                    visible: !root.widgetLibraryShowing
+                    open: editModeItem.open
+                    ready: root.widgetEditorReady && visible
+                    widgetLayout: root.activeWidgetLayout
+                    glass: editModeItem.glass
+                    surfaceColor: editModeItem.editorSurface
+                    dividerColor: editModeItem.dividerColor
+                    attachedToCanvas: editModeItem.joinedInspector
+                    stackedInFrame: editModeItem.stackedInspector
+                    inspectorOnLeft: editModeItem.inspectorOnLeft
+                }
+
+                Loader {
+                    id: widgetLibraryLoader
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.largeSpacing
+                    property bool visited: false
+                    visible: root.widgetLibraryShowing
+                    asynchronous: true
+                    active: visited && editModeItem.widgetEditor && editModeItem.open && root.widgetEditorReady
+                    onVisibleChanged: {
+                        if (visible && editModeItem.widgetEditor) {
+                            visited = true
+                            if (item && root.widgetEditorReady) {
+                                Qt.callLater(item.focusSearch)
+                            }
+                        }
+                    }
+                    onLoaded: {
+                        if (visible && root.widgetEditorReady) {
+                            Qt.callLater(item.focusSearch)
+                        }
+                    }
+                    sourceComponent: DesktopWidgetLibrary {
+                        widgetLayout: root.activeWidgetLayout
+                        desktopContainment: containment?.plasmoid ?? null
+                        dragMimeType: editModeItem.widgetLibraryMimeType
+                    }
+                    Connections {
+                        target: root
+                        function onWidgetEditorReadyChanged() {
+                            if (root.widgetEditorReady && widgetLibraryLoader.visible && widgetLibraryLoader.item) {
+                                Qt.callLater(widgetLibraryLoader.item.focusSearch)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    DropArea {
+        id: widgetDropArea
+        x: canvasOutline.x
+        y: canvasOutline.y
+        width: canvasOutline.width
+        height: canvasOutline.height
+        enabled: editModeItem.widgetEditor && root.widgetEditorReady && widgetLibraryLoader.visible
+        keys: [editModeItem.widgetLibraryMimeType]
+        property rect previewRect: Qt.rect(0, 0, 0, 0)
+
+        function previewDrop(drag) {
+            const layout = root.activeWidgetLayout
+            if (!layout || drag.source?.libraryOwner !== widgetLibraryLoader.item) {
+                drag.accepted = false
+                return
+            }
+            const target = layout.desktopWidgetDropRect(layout.mapFromItem(widgetDropArea, drag.x, drag.y))
+            if (target.width <= 0 || target.height <= 0) {
+                previewRect = Qt.rect(0, 0, 0, 0)
+                return
+            }
+            const topLeft = layout.mapToItem(widgetDropArea, target.x, target.y)
+            const bottomRight = layout.mapToItem(widgetDropArea, target.x + target.width, target.y + target.height)
+            previewRect = Qt.rect(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y)
+        }
+
+        onEntered: drag => previewDrop(drag)
+        onPositionChanged: drag => previewDrop(drag)
+        onExited: previewRect = Qt.rect(0, 0, 0, 0)
+        onEnabledChanged: {
+            if (!enabled) {
+                previewRect = Qt.rect(0, 0, 0, 0)
+            }
+        }
+        onDropped: drop => {
+            previewRect = Qt.rect(0, 0, 0, 0)
+            const library = widgetLibraryLoader.item
+            const layout = root.activeWidgetLayout
+            if (enabled && library && layout && drop.source?.libraryOwner === library
+                    && library.addWidget(drop.source.widgetPlugin, layout.mapFromItem(widgetDropArea, drop.x, drop.y), true)) {
+                drop.acceptProposedAction()
+            } else {
+                drop.accepted = false
+            }
+        }
+
+        Rectangle {
+            x: widgetDropArea.previewRect.x
+            y: widgetDropArea.previewRect.y
+            width: widgetDropArea.previewRect.width
+            height: widgetDropArea.previewRect.height
+            visible: widgetDropArea.containsDrag && width > 0 && height > 0
+            radius: Kirigami.Units.cornerRadius
+            color: Qt.alpha(editModeItem.primaryColor, 0.25)
+            border.color: editModeItem.primaryColor
+            border.width: 2
+        }
     }
 }

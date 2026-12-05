@@ -1254,6 +1254,30 @@ msgctxt "@info"
 msgid "This widget's settings could not be loaded."
 msgstr "无法加载此小部件的设置。"
 
+#: contents/views/DesktopEditMode.qml
+#, kde-format
+msgctxt "@title:tab"
+msgid "Widget Library"
+msgstr "小部件库"
+
+#: contents/views/DesktopWidgetLibrary.qml
+#, kde-format
+msgctxt "@action:button"
+msgid "Add %1 to Desktop"
+msgstr "将 %1 添加到桌面"
+
+#: contents/views/DesktopWidgetLibrary.qml
+#, kde-format
+msgctxt "@info"
+msgid "There is no room to add this widget here."
+msgstr "这里没有足够的空间放置此小部件。"
+
+#: contents/views/DesktopEditMode.qml
+#, kde-format
+msgctxt "@info"
+msgid "There is no room for this widget at its current size. Move it or remove it before applying."
+msgstr "这里放不下当前尺寸的小部件。请先移动或移除它，再应用更改。"
+
 #: contents/configuration/DesktopWidgetConfiguration.qml
 #, kde-format
 msgctxt "@label:listbox"
@@ -1265,6 +1289,12 @@ msgstr "设置分类"
 msgctxt "@info"
 msgid "This page could not apply its settings."
 msgstr "该页面的设置未能应用。"
+
+#: contents/configuration/DesktopWidgetConfiguration.qml
+#, kde-format
+msgctxt "@info"
+msgid "Some of this widget’s settings are locked and could not be applied."
+msgstr "此小部件的部分设置已锁定，无法应用更改。"
 
 #: contents/configuration/DesktopWidgetConfiguration.qml
 #, kde-format

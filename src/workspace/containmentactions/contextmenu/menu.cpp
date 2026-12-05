@@ -152,9 +152,15 @@ QList<QAction *> ContextMenu::contextualActions()
     const bool managedPanel = panelRole != Chengyu::PanelRole::None;
     const auto *desktopWidgetsAction = cont->internalAction(QStringLiteral("manage desktop widgets"));
     const bool editingDesktopWidgets = desktopWidgetsAction && desktopWidgetsAction->data().toBool();
+    const bool unifiedDesktopWidgets = Chengyu::isSession() && cont->containmentType() == Plasma::Containment::Desktop && desktopWidgetsAction
+        && m_actions.value(QStringLiteral("manage desktop widgets"));
+    const bool standardEditMode = cont->corona() && cont->corona()->isEditMode();
     QList<QAction *> actions;
     for (const QString &name : std::as_const(m_actionOrder)) {
         if (!m_actions.value(name) || (managedPanel && (name == u"add widgets" || name == u"remove"))) {
+            continue;
+        }
+        if (unifiedDesktopWidgets && (name == u"add widgets" || (name == u"desktop edit mode" && !standardEditMode))) {
             continue;
         }
         if (editingDesktopWidgets

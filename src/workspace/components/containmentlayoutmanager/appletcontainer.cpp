@@ -240,7 +240,15 @@ QQuickItem *AppletContainer::attachDesktopWidgetConfiguration(QQuickItem *host)
     if (!canMount()) {
         return nullptr;
     }
-    QMetaObject::invokeMethod(item, "refreshCategories", Qt::QueuedConnection);
+    QMetaObject::invokeMethod(
+        item,
+        [self, item] {
+            if (self && self->ownsDesktopWidgetConfiguration(item)) {
+                const auto opening = self->guardDesktopWidgetConfigurationOperation();
+                QMetaObject::invokeMethod(item, "refreshCategories");
+            }
+        },
+        Qt::QueuedConnection);
     return item.data();
 }
 
@@ -359,9 +367,9 @@ void AppletContainer::previewDesktopWidgetSettings(QQuickItem *owner, const QVar
     }
 }
 
-bool AppletContainer::applyDesktopWidgetConfigurationHooks()
+bool AppletContainer::stageDesktopWidgetConfiguration()
 {
-    return invokeDesktopWidgetConfigurationSave("applyEmbeddedPageHooks");
+    return invokeDesktopWidgetConfigurationSave("stageEmbeddedPreview");
 }
 
 bool AppletContainer::invokeDesktopWidgetConfigurationSave(const char *method)
@@ -383,13 +391,16 @@ bool AppletContainer::desktopWidgetShortcutAvailable(const QKeySequence &shortcu
     return applet && (shortcut.isEmpty() || shortcut == applet->globalShortcut() || KGlobalAccel::isGlobalShortcutAvailable(shortcut));
 }
 
-QKeySequence AppletContainer::desktopWidgetShortcutDraft() const
+std::optional<QKeySequence> AppletContainer::desktopWidgetShortcutDraft() const
 {
     QVariant shortcut;
     if (m_desktopWidgetConfigItem) {
         QMetaObject::invokeMethod(m_desktopWidgetConfigItem, "embeddedShortcutDraft", Q_RETURN_ARG(QVariant, shortcut));
     }
-    return shortcut.value<QKeySequence>();
+    if (shortcut.canConvert<QKeySequence>()) {
+        return shortcut.value<QKeySequence>();
+    }
+    return std::nullopt;
 }
 
 void AppletContainer::rejectDesktopWidgetShortcut()
@@ -401,12 +412,12 @@ void AppletContainer::rejectDesktopWidgetShortcut()
 
 bool AppletContainer::validateDesktopWidgetConfiguration()
 {
-    const auto shortcut = desktopWidgetShortcutDraft();
-    if (shortcut.isEmpty() || desktopWidgetShortcutAvailable(shortcut)) {
-        return true;
-    }
-    rejectDesktopWidgetShortcut();
-    return false;
+    return invokeDesktopWidgetConfigurationSave("validateEmbeddedApply");
+}
+
+bool AppletContainer::applyDesktopWidgetConfigurationHooks()
+{
+    return invokeDesktopWidgetConfigurationSave("applyEmbeddedPageHooks");
 }
 
 bool AppletContainer::commitDesktopWidgetConfiguration()

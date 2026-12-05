@@ -20,23 +20,96 @@ Item {
     property QtObject widgetExplorer
     readonly property var widgetLayout: containment?.appletsLayout ?? null
     property var activeWidgetLayout: null
-    readonly property bool desktopEditMode: desktop.editingDesktopWidgets || (containment?.plasmoid.corona.editMode ?? false)
+    property bool widgetLibraryShowing: false
+    property bool widgetPlacementRejected: false
+    readonly property bool standardDesktopEditMode: containment?.plasmoid.corona.editMode ?? false
+    property var widgetTransition: null
+    property real widgetTransitionProgress: 1
+    readonly property bool widgetEditorVisible: widgetTransition !== null
+    readonly property bool widgetEditorReady: (widgetTransition?.open ?? false) && widgetTransitionProgress === 1
+    readonly property real widgetEditProgress: widgetTransition
+        ? blend(widgetTransition.initialReveal, widgetTransition.open ? 1 : 0, widgetTransitionProgress) : 0
+    property real standardEditProgress: standardDesktopEditMode ? 1 : 0
+
+    Binding {
+        target: root.widgetLayout
+        property: "configureDesktopWidgetsOnClick"
+        when: root.widgetLayout !== null && ("configureDesktopWidgetsOnClick" in root.widgetLayout)
+        value: desktop.desktopWidgetEditingAvailable && root.standardDesktopEditMode && !desktop.editingDesktopWidgets
+            && !root.widgetEditorVisible && sidePanelStack.state === "closed" && !sidePanel.visible
+            && !root.containment?.plasmoid.corona.panelBeingConfigured
+            && !root.containment?.plasmoid.corona.managingPanelWidgets
+    }
+
+    function blend(from, to, progress) {
+        return from + (to - from) * progress
+    }
+
+    function setWidgetEditorOpen(open) {
+        if (open === (widgetTransition?.open ?? false)) {
+            return
+        }
+        // The current live transform can be part way through either editor's
+        // transition. Use it as the next starting point when switching modes.
+        const start = {
+            open,
+            x: containmentParent.x,
+            y: containmentParent.y,
+            scale: containmentParent.scale,
+            initialReveal: widgetEditProgress,
+        }
+        widgetMotion.stop()
+        widgetTransitionProgress = 0
+        widgetTransition = start
+        widgetMotion.start()
+    }
+
+    NumberAnimation {
+        id: widgetMotion
+        target: root
+        property: "widgetTransitionProgress"
+        from: 0
+        to: 1
+        duration: Math.round((Kirigami.Units.shortDuration + Kirigami.Units.longDuration) / 2)
+        easing.type: Easing.InOutCubic
+        onFinished: {
+            if (!root.widgetTransition?.open) {
+                root.widgetTransition = null
+            }
+        }
+    }
+
+    Behavior on standardEditProgress {
+        NumberAnimation {
+            duration: Kirigami.Units.longDuration
+            easing.type: Easing.InOutQuad
+        }
+    }
 
     Connections {
         target: desktop
         function onEditingDesktopWidgetsChanged() {
             if (desktop.editingDesktopWidgets) {
-                root.activeWidgetLayout = root.widgetLayout
-                if (!root.activeWidgetLayout) {
+                root.widgetLibraryShowing = false
+                root.widgetPlacementRejected = false
+                const layout = root.widgetLayout
+                root.activeWidgetLayout = layout
+                if (!layout) {
                     desktop.cancelDesktopWidgetEditing()
                     return
                 }
                 sidePanelStack.state = "closed"
-                root.activeWidgetLayout.desktopWidgetEditing = true
-                if (!root.activeWidgetLayout.desktopWidgetEditing) {
+                layout.desktopWidgetEditing = true
+                if (!desktop.editingDesktopWidgets || root.activeWidgetLayout !== layout) {
+                    return
+                }
+                if (!layout.desktopWidgetEditing) {
                     desktop.cancelDesktopWidgetEditing()
+                } else {
+                    root.setWidgetEditorOpen(true)
                 }
             } else {
+                root.setWidgetEditorOpen(false)
                 if (root.activeWidgetLayout) {
                     root.activeWidgetLayout.desktopWidgetEditing = false
                     root.activeWidgetLayout = null
@@ -44,12 +117,25 @@ Item {
             }
         }
         function onDesktopWidgetConfigurationRequested(appletId) {
+            root.widgetLibraryShowing = false
             root.activeWidgetLayout?.focusDesktopWidgetInspectorById(appletId)
+        }
+        function onDesktopWidgetLibraryRequested() {
+            root.widgetLibraryShowing = true
         }
     }
 
     Connections {
         target: root.activeWidgetLayout
+        function onDesktopWidgetSelected() {
+            root.widgetLibraryShowing = false
+        }
+        function onDesktopWidgetInspectorRequested() {
+            root.widgetLibraryShowing = false
+        }
+        function onDesktopWidgetPlacementRejected() {
+            root.widgetPlacementRejected = true
+        }
         function onDesktopWidgetEditingChanged() {
             if (!root.activeWidgetLayout.desktopWidgetEditing) {
                 desktop.cancelDesktopWidgetEditing()
@@ -116,7 +202,7 @@ Item {
     readonly property rect widgetInspectorRect: {
         const bounds = desktopEditBounds
         const gap = widgetInspectorGap
-        if (!desktop.editingDesktopWidgets || bounds.width <= 2 * gap || bounds.height <= 2 * gap) {
+        if (bounds.width <= 2 * gap || bounds.height <= 2 * gap) {
             return Qt.rect(0, 0, 0, 0)
         }
         if (widgetInspectorBelow) {
@@ -127,7 +213,7 @@ Item {
         const x = Application.layoutDirection === Qt.RightToLeft ? bounds.x + gap : bounds.x + bounds.width - width - gap
         return Qt.rect(x, bounds.y + gap, width, bounds.height - 2 * gap)
     }
-    readonly property rect editModeRect: {
+    readonly property rect widgetCanvasBounds: {
         const bounds = desktopEditBounds
         const inspector = widgetInspectorRect
         if (inspector.width <= 0 || inspector.height <= 0) {
@@ -151,35 +237,56 @@ Item {
         onClicked: root.handleDesktopBackgroundClick()
     }
 
+    Item {
+        id: widgetEditorBackdrop
+        anchors.fill: parent
+        visible: root.widgetEditorVisible
+    }
+
     // Coverts the edit mode area and consumes the click events inside it so that
     // edit mode is not exited when clicking inside the edit area
     // Touch events are handled in plasma-workspace appletslayout.cpp
     MouseArea {
         id: containmentParent
-        x: editModeLoader.item ? editModeLoader.item.centerX - width / 2 : 0
-        y: editModeLoader.item ? editModeLoader.item.centerY - height / 2 : 0
         width: root.width
         height: root.height
-        readonly property real extraScale: desktop.editingDesktopWidgets || desktop.configuredPanel || sidePanel.visible ? 0.95 : 0.9
-        property real scaleFactor: {
-            const editor = editModeLoader.item
-            const header = editor?.stackedInspector ? editor.headerExtent : 0
-            const canvasHeight = Math.max(0, editModeRect.height - header)
-            return Math.min(editModeRect.width / root.width, canvasHeight / root.height) * extraScale
-        }
-        scale: root.desktopEditMode ? scaleFactor : 1
+        readonly property Item editor: root.widgetTransition?.open ? widgetEditModeLoader.item : editModeLoader.item
+        readonly property real targetX: editor ? editor.centerX - width / 2 : 0
+        readonly property real targetY: editor ? editor.centerY - height / 2 : 0
+        readonly property real targetScale: editor?.displayedCanvasScale ?? 1
+        x: root.widgetTransition ? root.blend(root.widgetTransition.x, targetX, root.widgetTransitionProgress) : targetX
+        y: root.widgetTransition ? root.blend(root.widgetTransition.y, targetY, root.widgetTransitionProgress) : targetY
+        scale: root.widgetTransition ? root.blend(root.widgetTransition.scale, targetScale, root.widgetTransitionProgress) : targetScale
     }
 
     Loader {
         id: editModeLoader
         anchors.fill: parent
-        sourceComponent: DesktopEditMode {}
-        active: root.desktopEditMode || editModeUiTimer.running
-        Timer {
-            id: editModeUiTimer
-            property bool editMode: root.desktopEditMode
-            onEditModeChanged: restart()
-            interval: 200
+        sourceComponent: DesktopEditMode {
+            widgetEditor: false
+        }
+        active: root.standardDesktopEditMode || root.standardEditProgress > 0
+        visible: !root.widgetEditorVisible
+    }
+
+    Loader {
+        id: widgetEditModeLoader
+        anchors.fill: parent
+        active: root.widgetEditorVisible
+        sourceComponent: DesktopEditMode {
+            widgetEditor: true
+        }
+    }
+
+    MouseArea {
+        z: 1
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        visible: root.widgetEditorVisible && !root.widgetEditorReady
+
+        MultiPointTouchArea {
+            anchors.fill: parent
+            mouseEnabled: false
         }
     }
 

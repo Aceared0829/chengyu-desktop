@@ -172,16 +172,10 @@ ContainmentLayoutManager.ConfigOverlayWithHandles {
 
             ActionButton {
                 readonly property var configureAction: applet?.plasmoid.internalAction("configure") ?? null
-                readonly property bool opensInspector: overlay.itemContainer.layout.desktopWidgetEditing
                 icon.name: "configure"
-                visible: opensInspector || (configureAction?.enabled && applet?.plasmoid.hasConfigurationInterface)
-                toolTip: opensInspector ? i18nc("@action:button tooltip", "Widget Properties") : configureAction?.text ?? ""
-                qAction: opensInspector ? null : configureAction
-                onClicked: {
-                    if (opensInspector) {
-                        overlay.itemContainer.layout.focusDesktopWidgetInspector(overlay.itemContainer);
-                    }
-                }
+                visible: !overlay.itemContainer.layout?.desktopWidgetEditing && (configureAction?.enabled ?? false) && applet?.plasmoid.hasConfigurationInterface
+                toolTip: configureAction?.text ?? ""
+                qAction: configureAction
                 Component.onCompleted: {
                     if (configureAction) {
                         configureAction.enabled = true;

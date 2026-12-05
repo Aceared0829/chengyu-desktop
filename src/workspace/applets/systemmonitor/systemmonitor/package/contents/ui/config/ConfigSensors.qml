@@ -10,21 +10,44 @@ import QtQuick
 
 import org.kde.plasma.plasmoid
 import org.kde.kcmutils as KCM
+import org.kde.ksysguard.faces as Faces
 
 KCM.SimpleKCM {
     id: root
 
     signal configurationChanged
+    property Faces.SensorFaceController desktopPreviewController: null
+    readonly property bool embeddedSaveStagesPreview: desktopPreviewController !== null
 
     function saveConfig() {
-        configUi?.saveConfig?.();
+        if (desktopPreviewController) {
+            flushDesktopWidgetPreview()
+        } else {
+            configUi?.saveConfig?.()
+        }
     }
 
     function discardPreview() {
-        configUi?.loadConfig?.();
+        if (!desktopPreviewController) {
+            configUi?.loadConfig?.()
+        }
     }
 
-    readonly property Item configUi: Plasmoid.faceController?.sensorsConfigUi ?? null
+    function flushDesktopWidgetPreview() {
+        const controller = desktopPreviewController
+        if (!controller || !configUi) {
+            return
+        }
+        for (const key of ["totalSensors", "highPrioritySensorIds", "lowPrioritySensorIds", "sensorColors", "sensorLabels"]) {
+            const draftValue = configUi["cfg_" + key]
+            if (draftValue !== undefined && JSON.stringify(draftValue) !== JSON.stringify(controller[key])) {
+                controller[key] = draftValue
+            }
+        }
+    }
+
+    readonly property Item configUi: desktopPreviewController && !Plasmoid.faceSupportsSensors(desktopPreviewController.faceId)
+        ? null : (desktopPreviewController ?? Plasmoid.faceController)?.sensorsConfigUi ?? null
 
     // We cannot directly override the contentItem since SimpleKCM is a
     // Kirigami.ScrollablePage which breaks if we override the contentItem. So
@@ -47,8 +70,26 @@ KCM.SimpleKCM {
 
     Connections {
         target: root.configUi
+        ignoreUnknownSignals: true
         function onConfigurationChanged() {
+            if (root.desktopPreviewController) {
+                Qt.callLater(root.flushDesktopWidgetPreview)
+            }
             root.configurationChanged()
+        }
+    }
+
+    Connections {
+        target: root.desktopPreviewController ? Plasmoid : null
+        function onDesktopWidgetPreviewPresetLoading(controller) {
+            if (controller === root.desktopPreviewController) {
+                root.flushDesktopWidgetPreview()
+            }
+        }
+        function onDesktopWidgetPreviewPresetLoaded(controller) {
+            if (controller === root.desktopPreviewController) {
+                root.configUi?.loadConfig?.()
+            }
         }
     }
 }

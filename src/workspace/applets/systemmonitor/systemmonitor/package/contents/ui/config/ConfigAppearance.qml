@@ -10,19 +10,31 @@ import QtQuick
 
 import org.kde.plasma.plasmoid
 import org.kde.kcmutils as KCM
+import org.kde.ksysguard.faces as Faces
 
 KCM.SimpleKCM {
     id: root
 
     signal configurationChanged
+    property Faces.SensorFaceController desktopPreviewController: null
 
     function saveConfig() {
+        if (desktopPreviewController) {
+            return
+        }
         configUi.saveConfig()
         Plasmoid.faceController.reloadConfig()
     }
 
     // Workaround for Bug 424458, when reusing the controller/item things break
-    readonly property Item configUi: Plasmoid.workaroundController(root).appearanceConfigUi
+    readonly property Item configUi: desktopPreviewController
+        ? previewAppearance.createObject(root, { controller: desktopPreviewController })
+        : Plasmoid.workaroundController(root).appearanceConfigUi
+
+    Component {
+        id: previewAppearance
+        DesktopConfigAppearance {}
+    }
 
     // We cannot directly override the contentItem since SimpleKCM is a
     // Kirigami.ScrollablePage which breaks if we override the contentItem. So
@@ -31,8 +43,8 @@ KCM.SimpleKCM {
     Item {
         id: contents
 
-        implicitWidth: root.configUi.implicitWidth
-        implicitHeight: root.configUi.implicitHeight
+        implicitWidth: root.configUi?.implicitWidth ?? 0
+        implicitHeight: root.configUi?.implicitHeight ?? 0
 
         children: root.configUi
 
@@ -44,7 +56,7 @@ KCM.SimpleKCM {
     }
 
     Connections {
-        target: root.configUi
+        target: root.desktopPreviewController ? null : root.configUi
         function onConfigurationChanged() {
             root.configurationChanged()
         }

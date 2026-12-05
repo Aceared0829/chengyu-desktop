@@ -18,6 +18,9 @@ Item {
     property bool pageUnavailable: false
     property bool saveRejected: false
     property bool shortcutRejected: false
+    property bool nativeSettingsLocked: false
+    property bool initializedPreview: false
+    property bool rebasingConfigFields: false
     property color surfaceColor: Kirigami.Theme.backgroundColor
     readonly property Item currentPage: {
         const key = currentKey
@@ -61,6 +64,13 @@ Item {
             return
         }
         const model = configDialog.configModel
+        if (model && !initializedPreview) {
+            initializedPreview = true
+            model?.beginDesktopWidgetPreview?.(root)
+            if (!widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+                return
+            }
+        }
         const items = []
         for (let index = 0; model && index < model.count; ++index) {
             const category = model.get(index)
@@ -117,6 +127,9 @@ Item {
             return
         }
         const properties = { title: category.name }
+        if (configDialog.configModel?.desktopPreviewController) {
+            properties.desktopPreviewController = configDialog.configModel.desktopPreviewController
+        }
         if (category.key === "shortcuts") {
             properties.desktopWidgetContainer = widgetContainer
         }
@@ -133,15 +146,17 @@ Item {
             return
         }
         page.anchors.fill = pageHost
-        const record = { page, keys: configKeys.filter(key => ("cfg_" + key) in page), initial: {}, order: {}, reportedDirty: false }
+        const record = { page, keys: configKeys.filter(key => ("cfg_" + key) in page), initial: {}, order: {}, reportedDirty: false, deferredSave: false }
         const updatedPages = Object.assign({}, pages)
         updatedPages[category.key] = record
         pages = updatedPages
         for (const key of record.keys) {
             const property = "cfg_" + key
-            const initial = page[property]
-            record.initial[key] = initial && typeof initial === "object" && typeof initial.length === "number" ? Array.from(initial) : initial
+            record.initial[key] = snapshotConfigValue(page[property])
             page[property + "Changed"]?.connect(() => {
+                if (root.rebasingConfigFields) {
+                    return
+                }
                 if (configuration.isImmutable(key)) {
                     if (!ConfigValues.equal(page[property], configuration[key])) {
                         page[property] = configuration[key]
@@ -153,6 +168,9 @@ Item {
             })
         }
         page.configurationChanged?.connect(() => {
+            if (root.rebasingConfigFields) {
+                return
+            }
             if (page.unsavedChanges === undefined) {
                 record.reportedDirty = true
             }
@@ -162,11 +180,16 @@ Item {
         page.visible = currentKey === category.key
     }
 
+    function snapshotConfigValue(value) {
+        return value && typeof value === "object" && typeof value.length === "number"
+            ? Array.from(value, snapshotConfigValue) : value
+    }
+
     function changedFields(record) {
         return record.keys.filter(key => !configuration.isImmutable(key) && !ConfigValues.equal(record.page["cfg_" + key], record.initial[key]))
     }
 
-    function pendingValues() {
+    function pendingValues(includeSaved = false) {
         const order = {}
         const result = {}
         for (const record of Object.values(pages)) {
@@ -178,9 +201,11 @@ Item {
                 }
             }
         }
-        for (const key of Object.keys(result)) {
-            if (ConfigValues.equal(result[key], configuration[key])) {
-                delete result[key]
+        if (!includeSaved) {
+            for (const key of Object.keys(result)) {
+                if (ConfigValues.equal(result[key], configuration[key])) {
+                    delete result[key]
+                }
             }
         }
         return result
@@ -192,28 +217,58 @@ Item {
         }
     }
 
-    function applyEmbeddedPageHooks() {
+    function stageEmbeddedPreview() {
         saveRejected = false
         shortcutRejected = false
+        nativeSettingsLocked = false
+        return runEmbeddedPageHooks(true)
+    }
+
+    function applyEmbeddedPageHooks() {
+        return runEmbeddedPageHooks(false)
+    }
+
+    function runEmbeddedPageHooks(draftOnly) {
         const pending = []
         for (const category of categories) {
+            if (category.key === "shortcuts") {
+                continue
+            }
             const record = pages[category.key]
-            if (record && (changedFields(record).length > 0 || record.page.unsavedChanges || record.reportedDirty)) {
-                pending.push({ category, page: record.page, order: pending.length })
+            if (!record) {
+                continue
+            }
+            const page = record.page
+            const stagesPreview = !!page.embeddedSaveStagesPreview
+            const dirty = changedFields(record).length > 0 || page.unsavedChanges || record.reportedDirty
+            if (draftOnly && !stagesPreview && dirty && typeof page.saveConfig === "function") {
+                // The transient applet's early commit can rebase its cfg_* fields before placement is accepted.
+                record.deferredSave = true
+            }
+            if (stagesPreview === draftOnly && (dirty || record.deferredSave)) {
+                pending.push({ category, record, order: pending.length })
             }
         }
         pending.sort((left, right) => {
-            const priority = (right.page.embeddedSavePriority ?? 0) - (left.page.embeddedSavePriority ?? 0)
+            const priority = (right.record.page.embeddedSavePriority ?? 0) - (left.record.page.embeddedSavePriority ?? 0)
             return priority || left.order - right.order
         })
-        for (const { category, page } of pending) {
-            if (page.saveConfig?.() === false) {
+        for (const { category, record } of pending) {
+            if (record.page.saveConfig?.() === false) {
                 saveRejected = true
                 openCategory(category)
                 return false
             }
+            if (!draftOnly) {
+                record.deferredSave = false
+            }
         }
         return true
+    }
+
+    function validateEmbeddedApply() {
+        nativeSettingsLocked = configDialog.configModel?.validateDesktopWidgetPreview?.(root) === false
+        return !nativeSettingsLocked
     }
 
     function embeddedShortcutDraft() {
@@ -230,16 +285,46 @@ Item {
     }
 
     function commitEmbeddedApply() {
-        const values = pendingValues()
+        const values = pendingValues(true)
         const keys = Object.keys(values)
-        if (keys.length === 0) {
-            return true
+        if (configDialog.configModel?.commitDesktopWidgetPreview?.(root) === false) {
+            saveRejected = true
+            return false
         }
-        for (const key of keys) {
-            configuration[key] = values[key]
+        const dirtyKeys = keys.filter(key => !ConfigValues.equal(values[key], configuration[key]))
+        if (dirtyKeys.length > 0) {
+            for (const key of dirtyKeys) {
+                configuration[key] = values[key]
+            }
+            configuration.writeConfig()
         }
-        configuration.writeConfig()
+        if (keys.length > 0 && widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+            rebaseConfigFields(keys)
+        }
         return true
+    }
+
+    function rebaseConfigFields(keys) {
+        rebasingConfigFields = true
+        try {
+            for (const record of Object.values(pages)) {
+                for (const key of keys) {
+                    if (!record.page || !record.keys.includes(key)) {
+                        continue
+                    }
+                    const property = "cfg_" + key
+                    const saved = configuration[key]
+                    if (!ConfigValues.equal(record.page[property], saved)) {
+                        record.page[property] = snapshotConfigValue(saved)
+                    }
+                    record.initial[key] = snapshotConfigValue(record.page[property])
+                    delete record.order[key]
+                }
+            }
+        } finally {
+            rebasingConfigFields = false
+        }
+        Qt.callLater(root.updatePreview)
     }
 
     function discardEmbeddedPreview() {
@@ -250,8 +335,8 @@ Item {
 
     Connections {
         target: configDialog.configModel
-        function onCountChanged() { root.refreshCategories() }
-        function onDataChanged() { root.refreshCategories() }
+        function onCountChanged() { Qt.callLater(root.refreshCategories) }
+        function onDataChanged() { Qt.callLater(root.refreshCategories) }
     }
 
     Binding {
@@ -319,6 +404,15 @@ Item {
                         return root.categoryWidth(text) + Math.max(0, spare) / root.categories.length
                     }
                     onClicked: root.openCategory(modelData)
+                    Keys.priority: Keys.BeforeItem
+                    Keys.onLeftPressed: event => {
+                        categoryTabs.moveCategory(categoryTabs.mirrored ? 1 : -1)
+                        event.accepted = true
+                    }
+                    Keys.onRightPressed: event => {
+                        categoryTabs.moveCategory(categoryTabs.mirrored ? -1 : 1)
+                        event.accepted = true
+                    }
 
                     contentItem: QQC2.Label {
                         text: categoryTab.text
@@ -359,11 +453,14 @@ Item {
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
-            visible: root.pageUnavailable || root.saveRejected || root.shortcutRejected
+            visible: root.pageUnavailable || root.saveRejected || root.shortcutRejected || root.nativeSettingsLocked
             type: Kirigami.MessageType.Warning
             text: {
                 if (root.shortcutRejected) {
                     return i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "This keyboard shortcut is already in use.")
+                }
+                if (root.nativeSettingsLocked) {
+                    return i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "Some of this widget’s settings are locked and could not be applied.")
                 }
                 return root.saveRejected
                     ? i18ndc("plasma_shell_org.kde.plasma.desktop", "@info", "This page could not apply its settings.")

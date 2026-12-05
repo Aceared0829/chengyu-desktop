@@ -76,6 +76,8 @@ class AppletsLayout : public QQuickItem
     Q_PROPERTY(AppletsLayout::EditModeCondition editModeCondition READ editModeCondition WRITE setEditModeCondition NOTIFY editModeConditionChanged)
     Q_PROPERTY(bool editMode READ editMode WRITE setEditMode NOTIFY editModeChanged)
     Q_PROPERTY(bool desktopWidgetEditing READ desktopWidgetEditing WRITE setDesktopWidgetEditing NOTIFY desktopWidgetEditingChanged)
+    Q_PROPERTY(bool configureDesktopWidgetsOnClick READ configureDesktopWidgetsOnClick WRITE setConfigureDesktopWidgetsOnClick NOTIFY
+                   configureDesktopWidgetsOnClickChanged)
     Q_PROPERTY(ItemContainer *selectedDesktopWidget READ selectedDesktopWidget NOTIFY selectedDesktopWidgetChanged)
 
 public:
@@ -159,12 +161,16 @@ public:
 
     bool desktopWidgetEditing() const;
     void setDesktopWidgetEditing(bool editing);
+    bool configureDesktopWidgetsOnClick() const;
+    void setConfigureDesktopWidgetsOnClick(bool enabled);
     Q_INVOKABLE void applyDesktopWidgetChanges();
     ItemContainer *selectedDesktopWidget() const;
     Q_INVOKABLE void selectDesktopWidget(ItemContainer *item);
     Q_INVOKABLE void focusDesktopWidgetInspectorById(uint appletId);
     Q_INVOKABLE void clearDesktopWidgetSelection();
     Q_INVOKABLE void focusDesktopWidgetInspector(ItemContainer *item);
+    Q_INVOKABLE QRectF desktopWidgetDropRect(const QPointF &position) const;
+    Q_INVOKABLE bool addDesktopWidget(const QString &pluginId, const QPointF &position, bool placedByDrop);
 
     Q_INVOKABLE void save();
     Q_INVOKABLE void showPlaceHolderAt(const QRectF &geom);
@@ -203,8 +209,11 @@ Q_SIGNALS:
     void editModeRequested();
     void containmentItemChanged();
     void desktopWidgetEditingChanged();
+    void configureDesktopWidgetsOnClickChanged();
     void selectedDesktopWidgetChanged();
     void desktopWidgetInspectorRequested();
+    void desktopWidgetSelected();
+    void desktopWidgetPlacementRejected();
 
 protected:
     bool childMouseEventFilter(QQuickItem *item, QEvent *event) override;
@@ -233,6 +242,7 @@ private:
         bool visible = false;
         bool managed = false;
         bool removed = false;
+        bool added = false;
         bool mutableAtStart = false;
         QPointer<QAction> originalRemoveAction;
         QPointer<QAction> previewRemoveAction;
@@ -243,6 +253,10 @@ private:
     void handleMoveEvent(const QPointF &scenePosition);
     void handleReleaseEvent();
     void saveLayout();
+    void trackDesktopWidget(Plasma::Applet *applet, AppletContainer *item, bool added);
+    QRectF desktopWidgetPlacement(const QSizeF &size, const QPointF &position, bool placedByDrop) const;
+    bool reserveDesktopWidgetFit(AppletContainer *item);
+    bool validateDesktopWidgetAdditions();
     void previewDesktopWidgetRemoval(Plasma::Applet *applet);
     void finishDesktopWidgetEditing(bool apply);
     void restoreDesktopWidgetRemoveAction(const DesktopWidgetState &state);
@@ -270,6 +284,8 @@ private:
 
     QHash<Plasma::Applet *, AppletContainer *> m_containerForApplet;
     QHash<Plasma::Applet *, DesktopWidgetState> m_desktopWidgetSnapshot;
+    QPointer<Plasma::Applet> m_desktopWidgetBeingAdded;
+    QRectF m_desktopWidgetAdditionPlacement;
     QPointer<ItemContainer> m_selectedDesktopWidget;
 
     QSizeF m_minimumItemSize;
@@ -282,6 +298,8 @@ private:
     bool m_editMode = false;
     bool m_relayoutLock = false;
     bool m_desktopWidgetEditing = false;
+    bool m_configureDesktopWidgetsOnClick = false;
+    bool m_addingDesktopWidget = false;
     bool m_applyingDesktopWidgetEditing = false;
     bool m_finishingDesktopWidgetEditing = false;
     bool m_saveAfterDesktopWidgetEditing = false;
