@@ -19,6 +19,7 @@ import org.kde.ksysguard.sensors as Sensors
 
 PlasmoidItem {
     id: root
+    readonly property var displayFaceController: Plasmoid.displayFaceController
     Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground | PlasmaCore.Types.ConfigurableBackground
 
     // Determine the right value to use for representation switching
@@ -67,17 +68,17 @@ PlasmoidItem {
     fullRepresentation: FullRepresentation {
     }
 
-    Plasmoid.configurationRequired: (Plasmoid.faceController ?? false) &&
-        Plasmoid.faceController.highPrioritySensorIds.length == 0 &&
-        Plasmoid.faceController.lowPrioritySensorIds.length == 0 &&
-        Plasmoid.faceController.totalSensors.length == 0 &&
+    Plasmoid.configurationRequired: (displayFaceController ?? false) &&
+        displayFaceController.highPrioritySensorIds.length == 0 &&
+        displayFaceController.lowPrioritySensorIds.length == 0 &&
+        displayFaceController.totalSensors.length == 0 &&
         ! (["org.kde.ksysguard.applicationstable",
-            "org.kde.ksysguard.processtable"].includes(Plasmoid.faceController.faceId))
+            "org.kde.ksysguard.processtable"].includes(displayFaceController.faceId))
 
     Sensors.Sensor {
         id: totalSensor
-        sensorId: Plasmoid.faceController?.totalSensors[0] || ""
-        updateRateLimit: Plasmoid.faceController?.updateRateLimit
+        sensorId: root.displayFaceController?.totalSensors[0] || ""
+        updateRateLimit: root.displayFaceController?.updateRateLimit ?? 0
     }
 
     MouseArea {

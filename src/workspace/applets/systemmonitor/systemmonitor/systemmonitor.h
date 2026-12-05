@@ -26,6 +26,7 @@ class SystemMonitor : public Plasma::Applet
     Q_OBJECT
 
     Q_PROPERTY(KSysGuard::SensorFaceController *faceController READ faceController NOTIFY faceControllerChanged)
+    Q_PROPERTY(KSysGuard::SensorFaceController *displayFaceController READ displayFaceController NOTIFY displayFaceControllerChanged)
 
 public:
     SystemMonitor(QObject *parent, const KPluginMetaData &data, const QVariantList &args);
@@ -35,16 +36,26 @@ public:
     Q_INVOKABLE void openSystemMonitor();
 
     KSysGuard::SensorFaceController *faceController() const;
+    KSysGuard::SensorFaceController *displayFaceController() const;
+    Q_INVOKABLE KSysGuard::SensorFaceController *createDesktopWidgetPreview(QObject *owner);
+    Q_INVOKABLE bool commitDesktopWidgetPreview(QObject *owner);
+    Q_INVOKABLE void loadDesktopWidgetPreviewPreset(KSysGuard::SensorFaceController *controller, const QString &preset);
+    Q_INVOKABLE bool faceSupportsSensors(const QString &face) const;
 
     // Workaround for Bug 424458, when reusing the controller/item things break in ConfigAppearance
     Q_INVOKABLE KSysGuard::SensorFaceController *workaroundController(QQuickItem *context) const;
 
 Q_SIGNALS:
     void faceControllerChanged();
+    void displayFaceControllerChanged();
+    void desktopWidgetPreviewPresetLoading(KSysGuard::SensorFaceController *controller);
+    void desktopWidgetPreviewPresetLoaded(KSysGuard::SensorFaceController *controller);
 
 public Q_SLOTS:
     void configChanged() override;
 
 private:
+    class DesktopWidgetPreview;
     KSysGuard::SensorFaceController *m_sensorFaceController = nullptr;
+    QPointer<DesktopWidgetPreview> m_desktopWidgetPreview;
 };

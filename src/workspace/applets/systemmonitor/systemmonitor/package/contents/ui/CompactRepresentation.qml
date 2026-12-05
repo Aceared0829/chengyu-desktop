@@ -36,7 +36,7 @@ Control {
     bottomPadding: 0
 
     anchors.fill: parent
-    contentItem: Plasmoid.faceController?.compactRepresentation ?? null
+    contentItem: Plasmoid.displayFaceController?.compactRepresentation ?? null
 
     Binding {
         target: chartFace.contentItem

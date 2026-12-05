@@ -17,7 +17,9 @@
 #include <QStyleHints>
 #include <QTimer>
 #include <cmath>
+#include <utility>
 
+#include <Plasma/Containment>
 #include <PlasmaQuick/AppletQuickItem>
 #include <chrono>
 
@@ -104,6 +106,7 @@ void ItemContainer::cancelEdit()
 
     m_editModeTimer->stop();
     m_mouseDown = false;
+    m_desktopWidgetClickStart.reset();
     setEditMode(false);
 }
 
@@ -204,12 +207,14 @@ void ItemContainer::setLayout(AppletsLayout *layout)
     if (m_layout) {
         disconnect(m_layout, &AppletsLayout::editModeConditionChanged, this, nullptr);
         disconnect(m_layout, &AppletsLayout::editModeChanged, this, nullptr);
+        disconnect(m_layout, &AppletsLayout::configureDesktopWidgetsOnClickChanged, this, nullptr);
 
         if (m_editMode) {
             m_layout->hidePlaceHolder();
         }
     }
 
+    m_desktopWidgetClickStart.reset();
     m_layout = layout;
 
     if (!layout) {
@@ -231,6 +236,9 @@ void ItemContainer::setLayout(AppletsLayout *layout)
     });
     connect(m_layout, &AppletsLayout::editModeChanged, this, [this]() {
         setAcceptHoverEvents(m_editModeCondition == AfterMouseOver || m_layout->editMode());
+    });
+    connect(m_layout, &AppletsLayout::configureDesktopWidgetsOnClickChanged, this, [this]() {
+        m_desktopWidgetClickStart.reset();
     });
     Q_EMIT layoutChanged();
 }
@@ -498,6 +506,45 @@ void ItemContainer::focusInEvent(QFocusEvent *event)
     }
 }
 
+Plasma::Applet *ItemContainer::desktopWidgetForClick()
+{
+    if (!m_layout || !m_layout->configureDesktopWidgetsOnClick() || !m_layout->editMode() || m_layout->desktopWidgetEditing() || !isEnabled() || !isVisible()
+        || editModeCondition() == Locked) {
+        return nullptr;
+    }
+    auto *container = qobject_cast<AppletContainer *>(this);
+    if (!container || !container->isDesktopWidgetMutable()) {
+        return nullptr;
+    }
+    return container->applet()->applet();
+}
+
+bool ItemContainer::isDesktopWidgetClickPress(const QMouseEvent *event)
+{
+    return event->type() == QEvent::MouseButtonPress && event->button() == Qt::LeftButton && event->buttons() == Qt::LeftButton && desktopWidgetForClick();
+}
+
+void ItemContainer::requestDesktopWidgetConfiguration()
+{
+    const QPointer applet(desktopWidgetForClick());
+    const auto layout = m_layout;
+    if (!applet || !layout) {
+        return;
+    }
+    // A configuration request can leave edit mode and release the current
+    // pointer grab. Do that after Qt has finished delivering the release.
+    QMetaObject::invokeMethod(
+        this,
+        [this, applet, layout] {
+            if (applet && layout && m_layout == layout && desktopWidgetForClick() == applet) {
+                if (auto *owner = applet->containment(); owner && owner == layout->containment()) {
+                    Q_EMIT owner->configureRequested(applet);
+                }
+            }
+        },
+        Qt::QueuedConnection);
+}
+
 bool ItemContainer::childMouseEventFilter(QQuickItem *item, QEvent *event)
 {
     // Don't filter the configoverlay
@@ -516,6 +563,12 @@ bool ItemContainer::childMouseEventFilter(QQuickItem *item, QEvent *event)
     }
     if (event->type() == QEvent::MouseButtonPress) {
         auto *me = static_cast<QMouseEvent *>(event);
+        if (isDesktopWidgetClickPress(me)) {
+            // Keep the widget's controls from handling this press, including
+            // a touch press that Qt has synthesized as a mouse event.
+            mousePressEvent(me);
+            return true;
+        }
         if (me->button() != Qt::LeftButton && !(me->buttons() & Qt::LeftButton)) {
             return QQuickItem::childMouseEventFilter(item, event);
         }
@@ -570,6 +623,12 @@ bool ItemContainer::childMouseEventFilter(QQuickItem *item, QEvent *event)
 
 void ItemContainer::mousePressEvent(QMouseEvent *event)
 {
+    const bool configureOnClick = isDesktopWidgetClickPress(event);
+    m_desktopWidgetClickStart.reset();
+    if (configureOnClick) {
+        m_desktopWidgetClickStart = event->scenePosition();
+        setEditMode(true);
+    }
     forceActiveFocus(Qt::MouseFocusReason);
 
     if (!m_editMode && m_editModeCondition == Manual) {
@@ -598,16 +657,20 @@ void ItemContainer::mousePressEvent(QMouseEvent *event)
     }
 
     // Use positions mapped to parent and *not* scene positions because the whole appletsLayout might be zoomed or transformed
-    m_lastMousePosition = mapToItem(parentItem(), event->pos());
+    m_lastMousePosition = mapToItem(parentItem(), configureOnClick ? mapFromScene(event->scenePosition()) : event->pos());
     m_mouseDownPosition = m_lastMousePosition;
     event->accept();
 }
 
 void ItemContainer::mouseReleaseEvent(QMouseEvent *event)
 {
+    const auto clickStart = std::exchange(m_desktopWidgetClickStart, std::nullopt);
     if (!m_layout || (!m_editMode && m_editModeCondition == Manual)) {
         return;
     }
+    const bool requestConfiguration = clickStart && m_mouseDown && event->button() == Qt::LeftButton && event->buttons() == Qt::NoButton
+        && (event->scenePosition() - *clickStart).manhattanLength() < QGuiApplication::styleHints()->startDragDistance()
+        && contains(mapFromScene(event->scenePosition()));
 
     m_mouseDown = false;
     m_lastMousePositionOnGrid = QPoint(-1, -1);
@@ -628,12 +691,25 @@ void ItemContainer::mouseReleaseEvent(QMouseEvent *event)
         setCursor(Qt::OpenHandCursor);
     }
     event->accept();
+    if (requestConfiguration) {
+        requestDesktopWidgetConfiguration();
+    }
 }
 
 void ItemContainer::mouseMoveEvent(QMouseEvent *event)
 {
     if ((event->button() == Qt::NoButton && event->buttons() == Qt::NoButton) || (!m_editMode && m_editModeCondition == Manual)) {
         return;
+    }
+
+    const bool startingDesktopWidgetDrag = m_desktopWidgetClickStart && event->buttons() == Qt::LeftButton;
+    if (m_desktopWidgetClickStart) {
+        if (startingDesktopWidgetDrag
+            && (event->scenePosition() - *m_desktopWidgetClickStart).manhattanLength() < QGuiApplication::styleHints()->startDragDistance()) {
+            event->accept();
+            return;
+        }
+        m_desktopWidgetClickStart.reset();
     }
 
     // Use positions mapped to parent and *not* scene positions because the whole appletsLayout might be zoomed or transformed
@@ -651,13 +727,14 @@ void ItemContainer::mouseMoveEvent(QMouseEvent *event)
         return;
     }
 
-    if (m_layout && m_layout->itemIsManaged(this)) {
+    const bool wasManaged = m_layout && m_layout->itemIsManaged(this);
+    if (wasManaged) {
         m_layout->releaseSpace(this);
         event->setExclusiveGrabber(event->point(0), this);
         m_dragActive = true;
         Q_EMIT dragActiveChanged();
-
-    } else {
+    }
+    if (!wasManaged || startingDesktopWidgetDrag) {
         setPosition(QPointF(x() + parentPos.x() - m_lastMousePosition.x(), y() + parentPos.y() - m_lastMousePosition.y()));
 
         if (m_layout
@@ -676,6 +753,7 @@ void ItemContainer::mouseMoveEvent(QMouseEvent *event)
 void ItemContainer::mouseUngrabEvent()
 {
     m_mouseDown = false;
+    m_desktopWidgetClickStart.reset();
     m_mouseSynthetizedFromTouch = false;
     m_editModeTimer->stop();
 

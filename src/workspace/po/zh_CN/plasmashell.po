@@ -160,8 +160,8 @@ msgstr "退出编辑模式"
 
 #: desktopview.cpp
 #, kde-format
-msgid "Manage Desktop Widgets…"
-msgstr "管理桌面小部件…"
+msgid "Edit Desktop Widgets…"
+msgstr "编辑桌面小部件…"
 
 #: main.cpp:126
 #, kde-format

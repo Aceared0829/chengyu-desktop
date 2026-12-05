@@ -18,6 +18,8 @@ Item {
     property bool pageUnavailable: false
     property bool saveRejected: false
     property bool shortcutRejected: false
+    property bool initializedPreview: false
+    property bool rebasingConfigFields: false
     property color surfaceColor: Kirigami.Theme.backgroundColor
     readonly property Item currentPage: {
         const key = currentKey
@@ -61,6 +63,13 @@ Item {
             return
         }
         const model = configDialog.configModel
+        if (model && !initializedPreview) {
+            initializedPreview = true
+            model?.beginDesktopWidgetPreview?.(root)
+            if (!widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+                return
+            }
+        }
         const items = []
         for (let index = 0; model && index < model.count; ++index) {
             const category = model.get(index)
@@ -117,6 +126,9 @@ Item {
             return
         }
         const properties = { title: category.name }
+        if (configDialog.configModel?.desktopPreviewController) {
+            properties.desktopPreviewController = configDialog.configModel.desktopPreviewController
+        }
         if (category.key === "shortcuts") {
             properties.desktopWidgetContainer = widgetContainer
         }
@@ -139,9 +151,11 @@ Item {
         pages = updatedPages
         for (const key of record.keys) {
             const property = "cfg_" + key
-            const initial = page[property]
-            record.initial[key] = initial && typeof initial === "object" && typeof initial.length === "number" ? Array.from(initial) : initial
+            record.initial[key] = snapshotConfigValue(page[property])
             page[property + "Changed"]?.connect(() => {
+                if (root.rebasingConfigFields) {
+                    return
+                }
                 if (configuration.isImmutable(key)) {
                     if (!ConfigValues.equal(page[property], configuration[key])) {
                         page[property] = configuration[key]
@@ -153,6 +167,9 @@ Item {
             })
         }
         page.configurationChanged?.connect(() => {
+            if (root.rebasingConfigFields) {
+                return
+            }
             if (page.unsavedChanges === undefined) {
                 record.reportedDirty = true
             }
@@ -162,11 +179,16 @@ Item {
         page.visible = currentKey === category.key
     }
 
+    function snapshotConfigValue(value) {
+        return value && typeof value === "object" && typeof value.length === "number"
+            ? Array.from(value, snapshotConfigValue) : value
+    }
+
     function changedFields(record) {
         return record.keys.filter(key => !configuration.isImmutable(key) && !ConfigValues.equal(record.page["cfg_" + key], record.initial[key]))
     }
 
-    function pendingValues() {
+    function pendingValues(includeSaved = false) {
         const order = {}
         const result = {}
         for (const record of Object.values(pages)) {
@@ -178,9 +200,11 @@ Item {
                 }
             }
         }
-        for (const key of Object.keys(result)) {
-            if (ConfigValues.equal(result[key], configuration[key])) {
-                delete result[key]
+        if (!includeSaved) {
+            for (const key of Object.keys(result)) {
+                if (ConfigValues.equal(result[key], configuration[key])) {
+                    delete result[key]
+                }
             }
         }
         return result
@@ -230,16 +254,46 @@ Item {
     }
 
     function commitEmbeddedApply() {
-        const values = pendingValues()
+        const values = pendingValues(true)
         const keys = Object.keys(values)
-        if (keys.length === 0) {
-            return true
+        if (configDialog.configModel?.commitDesktopWidgetPreview?.(root) === false) {
+            saveRejected = true
+            return false
         }
-        for (const key of keys) {
-            configuration[key] = values[key]
+        const dirtyKeys = keys.filter(key => !ConfigValues.equal(values[key], configuration[key]))
+        if (dirtyKeys.length > 0) {
+            for (const key of dirtyKeys) {
+                configuration[key] = values[key]
+            }
+            configuration.writeConfig()
         }
-        configuration.writeConfig()
+        if (keys.length > 0 && widgetContainer?.ownsDesktopWidgetConfiguration(root)) {
+            rebaseConfigFields(keys)
+        }
         return true
+    }
+
+    function rebaseConfigFields(keys) {
+        rebasingConfigFields = true
+        try {
+            for (const record of Object.values(pages)) {
+                for (const key of keys) {
+                    if (!record.page || !record.keys.includes(key)) {
+                        continue
+                    }
+                    const property = "cfg_" + key
+                    const saved = configuration[key]
+                    if (!ConfigValues.equal(record.page[property], saved)) {
+                        record.page[property] = snapshotConfigValue(saved)
+                    }
+                    record.initial[key] = snapshotConfigValue(record.page[property])
+                    delete record.order[key]
+                }
+            }
+        } finally {
+            rebasingConfigFields = false
+        }
+        Qt.callLater(root.updatePreview)
     }
 
     function discardEmbeddedPreview() {
@@ -250,8 +304,8 @@ Item {
 
     Connections {
         target: configDialog.configModel
-        function onCountChanged() { root.refreshCategories() }
-        function onDataChanged() { root.refreshCategories() }
+        function onCountChanged() { Qt.callLater(root.refreshCategories) }
+        function onDataChanged() { Qt.callLater(root.refreshCategories) }
     }
 
     Binding {
@@ -319,6 +373,15 @@ Item {
                         return root.categoryWidth(text) + Math.max(0, spare) / root.categories.length
                     }
                     onClicked: root.openCategory(modelData)
+                    Keys.priority: Keys.BeforeItem
+                    Keys.onLeftPressed: event => {
+                        categoryTabs.moveCategory(categoryTabs.mirrored ? 1 : -1)
+                        event.accepted = true
+                    }
+                    Keys.onRightPressed: event => {
+                        categoryTabs.moveCategory(categoryTabs.mirrored ? -1 : 1)
+                        event.accepted = true
+                    }
 
                     contentItem: QQC2.Label {
                         text: categoryTab.text

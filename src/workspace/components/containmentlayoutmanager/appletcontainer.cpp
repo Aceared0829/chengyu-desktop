@@ -240,7 +240,15 @@ QQuickItem *AppletContainer::attachDesktopWidgetConfiguration(QQuickItem *host)
     if (!canMount()) {
         return nullptr;
     }
-    QMetaObject::invokeMethod(item, "refreshCategories", Qt::QueuedConnection);
+    QMetaObject::invokeMethod(
+        item,
+        [self, item] {
+            if (self && self->ownsDesktopWidgetConfiguration(item)) {
+                const auto opening = self->guardDesktopWidgetConfigurationOperation();
+                QMetaObject::invokeMethod(item, "refreshCategories");
+            }
+        },
+        Qt::QueuedConnection);
     return item.data();
 }
 

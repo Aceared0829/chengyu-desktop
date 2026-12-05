@@ -217,19 +217,23 @@ void ShellCorona::init()
             setEditMode(false);
         }
     });
-    connect(this, &Plasma::Corona::editModeChanged, this, [this](bool edit) {
+    connect(this, &Plasma::Corona::editModeChanged, this, [this] {
         for (auto it = m_desktopViewForScreen.keyBegin(); it != m_desktopViewForScreen.keyEnd(); it = std::next(it)) {
             Q_EMIT availableScreenRectChanged(*it);
         }
-        if (edit) {
-            m_editModeShowedDesktop = !KWindowSystem::showingDesktop();
-            setDashboardShown(true);
-        } else if (m_editModeShowedDesktop) {
-            setDashboardShown(false);
-        }
+        updateEditModeDesktopVisibility();
     });
     connect(KWindowSystem::self(), &KWindowSystem::showingDesktopChanged, [this](bool showingDesktop) {
         if (!showingDesktop) {
+            if (m_editModeRestoringDesktop) {
+                // Ignore the acknowledgement of our previous editor's restore
+                // if a new editor has already taken over Show Desktop.
+                m_editModeRestoringDesktop = false;
+                if (m_editModeShowedDesktop) {
+                    return;
+                }
+            }
+            m_editModeShowedDesktop = false;
             setEditMode(false);
         }
     });
@@ -1966,9 +1970,18 @@ void ShellCorona::executeSetupPlasmoidScript(Plasma::Containment *containment, P
 
 void ShellCorona::toggleWidgetExplorer()
 {
-    auto *panel = qobject_cast<Plasma::Containment *>(sender());
-    if (panel && isManagedPanel(panel->id())) {
-        showManagedPanelWidgets(panel);
+    auto *source = qobject_cast<Plasma::Containment *>(sender());
+    if (source && isManagedPanel(source->id())) {
+        showManagedPanelWidgets(source);
+        return;
+    }
+    if (Chengyu::isSession() && source && source->containmentType() == Plasma::Containment::Desktop) {
+        const auto sourceView = std::ranges::find_if(std::as_const(m_desktopViewForScreen), [source](const DesktopView *view) {
+            return view->containment() == source;
+        });
+        if (sourceView != m_desktopViewForScreen.cend()) {
+            (*sourceView)->showDesktopWidgetLibrary();
+        }
         return;
     }
 
@@ -1991,6 +2004,12 @@ void ShellCorona::toggleWidgetExplorer()
         viewIt = m_desktopViewForScreen.cbegin();
     }
 
+    if (Chengyu::isSession() && !source) {
+        if (viewIt != m_desktopViewForScreen.cend()) {
+            (*viewIt)->showDesktopWidgetLibrary();
+        }
+        return;
+    }
     setEditMode(true);
     // The view QML has to provide something to display the widget explorer
     QMetaObject::invokeMethod((*viewIt)->rootObject(), "toggleWidgetExplorer", Q_ARG(QVariant, QVariant::fromValue(sender())));
@@ -2004,6 +2023,30 @@ void ShellCorona::syncAppConfig()
 void ShellCorona::setDashboardShown(bool show)
 {
     KWindowSystem::setShowingDesktop(show);
+}
+
+void ShellCorona::setDesktopWidgetEditorActive(DesktopView *view, bool active)
+{
+    if (active) {
+        m_desktopWidgetEditors.insert(view);
+    } else {
+        m_desktopWidgetEditors.remove(view);
+    }
+    updateEditModeDesktopVisibility();
+}
+
+void ShellCorona::updateEditModeDesktopVisibility()
+{
+    if (isEditMode() || !m_desktopWidgetEditors.isEmpty()) {
+        if (!m_editModeShowedDesktop && (m_editModeRestoringDesktop || !KWindowSystem::showingDesktop())) {
+            m_editModeShowedDesktop = true;
+            setDashboardShown(true);
+        }
+    } else if (m_editModeShowedDesktop) {
+        m_editModeShowedDesktop = false;
+        m_editModeRestoringDesktop = true;
+        setDashboardShown(false);
+    }
 }
 
 void ShellCorona::toggleDashboard()
